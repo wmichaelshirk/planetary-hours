@@ -16,8 +16,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
 /**
- * The only place that actively requests a location fix. Opened on first run, or by tapping the
- * complication/tile when there's no data. Everything else uses the cached location.
+ * The only place that actively requests a location fix. Opened from [SettingsActivity] (on first run,
+ * or via its Location row). Everything else uses the cached location.
  */
 class MainActivity : ComponentActivity() {
 

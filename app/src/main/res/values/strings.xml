@@ -1,3 +1,49 @@
 <resources>
     <string name="app_name">Planetary Hours</string>
+    <string name="complication_kalendar">Kalendar</string>
+
+    <!-- Settings screen -->
+    <string name="settings_section_location">Location</string>
+    <string name="settings_section_alerts">Hour alerts</string>
+
+    <string name="settings_location_title">Location</string>
+    <string name="settings_location_set">%1$.2f, %2$.2f · Tap to update</string>
+    <string name="settings_location_missing">Not set · Tap to update</string>
+
+    <string name="settings_location_permission_title">Location permission</string>
+    <string name="settings_permission_allowed">Allowed</string>
+    <string name="settings_permission_denied">Not allowed · Tap to allow</string>
+
+    <string name="settings_background_title">Background location</string>
+    <string name="settings_background_allowed">Allowed · Location follows you while the app is closed</string>
+    <string name="settings_background_denied">Off · Tap to allow updates while the app is closed</string>
+    <string name="settings_background_needs_location">Requires location permission</string>
+
+    <string name="settings_alerts_switch">Vibrate at each new hour</string>
+    <string name="settings_alerts_off">Off</string>
+    <string name="settings_alerts_needs_exact">Paused · Needs exact timing (below)</string>
+    <string name="settings_alerts_no_surface">Waiting · Add the complication or tile to start</string>
+    <string name="settings_alerts_no_location">Waiting · Location not set</string>
+    <string name="settings_alerts_next">Next: %1$s · Skipped in Do Not Disturb / Bedtime</string>
+
+    <string name="settings_exact_title">Exact timing</string>
+    <string name="settings_exact_allowed">Allowed · Alerts arrive on time</string>
+    <string name="settings_exact_denied">Required for alerts · Tap to allow</string>
+    <string name="settings_exact_unavailable">Couldn\'t open the setting on this watch</string>
+
+    <string name="settings_pattern_title">Vibration pattern</string>
+    <string name="settings_pattern_summary">%1$s · Tap to try the next one</string>
+    <string name="pattern_swell_taps">Swell + 3 taps</string>
+    <string name="pattern_triple_knock">Triple knock</string>
+    <string name="pattern_long_pulse">Long pulse</string>
+
+    <string name="settings_test_vibration">Test vibration</string>
+    <string name="settings_test_noon_vibration">Test noonday vibration</string>
+    <string name="settings_test_noon_vibration_summary">Plays 3 times at the start of day hour 7</string>
+
+    <string name="settings_section_kalendar">Kalendar</string>
+    <string name="settings_final_j_title">Final j in numerals</string>
+    <string name="settings_final_j_on">%1$s · Turn off if your watch face shows capitals</string>
+    <string name="settings_final_j_off">%1$s · Plain i, correct in capitals</string>
+    <string name="settings_version">Version %1$s</string>
 </resources>

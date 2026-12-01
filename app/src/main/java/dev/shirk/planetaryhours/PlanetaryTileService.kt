@@ -2,11 +2,13 @@ package dev.shirk.planetaryhours
 
 import androidx.wear.protolayout.ActionBuilders
 import androidx.wear.protolayout.ColorBuilders
+import androidx.wear.protolayout.DeviceParametersBuilders
 import androidx.wear.protolayout.DimensionBuilders
 import androidx.wear.protolayout.LayoutElementBuilders
 import androidx.wear.protolayout.ModifiersBuilders
 import androidx.wear.protolayout.ResourceBuilders
 import androidx.wear.protolayout.TimelineBuilders
+import androidx.wear.tiles.EventBuilders
 import androidx.wear.tiles.RequestBuilders
 import androidx.wear.tiles.TileBuilders
 import androidx.wear.tiles.TileService
@@ -19,6 +21,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.format.DateTimeFormatter
+import kotlin.math.sqrt
 
 class PlanetaryTileService : TileService() {
 
@@ -26,11 +29,32 @@ class PlanetaryTileService : TileService() {
 
     companion object {
         private const val RESOURCES_VERSION = "127"
+
+        // Stock Wear tile layout values (protolayout-material LayoutDefaults / card & chip shapes).
+        private const val MARGIN_HORIZONTAL_ROUND_PERCENT = 0.063f
+        private const val MARGIN_HORIZONTAL_SQUARE_PERCENT = 0.028f
+        private const val COLUMN_GAP_DP = 8f
+        private const val CARD_CORNER_DP = 24f
+        private const val CARD_PADDING_DP = 8f
+        private const val NEXT_CARD_HEIGHT_DP = 36f
+        // Approximate rendered height of a 10sp time label, and the gap around each pill.
+        private const val NEXT_LABEL_HEIGHT_DP = 12f
+        private const val NEXT_SPACING_DP = 2f
+        private const val NEXT_PILL_COUNT = 3
     }
 
     override fun onDestroy() {
         super.onDestroy()
         serviceScope.cancel()
+    }
+
+    // Hour alerts only run while the tile is in the carousel.
+    override fun onTileAddEvent(requestParams: EventBuilders.TileAddEvent) {
+        HourAlerts.setSurfaceActive(this, "t${requestParams.tileId}", true)
+    }
+
+    override fun onTileRemoveEvent(requestParams: EventBuilders.TileRemoveEvent) {
+        HourAlerts.setSurfaceActive(this, "t${requestParams.tileId}", false)
     }
 
     override fun onTileRequest(requestParams: RequestBuilders.TileRequest): ListenableFuture<TileBuilders.Tile> {
@@ -39,10 +63,13 @@ class PlanetaryTileService : TileService() {
         serviceScope.launch {
             try {
                 PlanetaryRefresh.ensureScheduled(this@PlanetaryTileService)
+                // Covers tiles added before alert tracking existed, and re-arms a lost alarm.
+                HourAlerts.setSurfaceActive(this@PlanetaryTileService, "t${requestParams.tileId}", true)
+                HourAlerts.reschedule(this@PlanetaryTileService)
                 // Reads the cached location only; no location requests from here.
                 val hours = PlanetaryHourCalculator.calculateForCachedLocation(this@PlanetaryTileService)
                 when {
-                    hours != null -> future.set(createTile(hours))
+                    hours != null -> future.set(createTile(hours, requestParams.deviceConfiguration))
                     !PlanetaryLocation.hasLocationPermission(this@PlanetaryTileService) ->
                         future.set(createMessageTile("Permission required", "Tap to grant location permission in the app"))
                     else ->
@@ -59,7 +86,7 @@ class PlanetaryTileService : TileService() {
     private fun createMessageTile(title: String, subtitle: String): TileBuilders.Tile {
         val launchAction = ActionBuilders.LaunchAction.Builder()
             .setAndroidActivity(ActionBuilders.AndroidActivity.Builder()
-                .setClassName(MainActivity::class.java.name)
+                .setClassName(SettingsActivity::class.java.name)
                 .setPackageName(packageName)
                 .build())
             .build()
@@ -190,8 +217,18 @@ class PlanetaryTileService : TileService() {
         }
     }
 
-    private fun createTile(hours: List<PlanetaryHour>): TileBuilders.Tile {
+    private fun createTile(
+        hours: List<PlanetaryHour>,
+        device: DeviceParametersBuilders.DeviceParameters
+    ): TileBuilders.Tile {
         val timelineBuilder = TimelineBuilders.Timeline.Builder()
+        val isRound = device.screenShape == DeviceParametersBuilders.SCREEN_SHAPE_ROUND
+        val horizontalMargin = device.screenWidthDp *
+            (if (isRound) MARGIN_HORIZONTAL_ROUND_PERCENT else MARGIN_HORIZONTAL_SQUARE_PERCENT)
+        val columnWidth = (device.screenWidthDp - 2 * horizontalMargin - COLUMN_GAP_DP) / 2
+        val outerPillWidth =
+            if (isRound) roundSafeOuterPillWidth(device.screenWidthDp / 2f, horizontalMargin, columnWidth)
+            else columnWidth
         val timeFormatter = DateTimeFormatter.ofPattern("h:mm a")
 
         val now = Instant.now()
@@ -240,19 +277,19 @@ class PlanetaryTileService : TileService() {
                 .build()
 
             val leftCard = LayoutElementBuilders.Box.Builder()
-                .setWidth(DimensionBuilders.dp(72f))
+                .setWidth(DimensionBuilders.expand())
                 .setHeight(DimensionBuilders.dp(100f))
                 .setModifiers(ModifiersBuilders.Modifiers.Builder()
                     .setBackground(ModifiersBuilders.Background.Builder()
                         .setColor(ColorBuilders.argb(backgroundColor))
-                        .setCorner(ModifiersBuilders.Corner.Builder().setRadius(DimensionBuilders.dp(16f)).build())
+                        .setCorner(ModifiersBuilders.Corner.Builder().setRadius(DimensionBuilders.dp(CARD_CORNER_DP)).build())
                         .build())
-                    .setPadding(ModifiersBuilders.Padding.Builder().setAll(DimensionBuilders.dp(8f)).build())
+                    .setPadding(ModifiersBuilders.Padding.Builder().setAll(DimensionBuilders.dp(CARD_PADDING_DP)).build())
                     .setClickable(ModifiersBuilders.Clickable.Builder()
                         .setId("open_app_main_${hour.startTime.hashCode()}")
                         .setOnClick(ActionBuilders.LaunchAction.Builder()
                             .setAndroidActivity(ActionBuilders.AndroidActivity.Builder()
-                                .setClassName(MainActivity::class.java.name)
+                                .setClassName(SettingsActivity::class.java.name)
                                 .setPackageName(packageName)
                                 .build())
                             .build())
@@ -284,6 +321,7 @@ class PlanetaryTileService : TileService() {
 
             val isDay = hour.index <= 12
             val leftColumn = LayoutElementBuilders.Column.Builder()
+                .setWidth(DimensionBuilders.expand())
                 .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
                 .addContent(if (isDay) createTwilightIndicator(sunriseTime.format(timeFormatter), true) 
                             else createTwilightIndicator(sunsetTime.format(timeFormatter), false))
@@ -294,33 +332,45 @@ class PlanetaryTileService : TileService() {
                             else createTwilightIndicator(nextSunriseTime.format(timeFormatter), true))
                 .build()
 
+            // Pills are left-aligned; the top and bottom ones are narrowed so their outer
+            // corners clear the round screen edge. Times sit between pills as boundaries.
             val nextHoursColumn = LayoutElementBuilders.Column.Builder()
-                .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+                .setWidth(DimensionBuilders.expand())
+                .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_START)
 
-            for (j in 1..3) {
-                val nextHour = hours.getOrNull(i + j) ?: break
-                val nextDisplayIndex = ((nextHour.index - 1) % 12) + 1
-                val nextRoman = PlanetaryHourCalculator.romanNumerals[nextDisplayIndex] ?: ""
-                val nextColor = nextHour.planet.color.toInt()
-                val nextContent = if (isLight(nextColor)) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
-
-                nextHoursColumn.addContent(LayoutElementBuilders.Text.Builder()
-                    .setText(nextHour.startTime.format(timeFormatter))
+            fun boundaryLabel(text: String) = LayoutElementBuilders.Box.Builder()
+                .setWidth(DimensionBuilders.dp(outerPillWidth))
+                .addContent(LayoutElementBuilders.Text.Builder()
+                    .setText(text)
                     .setFontStyle(LayoutElementBuilders.FontStyle.Builder()
                         .setSize(DimensionBuilders.sp(10f))
                         .setColor(ColorBuilders.argb(0xBBFFFFFF.toInt()))
                         .build())
                     .build())
-                nextHoursColumn.addContent(LayoutElementBuilders.Spacer.Builder().setHeight(DimensionBuilders.dp(2f)).build())
+                .build()
+
+            var lastNextHour: PlanetaryHour? = null
+            for (j in 1..NEXT_PILL_COUNT) {
+                val nextHour = hours.getOrNull(i + j) ?: break
+                lastNextHour = nextHour
+                val nextDisplayIndex = ((nextHour.index - 1) % 12) + 1
+                val nextRoman = PlanetaryHourCalculator.romanNumerals[nextDisplayIndex] ?: ""
+                val nextColor = nextHour.planet.color.toInt()
+                val nextContent = if (isLight(nextColor)) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
+                val isOuterPill = j == 1 || j == NEXT_PILL_COUNT
+
+                nextHoursColumn.addContent(boundaryLabel(nextHour.startTime.format(timeFormatter)))
+                nextHoursColumn.addContent(LayoutElementBuilders.Spacer.Builder().setHeight(DimensionBuilders.dp(NEXT_SPACING_DP)).build())
                 nextHoursColumn.addContent(
+                    // Pill-shaped like stock chips, with fully rounded ends.
                     LayoutElementBuilders.Box.Builder()
-                        .setWidth(DimensionBuilders.dp(72f))
+                        .setWidth(if (isOuterPill) DimensionBuilders.dp(outerPillWidth) else DimensionBuilders.expand())
+                        .setHeight(DimensionBuilders.dp(NEXT_CARD_HEIGHT_DP))
                         .setModifiers(ModifiersBuilders.Modifiers.Builder()
                             .setBackground(ModifiersBuilders.Background.Builder()
                                 .setColor(ColorBuilders.argb(nextColor))
-                                .setCorner(ModifiersBuilders.Corner.Builder().setRadius(DimensionBuilders.dp(8f)).build())
+                                .setCorner(ModifiersBuilders.Corner.Builder().setRadius(DimensionBuilders.dp(NEXT_CARD_HEIGHT_DP / 2)).build())
                                 .build())
-                            .setPadding(ModifiersBuilders.Padding.Builder().setAll(DimensionBuilders.dp(4f)).build())
                             .build())
                         .addContent(LayoutElementBuilders.Row.Builder()
                             .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
@@ -332,18 +382,26 @@ class PlanetaryTileService : TileService() {
                             .build())
                         .build()
                 )
-                nextHoursColumn.addContent(LayoutElementBuilders.Spacer.Builder().setHeight(DimensionBuilders.dp(2f)).build())
+                nextHoursColumn.addContent(LayoutElementBuilders.Spacer.Builder().setHeight(DimensionBuilders.dp(NEXT_SPACING_DP)).build())
             }
+            lastNextHour?.let { nextHoursColumn.addContent(boundaryLabel(it.endTime.format(timeFormatter))) }
 
+            // Two equal halves inside the standard tile side margins, separated by the standard gap.
             val root = LayoutElementBuilders.Box.Builder()
                 .setWidth(DimensionBuilders.expand())
                 .setHeight(DimensionBuilders.expand())
+                .setModifiers(ModifiersBuilders.Modifiers.Builder()
+                    .setPadding(ModifiersBuilders.Padding.Builder()
+                        .setStart(DimensionBuilders.dp(horizontalMargin))
+                        .setEnd(DimensionBuilders.dp(horizontalMargin))
+                        .build())
+                    .build())
                 .addContent(LayoutElementBuilders.Row.Builder()
                     .setWidth(DimensionBuilders.expand())
-                    .setHeight(DimensionBuilders.expand())
                     .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
-                    .addContent(LayoutElementBuilders.Box.Builder().setWidth(DimensionBuilders.weight(1f)).setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER).addContent(leftColumn).build())
-                    .addContent(LayoutElementBuilders.Box.Builder().setWidth(DimensionBuilders.weight(1f)).setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER).addContent(nextHoursColumn.build()).build())
+                    .addContent(LayoutElementBuilders.Box.Builder().setWidth(DimensionBuilders.weight(1f)).addContent(leftColumn).build())
+                    .addContent(LayoutElementBuilders.Spacer.Builder().setWidth(DimensionBuilders.dp(COLUMN_GAP_DP)).build())
+                    .addContent(LayoutElementBuilders.Box.Builder().setWidth(DimensionBuilders.weight(1f)).addContent(nextHoursColumn.build()).build())
                     .build())
                 .build()
 
@@ -361,6 +419,24 @@ class PlanetaryTileService : TileService() {
             .setTileTimeline(timelineBuilder.build())
             .setFreshnessIntervalMillis(60 * 60 * 1000)
             .build()
+    }
+
+    /**
+     * Widest the top/bottom next-hour pills can be (left edge fixed at the column start) while
+     * their rounded outer corners stay inside the screen circle, inset by the standard margin.
+     * Assumes the right column is vertically centred on screen.
+     */
+    private fun roundSafeOuterPillWidth(screenRadius: Float, margin: Float, columnWidth: Float): Float {
+        val columnHalfHeight = ((NEXT_PILL_COUNT + 1) * NEXT_LABEL_HEIGHT_DP +
+            NEXT_PILL_COUNT * NEXT_CARD_HEIGHT_DP +
+            2 * NEXT_PILL_COUNT * NEXT_SPACING_DP) / 2
+        val pillRadius = NEXT_CARD_HEIGHT_DP / 2
+        val outerPillEdgeY = columnHalfHeight - NEXT_LABEL_HEIGHT_DP - NEXT_SPACING_DP
+        val cornerCenterY = outerPillEdgeY - pillRadius
+        val maxCornerDistance = screenRadius - margin - pillRadius
+        val cornerCenterX = sqrt((maxCornerDistance * maxCornerDistance - cornerCenterY * cornerCenterY).coerceAtLeast(0f))
+        val maxRightEdge = cornerCenterX + pillRadius
+        return (maxRightEdge - COLUMN_GAP_DP / 2).coerceIn(columnWidth * 0.6f, columnWidth)
     }
 
     private fun isLight(color: Int): Boolean {

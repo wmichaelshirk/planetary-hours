@@ -17,22 +17,37 @@ object PlanetaryRefresh {
     private const val DAILY_WORK_NAME = "daily_planetary_refresh"
 
     /**
-     * Asks the system to re-query the complication and tile. Uses the application context so it is
+     * Asks the system to re-query the complication and tile, and re-arms the hour alert. Uses the application context so it is
      * safe to call from a BroadcastReceiver (receiver contexts cannot bind to services).
      */
     fun requestRefresh(context: Context) {
         val appContext = context.applicationContext
-        try {
-            ComplicationDataSourceUpdateRequester
-                .create(appContext, ComponentName(appContext, PlanetaryComplicationService::class.java))
-                .requestUpdateAll()
-        } catch (e: Exception) {
-            Log.e(TAG, "Complication refresh failed", e)
-        }
+        requestComplicationRefresh(appContext)
         try {
             TileService.getUpdater(appContext).requestUpdate(PlanetaryTileService::class.java)
         } catch (e: Exception) {
             Log.e(TAG, "Tile refresh failed", e)
+        }
+        // Hour boundaries move with location/time/time zone, so re-arm the alert too.
+        try {
+            HourAlerts.reschedule(appContext)
+        } catch (e: Exception) {
+            Log.e(TAG, "Hour alert reschedule failed", e)
+        }
+    }
+
+    /** Asks watch faces to re-query the complications (which also makes them redraw them). */
+    fun requestComplicationRefresh(context: Context) {
+        val appContext = context.applicationContext
+        // The Kalendar's day boundaries move with the clock and time zone too.
+        for (service in listOf(PlanetaryComplicationService::class.java, KalendarComplicationService::class.java)) {
+            try {
+                ComplicationDataSourceUpdateRequester
+                    .create(appContext, ComponentName(appContext, service))
+                    .requestUpdateAll()
+            } catch (e: Exception) {
+                Log.e(TAG, "Complication refresh failed for ${service.simpleName}", e)
+            }
         }
     }
 

@@ -11,11 +11,27 @@ import java.time.ZonedDateTime
 
 class PlanetaryComplicationService : SuspendingTimelineComplicationDataSourceService() {
 
+    // Hour alerts only run while the complication is on a watch face.
+    override fun onComplicationActivated(complicationInstanceId: Int, type: ComplicationType) {
+        HourAlerts.setSurfaceActive(this, surfaceId(complicationInstanceId), true)
+    }
+
+    override fun onComplicationDeactivated(complicationInstanceId: Int) {
+        HourAlerts.setSurfaceActive(this, surfaceId(complicationInstanceId), false)
+    }
+
+    private fun surfaceId(complicationInstanceId: Int) = "c$complicationInstanceId"
+
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationDataTimeline? {
         if (request.complicationType != ComplicationType.RANGED_VALUE) return null
 
         // Make sure the once-a-day recompute exists even if the app UI is never opened.
         PlanetaryRefresh.ensureScheduled(this)
+
+        // Also covers complications placed before alert tracking existed (no activation callback),
+        // and re-arms the hour alert if the alarm was lost (force-stop, permission change).
+        HourAlerts.setSurfaceActive(this, surfaceId(request.complicationInstanceId), true)
+        HourAlerts.reschedule(this)
 
         // Reads the cached location only; no location requests from here.
         val hours = PlanetaryHourCalculator.calculateForCachedLocation(this)
@@ -50,7 +66,7 @@ class PlanetaryComplicationService : SuspendingTimelineComplicationDataSourceSer
     }
 
     private fun createPermissionRequestData(): RangedValueComplicationData {
-        val intent = Intent(this, MainActivity::class.java)
+        val intent = Intent(this, SettingsActivity::class.java)
         val pendingIntent = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         
         return RangedValueComplicationData.Builder(
@@ -65,7 +81,7 @@ class PlanetaryComplicationService : SuspendingTimelineComplicationDataSourceSer
     }
 
     private fun createNoDataComplication(message: String): RangedValueComplicationData {
-        val intent = Intent(this, MainActivity::class.java)
+        val intent = Intent(this, SettingsActivity::class.java)
         val pendingIntent = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
         return RangedValueComplicationData.Builder(
@@ -84,7 +100,7 @@ class PlanetaryComplicationService : SuspendingTimelineComplicationDataSourceSer
         val text = PlanetaryHourCalculator.romanNumerals[displayIndex] ?: "N/A"
         val planetColor = hour.planet.color.toInt()
 
-        val intent = Intent(this, MainActivity::class.java)
+        val intent = Intent(this, SettingsActivity::class.java)
         val pendingIntent = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
         // progress = (now - start) / duration, evaluated continuously by the watch face.

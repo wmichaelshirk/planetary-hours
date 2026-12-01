@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/settings_scroll"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/black"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
+    android:scrollbars="vertical">
+
+    <!-- Generous side/top/bottom padding keeps content inside the round display. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="24dp"
+        android:paddingTop="36dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="56dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@string/app_name"
+            android:textColor="@android:color/white"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <!-- Hour alerts -->
+        <TextView
+            style="@style/SettingsSection"
+            android:text="@string/settings_section_alerts" />
+
+        <LinearLayout
+            android:id="@+id/row_alerts"
+            style="@style/SettingsRow"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/SettingsRowTitle"
+                    android:text="@string/settings_alerts_switch" />
+
+                <TextView
+                    android:id="@+id/alerts_summary"
+                    style="@style/SettingsRowSummary" />
+            </LinearLayout>
+
+            <Switch
+                android:id="@+id/alerts_switch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:clickable="false"
+                android:focusable="false" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/row_exact"
+            style="@style/SettingsRow">
+
+            <TextView
+                style="@style/SettingsRowTitle"
+                android:text="@string/settings_exact_title" />
+
+            <TextView
+                android:id="@+id/exact_summary"
+                style="@style/SettingsRowSummary" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/row_pattern"
+            style="@style/SettingsRow">
+
+            <TextView
+                style="@style/SettingsRowTitle"
+                android:text="@string/settings_pattern_title" />
+
+            <TextView
+                android:id="@+id/pattern_summary"
+                style="@style/SettingsRowSummary" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/row_test_vibration"
+            style="@style/SettingsRow">
+
+            <TextView
+                style="@style/SettingsRowTitle"
+                android:text="@string/settings_test_vibration" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/row_test_noon_vibration"
+            style="@style/SettingsRow">
+
+            <TextView
+                style="@style/SettingsRowTitle"
+                android:text="@string/settings_test_noon_vibration" />
+
+            <TextView
+                style="@style/SettingsRowSummary"
+                android:text="@string/settings_test_noon_vibration_summary" />
+        </LinearLayout>
+
+        <!-- Kalendar complication -->
+        <TextView
+            style="@style/SettingsSection"
+            android:text="@string/settings_section_kalendar" />
+
+        <LinearLayout
+            android:id="@+id/row_final_j"
+            style="@style/SettingsRow"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/SettingsRowTitle"
+                    android:text="@string/settings_final_j_title" />
+
+                <TextView
+                    android:id="@+id/final_j_summary"
+                    style="@style/SettingsRowSummary" />
+            </LinearLayout>
+
+            <Switch
+                android:id="@+id/final_j_switch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:clickable="false"
+                android:focusable="false" />
+        </LinearLayout>
+
+        <!-- Location -->
+        <TextView
+            style="@style/SettingsSection"
+            android:text="@string/settings_section_location" />
+
+        <LinearLayout
+            android:id="@+id/row_location"
+            style="@style/SettingsRow">
+
+            <TextView
+                style="@style/SettingsRowTitle"
+                android:text="@string/settings_location_title" />
+
+            <TextView
+                android:id="@+id/location_summary"
+                style="@style/SettingsRowSummary" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/row_location_permission"
+            style="@style/SettingsRow">
+
+            <TextView
+                style="@style/SettingsRowTitle"
+                android:text="@string/settings_location_permission_title" />
+
+            <TextView
+                android:id="@+id/location_permission_summary"
+                style="@style/SettingsRowSummary" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/row_background"
+            style="@style/SettingsRow">
+
+            <TextView
+                style="@style/SettingsRowTitle"
+                android:text="@string/settings_background_title" />
+
+            <TextView
+                android:id="@+id/background_summary"
+                style="@style/SettingsRowSummary" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/version_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:textColor="#FF888888"
+            android:textSize="11sp" />
+    </LinearLayout>
+</ScrollView>

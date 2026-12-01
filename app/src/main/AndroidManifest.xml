@@ -9,6 +9,12 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Optional: lets passive "moved significantly" updates arrive while the app is closed. -->
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <!-- Hour alerts: a short vibration at each planetary hour boundary. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- User-granted (Settings > Alarms & reminders); without it alerts fall back to inexact alarms. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- Alarms and passive location registrations are cleared on reboot. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:allowBackup="true"
@@ -20,8 +26,10 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.PlanetaryHours">
 
+        <!-- Home screen: status and settings. Opened from the launcher and by complication/tile taps
+             (exported: the tile renderer runs in another process). -->
         <activity
-            android:name=".MainActivity"
+            android:name=".SettingsActivity"
             android:exported="true"
             android:theme="@android:style/Theme.DeviceDefault">
             <intent-filter>
@@ -29,6 +37,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Quick "refresh location" screen, opened from the home screen; closes itself. -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.DeviceDefault" />
 
         <service
             android:name=".PlanetaryComplicationService"
@@ -51,6 +65,26 @@
                 android:value="900" />
         </service>
 
+        <!-- Kalendar: Roman date and ecclesiastical moon age. Pure date math (no location); the timeline holds
+             two weeks of days, so the hourly safety-net request is just a cheap recompute. -->
+        <service
+            android:name=".KalendarComplicationService"
+            android:exported="true"
+            android:label="@string/complication_kalendar"
+            android:icon="@mipmap/ic_launcher"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="SHORT_TEXT,LONG_TEXT" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="3600" />
+        </service>
+
         <service
             android:name=".PlanetaryTileService"
             android:exported="true"
@@ -65,13 +99,20 @@
                 android:resource="@drawable/ic_launcher_foreground" />
         </service>
 
-        <!-- System clock/time zone changes (exempt from implicit-broadcast limits). -->
+        <!-- System clock/time zone changes, reboot, app update, exact-alarm grant
+             (all exempt from implicit-broadcast limits). -->
         <receiver android:name=".PlanetaryUpdateReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
+
+        <!-- Fires at each planetary hour boundary (explicit PendingIntent from AlarmManager). -->
+        <receiver android:name=".HourAlertReceiver" android:exported="false" />
 
         <!-- Passive location updates, delivered via an explicit PendingIntent. -->
         <receiver android:name=".LocationUpdateReceiver" android:exported="false" />
