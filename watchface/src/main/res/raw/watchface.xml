@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Digital face over an astrolabe plate (Prague Orloj style): centered time, two complication slots below. -->
+<!-- Astrolabe face (Prague Orloj style): an hour hand with the Sun reads civil time on the outer ring; two complication slots below. -->
 <WatchFace width="450" height="450">
     <Metadata key="CLOCK_TYPE" value="DIGITAL" />
     <Metadata key="PREVIEW_TIME" value="10:08:32" />
@@ -79,9 +79,16 @@
             <Group name="latitudePlate" x="0" y="0" width="450" height="450" alpha="0">
                 <Transform target="alpha" value="[COMPLICATION.RANGED_VALUE_MIN] > -299.5 ? 255 : 0" />
 
-                <!-- Fills, translucent so the mater shows through; hidden in ambient (lines only). -->
+                <!-- Fills, translucent so the mater shows through; hidden in ambient (lines only).
+                     The below-horizon circles reach past the plate's edge at the bottom, so the group is
+                     clipped to the Cancer disc by a MASK part (mask order within the group doesn't matter). -->
                 <Group name="skyFills" x="0" y="0" width="450" height="450">
                     <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <PartDraw x="0" y="0" width="450" height="450" renderMode="MASK">
+                        <Ellipse x="25" y="25" width="400" height="400">
+                            <Fill color="#FFFFFFFF" />
+                        </Ellipse>
+                    </PartDraw>
                     <PartDraw x="0" y="0" width="450" height="450">
                         <!-- Sky: the Cancer disc -->
                         <Ellipse x="25" y="25" width="400" height="400">
@@ -106,6 +113,13 @@
                     </PartDraw>
                 </Group>
 
+                <!-- Horizon and twilight circles, clipped to the Cancer disc like the fills. -->
+                <Group name="altitudeCircles" x="0" y="0" width="450" height="450">
+                <PartDraw x="0" y="0" width="450" height="450" renderMode="MASK">
+                    <Ellipse x="25" y="25" width="400" height="400">
+                        <Fill color="#FFFFFFFF" />
+                    </Ellipse>
+                </PartDraw>
                 <PartDraw x="0" y="0" width="450" height="450">
                     <!-- Horizon -->
                     <Ellipse x="53.65" y="163.80" width="342.70" height="342.70">
@@ -123,7 +137,10 @@
                         <Transform target="height" value="131.28 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300 - 18) / 2) + 131.28 / tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300 + 18) / 2)" />
                         <Stroke color="#90C9A24A" thickness="2" />
                     </Ellipse>
+                </PartDraw>
+                </Group>
 
+                <PartDraw x="0" y="0" width="450" height="450">
                     <!-- Unequal (planetary) hour lines k = 1..11 between sunrise (k = 0) and sunset (k = 12), each a
                          polyline through 5 day circles: Cancer (r 200, tan d +0.43357), d = +11.72 (r 161.30,
                          +0.20745), equator (r 131.28), d = -11.72 (r 106.84, -0.20745), Capricorn (r 86.17, -0.43357).
@@ -396,6 +413,63 @@
                         <Stroke color="#90C9A24A" thickness="1.5" />
                     </Line>
                 </PartDraw>
+
+                <!-- Unequal-hour numerals i..xij, one per hour between the hour lines, on the day circle at
+                     r = 184 (d = +18.99deg, tan d = 0.34405), halfway between Cancer and the d = +11.72 circle.
+                     Hour k is centred at H = (k - 6.5)/6 * H0, H0 = acos(-tan(LAT) tan d), clockwise from 12.
+                     Each label is drawn at the top (box centre (225, 41)) inside a full-screen group rotated by
+                     H in degrees, so the text's top faces outward; rotating keeps the PartText at whole-number
+                     coordinates (decimal text x/y renders nothing). -->
+                <Group name="unequalHourNumerals" x="0" y="0" width="450" height="450">
+                    <Group name="uh1" x="0" y="0" width="450" height="450">
+                        <Transform target="angle" value="(1 - 6.5) / 6 * 57.29578 * acos(clamp(-0.34405 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1))" />
+                        <PartText x="205" y="30" width="40" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>i</Template></Font></Text></PartText>
+                    </Group>
+                    <Group name="uh2" x="0" y="0" width="450" height="450">
+                        <Transform target="angle" value="(2 - 6.5) / 6 * 57.29578 * acos(clamp(-0.34405 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1))" />
+                        <PartText x="205" y="30" width="40" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>ij</Template></Font></Text></PartText>
+                    </Group>
+                    <Group name="uh3" x="0" y="0" width="450" height="450">
+                        <Transform target="angle" value="(3 - 6.5) / 6 * 57.29578 * acos(clamp(-0.34405 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1))" />
+                        <PartText x="205" y="30" width="40" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>iij</Template></Font></Text></PartText>
+                    </Group>
+                    <Group name="uh4" x="0" y="0" width="450" height="450">
+                        <Transform target="angle" value="(4 - 6.5) / 6 * 57.29578 * acos(clamp(-0.34405 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1))" />
+                        <PartText x="205" y="30" width="40" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>iiij</Template></Font></Text></PartText>
+                    </Group>
+                    <Group name="uh5" x="0" y="0" width="450" height="450">
+                        <Transform target="angle" value="(5 - 6.5) / 6 * 57.29578 * acos(clamp(-0.34405 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1))" />
+                        <PartText x="205" y="30" width="40" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>v</Template></Font></Text></PartText>
+                    </Group>
+                    <Group name="uh6" x="0" y="0" width="450" height="450">
+                        <Transform target="angle" value="(6 - 6.5) / 6 * 57.29578 * acos(clamp(-0.34405 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1))" />
+                        <PartText x="205" y="30" width="40" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>vj</Template></Font></Text></PartText>
+                    </Group>
+                    <Group name="uh7" x="0" y="0" width="450" height="450">
+                        <Transform target="angle" value="(7 - 6.5) / 6 * 57.29578 * acos(clamp(-0.34405 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1))" />
+                        <PartText x="205" y="30" width="40" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>vij</Template></Font></Text></PartText>
+                    </Group>
+                    <Group name="uh8" x="0" y="0" width="450" height="450">
+                        <Transform target="angle" value="(8 - 6.5) / 6 * 57.29578 * acos(clamp(-0.34405 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1))" />
+                        <PartText x="205" y="30" width="40" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>viij</Template></Font></Text></PartText>
+                    </Group>
+                    <Group name="uh9" x="0" y="0" width="450" height="450">
+                        <Transform target="angle" value="(9 - 6.5) / 6 * 57.29578 * acos(clamp(-0.34405 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1))" />
+                        <PartText x="205" y="30" width="40" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>ix</Template></Font></Text></PartText>
+                    </Group>
+                    <Group name="uh10" x="0" y="0" width="450" height="450">
+                        <Transform target="angle" value="(10 - 6.5) / 6 * 57.29578 * acos(clamp(-0.34405 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1))" />
+                        <PartText x="205" y="30" width="40" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>x</Template></Font></Text></PartText>
+                    </Group>
+                    <Group name="uh11" x="0" y="0" width="450" height="450">
+                        <Transform target="angle" value="(11 - 6.5) / 6 * 57.29578 * acos(clamp(-0.34405 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1))" />
+                        <PartText x="205" y="30" width="40" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>xj</Template></Font></Text></PartText>
+                    </Group>
+                    <Group name="uh12" x="0" y="0" width="450" height="450">
+                        <Transform target="angle" value="(12 - 6.5) / 6 * 57.29578 * acos(clamp(-0.34405 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1))" />
+                        <PartText x="205" y="30" width="40" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>xij</Template></Font></Text></PartText>
+                    </Group>
+                </Group>
             </Group>
 
         <!-- Zodiac ring. The projected ecliptic is a circle touching Cancer at the summer solstice and
@@ -468,18 +542,96 @@
             <PartText x="276" y="271" width="24" height="24" angle="133"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FFC9A24A"><Template>&#x2652;&#xFE0E;</Template></Font></Text></PartText>
             <PartText x="315" y="238" width="24" height="24" angle="104"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FFC9A24A"><Template>&#x2653;&#xFE0E;</Template></Font></Text></PartText>
         </Group>
+
+        <!-- Civil-time ring: I..XII twice (24 equal hours) in the rim outside Cancer, r = 212, noon XII at
+             the top and midnight XII at the bottom, hours running clockwise like the Sun. Hour T (24 h clock)
+             sits at 15(T - 12) + delta degrees clockwise from 12, where
+               delta = longitude - 15 * (zone offset incl. DST, hours) = VALUE - TIMEZONE_OFFSET_MINUTES_DST / 4
+             i.e. how far mean solar noon is from civil noon (e.g. 75W on EST: 0; on EDT: -15deg).
+             So an hour hand at 15(T - 12) + delta reads civil time T against this ring, while the Sun's
+             hour angle on the plate is that same angle (mean time; the equation of time, up to 16 min,
+             is ignored, as on the Orloj). Not latitude-dependent, so it shows without a location fix
+             (then VALUE is the zone's meridian and delta is just the DST hour).
+             Each label is drawn at the top (box centre (225, 13)) in a full-screen group rotated by 15k. -->
+        <Group name="civilHours" x="0" y="0" width="450" height="450">
+            <Transform target="angle" value="[COMPLICATION.RANGED_VALUE_VALUE] - [TIMEZONE_OFFSET_MINUTES_DST] / 4" />
+            <Group name="ch12" x="0" y="0" width="450" height="450" angle="0"><PartText x="203" y="2" width="44" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>XII</Template></Font></Text></PartText></Group>
+            <Group name="ch13" x="0" y="0" width="450" height="450" angle="15"><PartText x="203" y="2" width="44" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>I</Template></Font></Text></PartText></Group>
+            <Group name="ch14" x="0" y="0" width="450" height="450" angle="30"><PartText x="203" y="2" width="44" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>II</Template></Font></Text></PartText></Group>
+            <Group name="ch15" x="0" y="0" width="450" height="450" angle="45"><PartText x="203" y="2" width="44" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>III</Template></Font></Text></PartText></Group>
+            <Group name="ch16" x="0" y="0" width="450" height="450" angle="60"><PartText x="203" y="2" width="44" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>IIII</Template></Font></Text></PartText></Group>
+            <Group name="ch17" x="0" y="0" width="450" height="450" angle="75"><PartText x="203" y="2" width="44" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>V</Template></Font></Text></PartText></Group>
+            <Group name="ch18" x="0" y="0" width="450" height="450" angle="90"><PartText x="203" y="2" width="44" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>VI</Template></Font></Text></PartText></Group>
+            <Group name="ch19" x="0" y="0" width="450" height="450" angle="105"><PartText x="203" y="2" width="44" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>VII</Template></Font></Text></PartText></Group>
+            <Group name="ch20" x="0" y="0" width="450" height="450" angle="120"><PartText x="203" y="2" width="44" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>VIII</Template></Font></Text></PartText></Group>
+            <Group name="ch21" x="0" y="0" width="450" height="450" angle="135"><PartText x="203" y="2" width="44" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>IX</Template></Font></Text></PartText></Group>
+            <Group name="ch22" x="0" y="0" width="450" height="450" angle="150"><PartText x="203" y="2" width="44" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>X</Template></Font></Text></PartText></Group>
+            <Group name="ch23" x="0" y="0" width="450" height="450" angle="165"><PartText x="203" y="2" width="44" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>XI</Template></Font></Text></PartText></Group>
+            <Group name="ch0" x="0" y="0" width="450" height="450" angle="180"><PartText x="203" y="2" width="44" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>XII</Template></Font></Text></PartText></Group>
+            <Group name="ch1" x="0" y="0" width="450" height="450" angle="195"><PartText x="203" y="2" width="44" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>I</Template></Font></Text></PartText></Group>
+            <Group name="ch2" x="0" y="0" width="450" height="450" angle="210"><PartText x="203" y="2" width="44" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>II</Template></Font></Text></PartText></Group>
+            <Group name="ch3" x="0" y="0" width="450" height="450" angle="225"><PartText x="203" y="2" width="44" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>III</Template></Font></Text></PartText></Group>
+            <Group name="ch4" x="0" y="0" width="450" height="450" angle="240"><PartText x="203" y="2" width="44" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>IIII</Template></Font></Text></PartText></Group>
+            <Group name="ch5" x="0" y="0" width="450" height="450" angle="255"><PartText x="203" y="2" width="44" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>V</Template></Font></Text></PartText></Group>
+            <Group name="ch6" x="0" y="0" width="450" height="450" angle="270"><PartText x="203" y="2" width="44" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>VI</Template></Font></Text></PartText></Group>
+            <Group name="ch7" x="0" y="0" width="450" height="450" angle="285"><PartText x="203" y="2" width="44" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>VII</Template></Font></Text></PartText></Group>
+            <Group name="ch8" x="0" y="0" width="450" height="450" angle="300"><PartText x="203" y="2" width="44" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>VIII</Template></Font></Text></PartText></Group>
+            <Group name="ch9" x="0" y="0" width="450" height="450" angle="315"><PartText x="203" y="2" width="44" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>IX</Template></Font></Text></PartText></Group>
+            <Group name="ch10" x="0" y="0" width="450" height="450" angle="330"><PartText x="203" y="2" width="44" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>X</Template></Font></Text></PartText></Group>
+            <Group name="ch11" x="0" y="0" width="450" height="450" angle="345"><PartText x="203" y="2" width="44" height="22"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFC9A24A"><Template>XI</Template></Font></Text></PartText></Group>
+        </Group>
+
+        <!-- Hour hand, reading civil time T on the civil ring: angle 15(T - 12) + delta clockwise from 12
+             (delta as above), which is also the Sun's mean hour angle. Drawn pointing up, from a boss at the
+             centre to an ornamental head centred at (225, 51): a lozenge (square turned 45deg) with three
+             balls at 24 px from its centre, a cross-bottony tip; the top ball reaches the civil ring at
+             r ~ 205. Black rims are drawn under all the gold so it stays legible over the gold plate.
+             HOUR_0_23/MINUTE: re-evaluates once a minute (0.25deg steps). -->
+        <Group name="hourHand" x="0" y="0" width="450" height="450">
+            <Transform target="angle" value="15 * [HOUR_0_23] + [MINUTE] / 4 - 180 + [COMPLICATION.RANGED_VALUE_VALUE] - [TIMEZONE_OFFSET_MINUTES_DST] / 4" />
+            <PartDraw x="0" y="0" width="450" height="450">
+                <!-- Shaft, with a short tail past the centre -->
+                <Line startX="225" startY="246" endX="225" endY="68"><Stroke color="#FF000000" thickness="6" cap="ROUND" /></Line>
+                <Line startX="225" startY="246" endX="225" endY="68"><Stroke color="#FFC9A24A" thickness="3" cap="ROUND" /></Line>
+                <!-- Tail ball and centre boss with pin -->
+                <Ellipse x="219" y="242" width="12" height="12"><Fill color="#FF000000" /></Ellipse>
+                <Ellipse x="220.5" y="243.5" width="9" height="9"><Fill color="#FFC9A24A" /></Ellipse>
+                <Ellipse x="216" y="216" width="18" height="18"><Fill color="#FF000000" /></Ellipse>
+                <Ellipse x="217.5" y="217.5" width="15" height="15"><Fill color="#FFC9A24A" /></Ellipse>
+                <Ellipse x="222.5" y="222.5" width="5" height="5"><Fill color="#FF000000" /></Ellipse>
+                <!-- Head ball rims: top (225, 27), left (201, 51), right (249, 51) -->
+                <Ellipse x="218" y="20" width="14" height="14"><Fill color="#FF000000" /></Ellipse>
+                <Ellipse x="194" y="44" width="14" height="14"><Fill color="#FF000000" /></Ellipse>
+                <Ellipse x="242" y="44" width="14" height="14"><Fill color="#FF000000" /></Ellipse>
+            </PartDraw>
+            <!-- Lozenge rim (half-diagonal 21.2) and gold lozenge (half-diagonal 18.4) -->
+            <PartDraw x="210" y="36" width="30" height="30" angle="45">
+                <Rectangle x="0" y="0" width="30" height="30"><Fill color="#FF000000" /></Rectangle>
+            </PartDraw>
+            <PartDraw x="212" y="38" width="26" height="26" angle="45">
+                <Rectangle x="0" y="0" width="26" height="26"><Fill color="#FFC9A24A" /></Rectangle>
+            </PartDraw>
+            <!-- Gold balls on top, touching the lozenge's three outer points -->
+            <PartDraw x="0" y="0" width="450" height="450">
+                <Ellipse x="219.5" y="21.5" width="11" height="11"><Fill color="#FFC9A24A" /></Ellipse>
+                <Ellipse x="195.5" y="45.5" width="11" height="11"><Fill color="#FFC9A24A" /></Ellipse>
+                <Ellipse x="243.5" y="45.5" width="11" height="11"><Fill color="#FFC9A24A" /></Ellipse>
+            </PartDraw>
+
+            <!-- Sun, where the hand crosses the ecliptic (the zodiac ring's outer edge, R = 143.08, centre at
+                 c = 56.92 from the dial centre toward the zodiac group's angle Z). Along a ray at angle A the
+                 crossing is at t = c cos(A - Z) + sqrt(R^2 - c^2 sin^2(A - Z)). Subtracting the zodiac angle from
+                 the hand angle, time of day, longitude and zone all cancel, leaving only the date:
+                   A - Z = -190.46061837 - 0.98564736629 * (days since J2000)
+                 (that is the Sun's mean motion along the ecliptic). y is rounded: text with a decimal y
+                 doesn't render. Rides in the hand group, so it turns with the hand. -->
+            <PartText x="209" y="123" width="32" height="32">
+                <Transform target="y" value="round(209 - (56.92 * cos(rad(-190.46061837 - 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5))) + sqrt(20471.89 - 3239.89 * sin(rad(-190.46061837 - 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5))) * sin(rad(-190.46061837 - 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5))))))" />
+                <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="22" color="#FFFFD24A"><Template>&#x2600;&#xFE0F;</Template></Font></Text>
+            </PartText>
+        </Group>
             </Complication>
         </ComplicationSlot>
-
-        <DigitalClock x="0" y="175" width="450" height="100">
-            <TimeText
-                x="0" y="0" width="450" height="100"
-                format="hh:mm"
-                hourFormat="SYNC_TO_DEVICE"
-                align="CENTER">
-                <Font family="SYNC_TO_DEVICE" size="80" color="#ffffffff" />
-            </TimeText>
-        </DigitalClock>
 
         <!-- Left slot: defaults to the Planetary Hour complication if installed, else sunrise/sunset. -->
         <ComplicationSlot
