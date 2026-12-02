@@ -1,10 +1,476 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Minimal digital face: black background, centered time, two circular complication slots below. -->
+<!-- Digital face over an astrolabe plate (Prague Orloj style): centered time, two complication slots below. -->
 <WatchFace width="450" height="450">
     <Metadata key="CLOCK_TYPE" value="DIGITAL" />
     <Metadata key="PREVIEW_TIME" value="10:08:32" />
 
     <Scene backgroundColor="#ff000000">
+        <!-- Mater: the fixed, latitude-independent astrolabe plate. Stereographic projection from the
+             north celestial pole onto the equatorial plane, so the dial centre is the south pole and a
+             circle of declination d has radius r(d) = R_eq * tan(45deg + d/2). With obliquity 23.44deg
+             and Cancer at r = 200: equator r = 131.28, Capricorn r = 86.17 (Capricorn innermost).
+             Drawn first so it sits behind the time and complications. -->
+        <Group name="mater" x="0" y="0" width="450" height="450">
+            <PartDraw x="0" y="0" width="450" height="450">
+                <!-- Tropic of Cancer (outer) -->
+                <Ellipse x="25" y="25" width="400" height="400">
+                    <Stroke color="#80C9A24A" thickness="2" />
+                </Ellipse>
+                <!-- Celestial equator -->
+                <Ellipse x="93.72" y="93.72" width="262.56" height="262.56">
+                    <Stroke color="#B0C9A24A" thickness="2" />
+                </Ellipse>
+                <!-- Tropic of Capricorn (inner) -->
+                <Ellipse x="138.83" y="138.83" width="172.34" height="172.34">
+                    <Stroke color="#80C9A24A" thickness="2" />
+                </Ellipse>
+                <!-- Meridian: the noon/midnight axis -->
+                <Line startX="225" startY="25" endX="225" endY="425">
+                    <Stroke color="#80C9A24A" thickness="2" />
+                </Line>
+            </PartDraw>
+        </Group>
+
+        <!-- Astrolabe slot: full-screen, not user-customizable, fed by the Planetary Hours app's "Astrolabe
+             location" complication. WFF can't read location, so it arrives as a ranged value (which must
+             satisfy min <= value <= max), one number per field:
+               MIN   = latitude - 300   (-390..-210); -1000 = latitude unknown (no permission or no fix)
+               VALUE = longitude, degrees east (the zone's meridian when there's no fix)
+               MAX   = 300 + spare (spare 0, reserved)
+             COMPLICATION.* values are only usable inside the slot, so everything that needs them is drawn
+             here: sky/twilight/night fills, horizon and twilight circles, unequal-hour lines, zodiac ring.
+             Placed after the mater and before the time and the other two slots, so it draws between them.
+             The data only carries a tap action when location permission is missing.
+             Adding this slot first renumbered the slots (the system numbers them in document order), so
+             existing installs must remove and re-add the face once to get the right default providers. -->
+        <ComplicationSlot
+            slotId="2"
+            displayName="Astrolabe"
+            isCustomizable="FALSE"
+            x="0" y="0" width="450" height="450"
+            supportedTypes="RANGED_VALUE EMPTY">
+            <DefaultProviderPolicy
+                primaryProvider="dev.shirk.planetaryhours/dev.shirk.planetaryhours.LocationComplicationService"
+                primaryProviderType="RANGED_VALUE"
+                defaultSystemProvider="EMPTY"
+                defaultSystemProviderType="EMPTY" />
+            <!-- Must be full-screen: the bounding area also CLIPS the slot's drawing (a small box showed the
+                 astrolabe only through that box). It is also the tap area; slots 0 and 1 come later in the
+                 document, and this slot only has a tap action while location permission is missing. -->
+            <BoundingBox x="0" y="0" width="450" height="450" />
+
+            <Complication type="RANGED_VALUE">
+            <!-- "LOCATION?" hint (in the tap area) while latitude is unknown. -->
+            <Group name="locationHint" x="175" y="112" width="100" height="40" alpha="0">
+                <Transform target="alpha" value="[COMPLICATION.RANGED_VALUE_MIN] > -299.5 ? 0 : 255" />
+                <PartText x="0" y="0" width="100" height="40">
+                    <Text align="CENTER">
+                        <Font family="SYNC_TO_DEVICE" size="16" color="#FFC9A24A"><Template>LOCATION?</Template></Font>
+                    </Text>
+                </PartText>
+            </Group>
+
+            <!-- Latitude-dependent plate. Hidden while latitude is unknown, and south of ~0.5N: this dial is
+                 projected for the northern sky (south pole at the centre) and would need mirroring.
+                 Shorthand in the comments: LAT = MIN + 300 (deg), R_eq = 131.28 (equator radius).
+                 Lines of equal altitude h are circles: top at up = R_eq tan((LAT + h)/2) above the centre,
+                 bottom at low = R_eq cot((LAT - h)/2) below it; x = 225 - (up + low)/2, y = 225 - up,
+                 width = height = up + low. Horizon h = 0; twilight (aurora/crepusculum) h = -18. -->
+            <Group name="latitudePlate" x="0" y="0" width="450" height="450" alpha="0">
+                <Transform target="alpha" value="[COMPLICATION.RANGED_VALUE_MIN] > -299.5 ? 255 : 0" />
+
+                <!-- Fills, translucent so the mater shows through; hidden in ambient (lines only). -->
+                <Group name="skyFills" x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <PartDraw x="0" y="0" width="450" height="450">
+                        <!-- Sky: the Cancer disc -->
+                        <Ellipse x="25" y="25" width="400" height="400">
+                            <Fill color="#283C64B4" />
+                        </Ellipse>
+                        <!-- Below the horizon: twilight colour (night is drawn over it) -->
+                        <Ellipse x="53.65" y="163.80" width="342.70" height="342.70">
+                            <Transform target="x" value="225 - (131.28 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300) / 2) + 131.28 / tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300) / 2)) / 2" />
+                            <Transform target="y" value="225 - 131.28 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300) / 2)" />
+                            <Transform target="width" value="131.28 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300) / 2) + 131.28 / tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300) / 2)" />
+                            <Transform target="height" value="131.28 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300) / 2) + 131.28 / tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300) / 2)" />
+                            <Fill color="#40B4782D" />
+                        </Ellipse>
+                        <!-- Night: below -18 deg -->
+                        <Ellipse x="100" y="200" width="250" height="250">
+                            <Transform target="x" value="225 - (131.28 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300 - 18) / 2) + 131.28 / tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300 + 18) / 2)) / 2" />
+                            <Transform target="y" value="225 - 131.28 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300 - 18) / 2)" />
+                            <Transform target="width" value="131.28 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300 - 18) / 2) + 131.28 / tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300 + 18) / 2)" />
+                            <Transform target="height" value="131.28 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300 - 18) / 2) + 131.28 / tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300 + 18) / 2)" />
+                            <Fill color="#B0000000" />
+                        </Ellipse>
+                    </PartDraw>
+                </Group>
+
+                <PartDraw x="0" y="0" width="450" height="450">
+                    <!-- Horizon -->
+                    <Ellipse x="53.65" y="163.80" width="342.70" height="342.70">
+                        <Transform target="x" value="225 - (131.28 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300) / 2) + 131.28 / tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300) / 2)) / 2" />
+                        <Transform target="y" value="225 - 131.28 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300) / 2)" />
+                        <Transform target="width" value="131.28 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300) / 2) + 131.28 / tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300) / 2)" />
+                        <Transform target="height" value="131.28 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300) / 2) + 131.28 / tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300) / 2)" />
+                        <Stroke color="#D0C9A24A" thickness="2" />
+                    </Ellipse>
+                    <!-- Twilight boundary, -18 deg -->
+                    <Ellipse x="100" y="200" width="250" height="250">
+                        <Transform target="x" value="225 - (131.28 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300 - 18) / 2) + 131.28 / tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300 + 18) / 2)) / 2" />
+                        <Transform target="y" value="225 - 131.28 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300 - 18) / 2)" />
+                        <Transform target="width" value="131.28 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300 - 18) / 2) + 131.28 / tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300 + 18) / 2)" />
+                        <Transform target="height" value="131.28 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300 - 18) / 2) + 131.28 / tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300 + 18) / 2)" />
+                        <Stroke color="#90C9A24A" thickness="2" />
+                    </Ellipse>
+
+                    <!-- Unequal (planetary) hour lines k = 1..11 between sunrise (k = 0) and sunset (k = 12), each a
+                         polyline through 5 day circles: Cancer (r 200, tan d +0.43357), d = +11.72 (r 161.30,
+                         +0.20745), equator (r 131.28), d = -11.72 (r 106.84, -0.20745), Capricorn (r 86.17, -0.43357).
+                         On a day circle d the Sun is up for hour angles within +/-H0, H0 = acos(-tan(LAT) tan d);
+                         hour line k sits at H = (k - 6)/6 * H0, clockwise from 12 (noon at top):
+                         x = 225 + r sin H, y = 225 - r cos H. On the equator H0 = 90deg, so those points are
+                         constant. clamp() keeps polar latitudes from producing NaN. -->
+
+                    <!-- k = 1 -->
+                    <Line startX="98.19" startY="191.02" endX="98.19" endY="191.02">
+                        <Transform target="startX" value="225 + 200 * sin((1 - 6) / 6 * acos(clamp(-0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 200 * cos((1 - 6) / 6 * acos(clamp(-0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endX" value="225 + 161.3 * sin((1 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 161.3 * cos((1 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="98.19" startY="191.02" endX="98.19" endY="191.02">
+                        <Transform target="startX" value="225 + 161.3 * sin((1 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 161.3 * cos((1 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="98.19" startY="191.02" endX="98.19" endY="191.02">
+                        <Transform target="endX" value="225 + 106.84 * sin((1 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 106.84 * cos((1 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="98.19" startY="191.02" endX="98.19" endY="191.02">
+                        <Transform target="startX" value="225 + 106.84 * sin((1 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 106.84 * cos((1 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endX" value="225 + 86.17 * sin((1 - 6) / 6 * acos(clamp(0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 86.17 * cos((1 - 6) / 6 * acos(clamp(0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <!-- k = 2 -->
+                    <Line startX="111.31" startY="159.36" endX="111.31" endY="159.36">
+                        <Transform target="startX" value="225 + 200 * sin((2 - 6) / 6 * acos(clamp(-0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 200 * cos((2 - 6) / 6 * acos(clamp(-0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endX" value="225 + 161.3 * sin((2 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 161.3 * cos((2 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="111.31" startY="159.36" endX="111.31" endY="159.36">
+                        <Transform target="startX" value="225 + 161.3 * sin((2 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 161.3 * cos((2 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="111.31" startY="159.36" endX="111.31" endY="159.36">
+                        <Transform target="endX" value="225 + 106.84 * sin((2 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 106.84 * cos((2 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="111.31" startY="159.36" endX="111.31" endY="159.36">
+                        <Transform target="startX" value="225 + 106.84 * sin((2 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 106.84 * cos((2 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endX" value="225 + 86.17 * sin((2 - 6) / 6 * acos(clamp(0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 86.17 * cos((2 - 6) / 6 * acos(clamp(0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+
+                    <!-- k = 3 -->
+                    <Line startX="132.17" startY="132.17" endX="132.17" endY="132.17">
+                        <Transform target="startX" value="225 + 200 * sin((3 - 6) / 6 * acos(clamp(-0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 200 * cos((3 - 6) / 6 * acos(clamp(-0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endX" value="225 + 161.3 * sin((3 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 161.3 * cos((3 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="132.17" startY="132.17" endX="132.17" endY="132.17">
+                        <Transform target="startX" value="225 + 161.3 * sin((3 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 161.3 * cos((3 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="132.17" startY="132.17" endX="132.17" endY="132.17">
+                        <Transform target="endX" value="225 + 106.84 * sin((3 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 106.84 * cos((3 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="132.17" startY="132.17" endX="132.17" endY="132.17">
+                        <Transform target="startX" value="225 + 106.84 * sin((3 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 106.84 * cos((3 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endX" value="225 + 86.17 * sin((3 - 6) / 6 * acos(clamp(0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 86.17 * cos((3 - 6) / 6 * acos(clamp(0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+
+                    <!-- k = 4 -->
+                    <Line startX="159.36" startY="111.31" endX="159.36" endY="111.31">
+                        <Transform target="startX" value="225 + 200 * sin((4 - 6) / 6 * acos(clamp(-0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 200 * cos((4 - 6) / 6 * acos(clamp(-0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endX" value="225 + 161.3 * sin((4 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 161.3 * cos((4 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="159.36" startY="111.31" endX="159.36" endY="111.31">
+                        <Transform target="startX" value="225 + 161.3 * sin((4 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 161.3 * cos((4 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="159.36" startY="111.31" endX="159.36" endY="111.31">
+                        <Transform target="endX" value="225 + 106.84 * sin((4 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 106.84 * cos((4 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="159.36" startY="111.31" endX="159.36" endY="111.31">
+                        <Transform target="startX" value="225 + 106.84 * sin((4 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 106.84 * cos((4 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endX" value="225 + 86.17 * sin((4 - 6) / 6 * acos(clamp(0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 86.17 * cos((4 - 6) / 6 * acos(clamp(0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+
+                    <!-- k = 5 -->
+                    <Line startX="191.02" startY="98.19" endX="191.02" endY="98.19">
+                        <Transform target="startX" value="225 + 200 * sin((5 - 6) / 6 * acos(clamp(-0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 200 * cos((5 - 6) / 6 * acos(clamp(-0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endX" value="225 + 161.3 * sin((5 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 161.3 * cos((5 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="191.02" startY="98.19" endX="191.02" endY="98.19">
+                        <Transform target="startX" value="225 + 161.3 * sin((5 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 161.3 * cos((5 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="191.02" startY="98.19" endX="191.02" endY="98.19">
+                        <Transform target="endX" value="225 + 106.84 * sin((5 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 106.84 * cos((5 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="191.02" startY="98.19" endX="191.02" endY="98.19">
+                        <Transform target="startX" value="225 + 106.84 * sin((5 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 106.84 * cos((5 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endX" value="225 + 86.17 * sin((5 - 6) / 6 * acos(clamp(0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 86.17 * cos((5 - 6) / 6 * acos(clamp(0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+
+                    <!-- k = 6: noon, always on the meridian (H = 0), from Cancer to Capricorn -->
+                    <Line startX="225" startY="25" endX="225" endY="138.83">
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+
+                    <!-- k = 7 -->
+                    <Line startX="258.98" startY="98.19" endX="258.98" endY="98.19">
+                        <Transform target="startX" value="225 + 200 * sin((7 - 6) / 6 * acos(clamp(-0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 200 * cos((7 - 6) / 6 * acos(clamp(-0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endX" value="225 + 161.3 * sin((7 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 161.3 * cos((7 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="258.98" startY="98.19" endX="258.98" endY="98.19">
+                        <Transform target="startX" value="225 + 161.3 * sin((7 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 161.3 * cos((7 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="258.98" startY="98.19" endX="258.98" endY="98.19">
+                        <Transform target="endX" value="225 + 106.84 * sin((7 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 106.84 * cos((7 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="258.98" startY="98.19" endX="258.98" endY="98.19">
+                        <Transform target="startX" value="225 + 106.84 * sin((7 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 106.84 * cos((7 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endX" value="225 + 86.17 * sin((7 - 6) / 6 * acos(clamp(0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 86.17 * cos((7 - 6) / 6 * acos(clamp(0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+
+                    <!-- k = 8 -->
+                    <Line startX="290.64" startY="111.31" endX="290.64" endY="111.31">
+                        <Transform target="startX" value="225 + 200 * sin((8 - 6) / 6 * acos(clamp(-0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 200 * cos((8 - 6) / 6 * acos(clamp(-0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endX" value="225 + 161.3 * sin((8 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 161.3 * cos((8 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="290.64" startY="111.31" endX="290.64" endY="111.31">
+                        <Transform target="startX" value="225 + 161.3 * sin((8 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 161.3 * cos((8 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="290.64" startY="111.31" endX="290.64" endY="111.31">
+                        <Transform target="endX" value="225 + 106.84 * sin((8 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 106.84 * cos((8 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="290.64" startY="111.31" endX="290.64" endY="111.31">
+                        <Transform target="startX" value="225 + 106.84 * sin((8 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 106.84 * cos((8 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endX" value="225 + 86.17 * sin((8 - 6) / 6 * acos(clamp(0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 86.17 * cos((8 - 6) / 6 * acos(clamp(0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+
+                    <!-- k = 9 -->
+                    <Line startX="317.83" startY="132.17" endX="317.83" endY="132.17">
+                        <Transform target="startX" value="225 + 200 * sin((9 - 6) / 6 * acos(clamp(-0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 200 * cos((9 - 6) / 6 * acos(clamp(-0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endX" value="225 + 161.3 * sin((9 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 161.3 * cos((9 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="317.83" startY="132.17" endX="317.83" endY="132.17">
+                        <Transform target="startX" value="225 + 161.3 * sin((9 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 161.3 * cos((9 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="317.83" startY="132.17" endX="317.83" endY="132.17">
+                        <Transform target="endX" value="225 + 106.84 * sin((9 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 106.84 * cos((9 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="317.83" startY="132.17" endX="317.83" endY="132.17">
+                        <Transform target="startX" value="225 + 106.84 * sin((9 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 106.84 * cos((9 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endX" value="225 + 86.17 * sin((9 - 6) / 6 * acos(clamp(0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 86.17 * cos((9 - 6) / 6 * acos(clamp(0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+
+                    <!-- k = 10 -->
+                    <Line startX="338.69" startY="159.36" endX="338.69" endY="159.36">
+                        <Transform target="startX" value="225 + 200 * sin((10 - 6) / 6 * acos(clamp(-0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 200 * cos((10 - 6) / 6 * acos(clamp(-0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endX" value="225 + 161.3 * sin((10 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 161.3 * cos((10 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="338.69" startY="159.36" endX="338.69" endY="159.36">
+                        <Transform target="startX" value="225 + 161.3 * sin((10 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 161.3 * cos((10 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="338.69" startY="159.36" endX="338.69" endY="159.36">
+                        <Transform target="endX" value="225 + 106.84 * sin((10 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 106.84 * cos((10 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="338.69" startY="159.36" endX="338.69" endY="159.36">
+                        <Transform target="startX" value="225 + 106.84 * sin((10 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 106.84 * cos((10 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endX" value="225 + 86.17 * sin((10 - 6) / 6 * acos(clamp(0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 86.17 * cos((10 - 6) / 6 * acos(clamp(0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+
+                    <!-- k = 11 -->
+                    <Line startX="351.81" startY="191.02" endX="351.81" endY="191.02">
+                        <Transform target="startX" value="225 + 200 * sin((11 - 6) / 6 * acos(clamp(-0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 200 * cos((11 - 6) / 6 * acos(clamp(-0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endX" value="225 + 161.3 * sin((11 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 161.3 * cos((11 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="351.81" startY="191.02" endX="351.81" endY="191.02">
+                        <Transform target="startX" value="225 + 161.3 * sin((11 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 161.3 * cos((11 - 6) / 6 * acos(clamp(-0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="351.81" startY="191.02" endX="351.81" endY="191.02">
+                        <Transform target="endX" value="225 + 106.84 * sin((11 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 106.84 * cos((11 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                    <Line startX="351.81" startY="191.02" endX="351.81" endY="191.02">
+                        <Transform target="startX" value="225 + 106.84 * sin((11 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="startY" value="225 - 106.84 * cos((11 - 6) / 6 * acos(clamp(0.20745 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endX" value="225 + 86.17 * sin((11 - 6) / 6 * acos(clamp(0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Transform target="endY" value="225 - 86.17 * cos((11 - 6) / 6 * acos(clamp(0.43357 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)), -1, 1)))" />
+                        <Stroke color="#90C9A24A" thickness="1.5" />
+                    </Line>
+                </PartDraw>
+            </Group>
+
+        <!-- Zodiac ring. The projected ecliptic is a circle touching Cancer at the summer solstice and
+             Capricorn at the winter solstice: radius (200 + 86.17)/2 = 143.08, centre offset
+             (200 - 86.17)/2 = 56.92 from the dial centre. It is the ring's outer edge; the band is
+             24 px wide, concentric with it. Drawn with the summer solstice at the top (angle 0).
+             Sign boundaries at ecliptic longitude L lie on lines from the dial centre at angle
+             a = atan2(cos(e) sin(L), cos(L)), measured anticlockwise from 3 o'clock (e = 23.44deg).
+             A line at angle a meets a circle of radius R centred at offset 56.92 (toward 12 o'clock) at
+             t = 56.92 sin(a) + sqrt((56.92 sin(a))^2 + R^2 - 56.92^2), i.e. point (225 + t cos a, 225 - t sin a).
+             Glyphs sit at mid-longitude (L + 15deg), halfway across the band, rotated so their tops face
+             outward from the dial centre (angle = 90 - a, clockwise). -->
+        <Group name="zodiac" x="0" y="0" width="450" height="450">
+            <!-- Rotation by local sidereal time (LST). A point at right ascension a must sit at its hour
+                 angle LST - a, clockwise from 12 o'clock (noon at the top, like the Sun hand). It is drawn at
+                 90 - a, so the group angle is LST - 90; the vernal equinox (Aries boundary) points at LST.
+                 GMST(deg) = 280.46061837 + 360.98564736629 * d   (d = UT days since 2000-01-01 12:00 UT)
+                 Split so it stays exact if the runtime uses 32-bit floats (epoch seconds would round to
+                 ~2 min): the 360 * frac(d) part is the UT time of day, 360 * (UT_minutes/1440 - 0.5), so
+                   GMST = 100.46061837 + UT_minutes/4 + 0.98564736629 * d   (mod 360)
+                 d comes from HOURS_SINCE_EPOCH (J2000 = 10957.5 days after 1970-01-01); the hour truncation
+                 costs under 0.05deg. UT_minutes = local minutes - DST-corrected zone offset.
+                 Longitude (degrees east) is the slot's VALUE: the real longitude, or the zone's standard
+                 meridian when the app has no fix (off by your distance from it, 4 min of LST per degree).
+                 Uses HOUR_0_23/MINUTE, so it re-evaluates once a minute (0.25deg steps), not every second. -->
+            <Transform
+                target="angle"
+                value="(100.46061837 + 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5) + (60 * [HOUR_0_23] + [MINUTE] - [TIMEZONE_OFFSET_MINUTES_DST]) / 4 + [COMPLICATION.RANGED_VALUE_VALUE] - 90) % 360" />
+            <PartDraw x="0" y="0" width="450" height="450">
+                <!-- Band fill: a thick stroke along the band's mid-circle (r = 131.08). -->
+                <Ellipse x="93.92" y="37.00" width="262.17" height="262.17">
+                    <Stroke color="#30C9A24A" thickness="24" />
+                </Ellipse>
+                <!-- Outer edge = ecliptic (r = 143.08) -->
+                <Ellipse x="81.92" y="25.00" width="286.17" height="286.17">
+                    <Stroke color="#D0C9A24A" thickness="2" />
+                </Ellipse>
+                <!-- Inner edge (r = 119.08) -->
+                <Ellipse x="105.92" y="49.00" width="238.17" height="238.17">
+                    <Stroke color="#D0C9A24A" thickness="2" />
+                </Ellipse>
+                <!-- Sign boundaries, L = 0 (vernal equinox, 3 o'clock) going anticlockwise. -->
+                <Line startX="329.60" startY="225.00" endX="356.28" endY="225.00"><Stroke color="#D0C9A24A" thickness="2" /></Line>
+                <Line startX="343.93" startY="162.00" endX="366.91" endY="149.83"><Stroke color="#D0C9A24A" thickness="2" /></Line>
+                <Line startX="311.99" startY="86.76" endX="325.13" endY="65.88"><Stroke color="#D0C9A24A" thickness="2" /></Line>
+                <Line startX="225.00" startY="49.00" endX="225.00" endY="25.00"><Stroke color="#D0C9A24A" thickness="2" /></Line>
+                <Line startX="138.01" startY="86.76" endX="124.87" endY="65.88"><Stroke color="#D0C9A24A" thickness="2" /></Line>
+                <Line startX="106.07" startY="162.00" endX="83.09" endY="149.83"><Stroke color="#D0C9A24A" thickness="2" /></Line>
+                <Line startX="120.40" startY="225.00" endX="93.72" endY="225.00"><Stroke color="#D0C9A24A" thickness="2" /></Line>
+                <Line startX="153.16" startY="263.05" endX="130.17" endY="275.23"><Stroke color="#D0C9A24A" thickness="2" /></Line>
+                <Line startX="189.32" startY="281.70" endX="176.18" endY="302.58"><Stroke color="#D0C9A24A" thickness="2" /></Line>
+                <Line startX="225.00" startY="287.17" endX="225.00" endY="311.17"><Stroke color="#D0C9A24A" thickness="2" /></Line>
+                <Line startX="260.68" startY="281.70" endX="273.82" endY="302.58"><Stroke color="#D0C9A24A" thickness="2" /></Line>
+                <Line startX="296.84" startY="263.05" endX="319.83" endY="275.23"><Stroke color="#D0C9A24A" thickness="2" /></Line>
+            </PartDraw>
+
+            <!-- Sign glyphs, 24x24 boxes centred on each segment, Aries (L 0-30) anticlockwise to Pisces.
+                 U+FE0E requests the text (non-emoji) form. PartText x/y MUST be whole numbers: with decimal
+                 coordinates the text silently doesn't render (shapes are fine with decimals). -->
+            <PartText x="341" y="181" width="24" height="24" angle="76"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FFC9A24A"><Template>&#x2648;&#xFE0E;</Template></Font></Text></PartText>
+            <PartText x="333" y="103" width="24" height="24" angle="47"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FFC9A24A"><Template>&#x2649;&#xFE0E;</Template></Font></Text></PartText>
+            <PartText x="265" y="36" width="24" height="24" angle="16"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FFC9A24A"><Template>&#x264A;&#xFE0E;</Template></Font></Text></PartText>
+            <PartText x="161" y="36" width="24" height="24" angle="-16"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FFC9A24A"><Template>&#x264B;&#xFE0E;</Template></Font></Text></PartText>
+            <PartText x="93" y="103" width="24" height="24" angle="-47"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FFC9A24A"><Template>&#x264C;&#xFE0E;</Template></Font></Text></PartText>
+            <PartText x="85" y="181" width="24" height="24" angle="-76"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FFC9A24A"><Template>&#x264D;&#xFE0E;</Template></Font></Text></PartText>
+            <PartText x="111" y="238" width="24" height="24" angle="-104"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FFC9A24A"><Template>&#x264E;&#xFE0E;</Template></Font></Text></PartText>
+            <PartText x="150" y="271" width="24" height="24" angle="-133"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FFC9A24A"><Template>&#x264F;&#xFE0E;</Template></Font></Text></PartText>
+            <PartText x="192" y="285" width="24" height="24" angle="-164"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FFC9A24A"><Template>&#x2650;&#xFE0E;</Template></Font></Text></PartText>
+            <PartText x="234" y="285" width="24" height="24" angle="164"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FFC9A24A"><Template>&#x2651;&#xFE0E;</Template></Font></Text></PartText>
+            <PartText x="276" y="271" width="24" height="24" angle="133"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FFC9A24A"><Template>&#x2652;&#xFE0E;</Template></Font></Text></PartText>
+            <PartText x="315" y="238" width="24" height="24" angle="104"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FFC9A24A"><Template>&#x2653;&#xFE0E;</Template></Font></Text></PartText>
+        </Group>
+            </Complication>
+        </ComplicationSlot>
+
         <DigitalClock x="0" y="175" width="450" height="100">
             <TimeText
                 x="0" y="0" width="450" height="100"

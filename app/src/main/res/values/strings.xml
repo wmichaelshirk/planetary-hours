@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">Planetary Hours</string>
     <string name="complication_kalendar">Kalendar</string>
+    <string name="complication_astrolabe_location">Astrolabe location</string>
 
     <!-- Settings screen -->
     <string name="settings_section_location">Location</string>

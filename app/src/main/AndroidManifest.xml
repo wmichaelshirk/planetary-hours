@@ -85,6 +85,27 @@
                 android:value="3600" />
         </service>
 
+        <!-- Astrolabe location: latitude/longitude for the watch face's hidden astrolabe slot (WFF can't read
+             location). Cached location only; location moves and time zone changes push updates via
+             PlanetaryRefresh, so the hourly request is just a safety net. -->
+        <service
+            android:name=".LocationComplicationService"
+            android:exported="true"
+            android:label="@string/complication_astrolabe_location"
+            android:icon="@mipmap/ic_launcher"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="RANGED_VALUE" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="3600" />
+        </service>
+
         <service
             android:name=".PlanetaryTileService"
             android:exported="true"

@@ -39,8 +39,13 @@ object PlanetaryRefresh {
     /** Asks watch faces to re-query the complications (which also makes them redraw them). */
     fun requestComplicationRefresh(context: Context) {
         val appContext = context.applicationContext
-        // The Kalendar's day boundaries move with the clock and time zone too.
-        for (service in listOf(PlanetaryComplicationService::class.java, KalendarComplicationService::class.java)) {
+        // The Kalendar's day boundaries move with the clock and time zone too; the astrolabe location
+        // follows location moves and (when there is no fix) the time zone's meridian.
+        for (service in listOf(
+            PlanetaryComplicationService::class.java,
+            KalendarComplicationService::class.java,
+            LocationComplicationService::class.java
+        )) {
             try {
                 ComplicationDataSourceUpdateRequester
                     .create(appContext, ComponentName(appContext, service))
