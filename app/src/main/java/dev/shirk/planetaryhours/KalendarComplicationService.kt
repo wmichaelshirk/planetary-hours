@@ -66,7 +66,8 @@ class KalendarComplicationService : SuspendingTimelineComplicationDataSourceServ
 
         return when (type) {
             ComplicationType.LONG_TEXT ->
-                LongTextComplicationData.Builder(text(roman.format(finalJ)), description)
+                // Room for the named day in full: "xiij kl' Dec.", but "Kalends Dec." on the day itself.
+                LongTextComplicationData.Builder(text(roman.format(finalJ, spellOutNamedDay = true)), description)
                     .setTitle(text("luna $lunaText"))
                     .setMonochromaticImage(moon)
                     .setTapAction(tapAction)

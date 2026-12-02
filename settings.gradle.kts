@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Planetary Hours"
 include(":app")
+include(":watchface")

@@ -9,24 +9,30 @@ import java.time.Month
  */
 object MedievalCalendar {
 
-    enum class Mark(val abbrev: String) { KALENDS("kl'"), NONES("non'"), IDES("id'") }
+    enum class Mark(val abbrev: String, val fullName: String) {
+        KALENDS("kl'", "Kalends"), NONES("non'", "Nones"), IDES("id'", "Ides")
+    }
 
     /**
      * A day counted (inclusively) toward the next Kalends, Nones or Ides of [month].
      * [count] is null on the named day itself. [bissextile] marks the doubled leap day (Feb 24).
      */
     data class RomanDate(val count: Int?, val mark: Mark, val month: Month, val bissextile: Boolean = false) {
-        /** e.g. "viij kl'", "bis vj kl'", "id'" (or "viii kl'" without [finalJ]). */
-        fun dayText(finalJ: Boolean = true): String = buildString {
+        /**
+         * e.g. "viij kl'", "bis vj kl'", "id'" (or "viii kl'" without [finalJ]). With [spellOutNamedDay],
+         * the named day itself is written in full ("Ides"); counted days stay abbreviated.
+         */
+        fun dayText(finalJ: Boolean = true, spellOutNamedDay: Boolean = false): String = buildString {
             if (bissextile) append("bis ")
             if (count != null) append(numeral(count, finalJ)).append(' ')
-            append(mark.abbrev)
+            append(if (count == null && spellOutNamedDay) mark.fullName else mark.abbrev)
         }
 
         val monthText: String get() = MONTH_ABBREV[month.ordinal]
 
-        /** e.g. "viij kl' Jan." */
-        fun format(finalJ: Boolean = true) = "${dayText(finalJ)} $monthText"
+        /** e.g. "viij kl' Jan."; with [spellOutNamedDay], "Kalends Jan." on the day itself. */
+        fun format(finalJ: Boolean = true, spellOutNamedDay: Boolean = false) =
+            "${dayText(finalJ, spellOutNamedDay)} $monthText"
 
         override fun toString() = format()
     }

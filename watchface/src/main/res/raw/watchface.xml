@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minimal digital face: black background, centered time, two circular complication slots below. -->
+<WatchFace width="450" height="450">
+    <Metadata key="CLOCK_TYPE" value="DIGITAL" />
+    <Metadata key="PREVIEW_TIME" value="10:08:32" />
+
+    <Scene backgroundColor="#ff000000">
+        <DigitalClock x="0" y="175" width="450" height="100">
+            <TimeText
+                x="0" y="0" width="450" height="100"
+                format="hh:mm"
+                hourFormat="SYNC_TO_DEVICE"
+                align="CENTER">
+                <Font family="SYNC_TO_DEVICE" size="80" color="#ffffffff" />
+            </TimeText>
+        </DigitalClock>
+
+        <!-- Left slot: defaults to the Planetary Hour complication if installed, else sunrise/sunset. -->
+        <ComplicationSlot
+            slotId="0"
+            displayName="Left"
+            x="105" y="290" width="90" height="90"
+            supportedTypes="RANGED_VALUE SHORT_TEXT EMPTY">
+            <DefaultProviderPolicy
+                primaryProvider="dev.shirk.planetaryhours/dev.shirk.planetaryhours.PlanetaryComplicationService"
+                primaryProviderType="RANGED_VALUE"
+                defaultSystemProvider="SUNRISE_SUNSET"
+                defaultSystemProviderType="SHORT_TEXT" />
+            <BoundingOval x="0" y="0" width="90" height="90" />
+
+            <Complication type="RANGED_VALUE">
+                <!-- Track -->
+                <PartDraw x="0" y="0" width="90" height="90">
+                    <Arc centerX="45" centerY="45" width="84" height="84" startAngle="0" endAngle="360">
+                        <Stroke color="#40ffffff" thickness="5" />
+                    </Arc>
+                </PartDraw>
+                <!-- Progress: sweep proportional to (value - min) / (max - min) -->
+                <PartDraw x="0" y="0" width="90" height="90">
+                    <Arc centerX="45" centerY="45" width="84" height="84" startAngle="0" endAngle="0">
+                        <Transform
+                            target="endAngle"
+                            value="360 * ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN])" />
+                        <!-- Tinted by the provider's color ramp (the planet color for Planetary Hour);
+                             stays white if the provider sends no colors. -->
+                        <Stroke color="#ffffffff" thickness="5" cap="ROUND">
+                            <Transform
+                                target="color"
+                                value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE], ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]))" />
+                        </Stroke>
+                    </Arc>
+                </PartDraw>
+                <PartImage x="30" y="16" width="30" height="30" tintColor="#ffffffff">
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                </PartImage>
+                <PartText x="10" y="46" width="70" height="28">
+                    <Text align="CENTER">
+                        <Font family="SYNC_TO_DEVICE" size="22" color="#ffffffff">
+                            <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Complication>
+
+            <Complication type="SHORT_TEXT">
+                <PartText x="8" y="22" width="74" height="28">
+                    <Text align="CENTER">
+                        <Font family="SYNC_TO_DEVICE" size="22" color="#ffffffff">
+                            <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+                <PartText x="8" y="50" width="74" height="22">
+                    <Text align="CENTER">
+                        <Font family="SYNC_TO_DEVICE" size="16" color="#b0ffffff">
+                            <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Complication>
+        </ComplicationSlot>
+
+        <!-- Right slot: wide text, LONG_TEXT only. Offering SHORT_TEXT too let the system keep handing
+             Kalendar's short form to this slot. Defaults to Kalendar if installed, else day and date. -->
+        <ComplicationSlot
+            slotId="1"
+            displayName="Right"
+            x="205" y="300" width="160" height="70"
+            supportedTypes="LONG_TEXT EMPTY">
+            <DefaultProviderPolicy
+                primaryProvider="dev.shirk.planetaryhours/dev.shirk.planetaryhours.KalendarComplicationService"
+                primaryProviderType="LONG_TEXT"
+                defaultSystemProvider="DAY_AND_DATE"
+                defaultSystemProviderType="LONG_TEXT" />
+            <BoundingBox x="0" y="0" width="160" height="70" />
+
+            <!-- Text on top ("xiij kl' Dec." / "Kalends Dec."), title below ("luna xij"). -->
+            <Complication type="LONG_TEXT">
+                <PartText x="0" y="6" width="160" height="30">
+                    <Text align="CENTER">
+                        <Font family="SYNC_TO_DEVICE" size="22" color="#ffffffff">
+                            <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+                <PartText x="0" y="38" width="160" height="24">
+                    <Text align="CENTER">
+                        <Font family="SYNC_TO_DEVICE" size="16" color="#b0ffffff">
+                            <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Complication>
+        </ComplicationSlot>
+    </Scene>
+</WatchFace>

@@ -79,6 +79,20 @@ class MedievalCalendarTest {
         assertEquals("bis vi kl'", MedievalCalendar.romanDate(LocalDate.of(2028, 2, 24)).dayText(finalJ = false))
     }
 
+    @Test
+    fun spellOutNamedDay() {
+        fun long(y: Int, m: Int, d: Int) =
+            MedievalCalendar.romanDate(LocalDate.of(y, m, d)).format(spellOutNamedDay = true)
+        // The named days themselves are written in full...
+        assertEquals("Kalends Dec.", long(2026, 12, 1))
+        assertEquals("Nones Mar.", long(2026, 3, 7))
+        assertEquals("Ides Jan.", long(2026, 1, 13))
+        // ...counted days keep the abbreviation.
+        assertEquals("xiij kl' Dec.", long(2026, 11, 19))
+        assertEquals("iiij non' Jan.", long(2026, 1, 2))
+        assertEquals("bis vj kl' Mar.", long(2028, 2, 24))
+    }
+
     // --- Moon -------------------------------------------------------------------------------------
 
     @Test
