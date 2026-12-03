@@ -62,7 +62,7 @@
                     <PartDraw x="0" y="0" width="450" height="450">
                         <!-- Sky: the Cancer disc -->
                         <Ellipse x="25" y="25" width="400" height="400">
-                            <Fill color="#283C64B4" />
+                            <Fill color="#305082D2" />
                         </Ellipse>
                         <!-- Below the horizon: twilight colour (night is drawn over it) -->
                         <Ellipse x="53.65" y="163.80" width="342.70" height="342.70">
@@ -92,7 +92,7 @@
                         <Transform target="y" value="225 - 131.28 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300) / 2)" />
                         <Transform target="width" value="131.28 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300) / 2) + 131.28 / tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300) / 2)" />
                         <Transform target="height" value="131.28 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300) / 2) + 131.28 / tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 300) / 2)" />
-                        <Stroke color="#D0C9A24A" thickness="2" />
+                        <Stroke color="#D0C9A24A" thickness="2.5" />
                     </Ellipse>
                     <!-- Twilight boundary, -18 deg -->
                     <Ellipse x="100" y="200" width="250" height="250">
@@ -252,10 +252,9 @@
                         <Stroke color="#90C9A24A" thickness="1.5" />
                     </Line>
 
-                    <!-- k = 6: noon, always on the meridian (H = 0), from Cancer to Capricorn -->
-                    <Line startX="225" startY="25" endX="225" endY="138.83">
-                        <Stroke color="#90C9A24A" thickness="1.5" />
-                    </Line>
+                    <!-- k = 6 (noon) is always on the meridian (H = 0). Not drawn here: the mater's meridian line
+                         already covers it (and shows without a location fix); drawing both stacked the
+                         translucent strokes and made the meridian look brighter than the other hour lines. -->
 
                     <!-- k = 7 -->
                     <Line startX="258.98" startY="98.19" endX="258.98" endY="98.19">
@@ -471,7 +470,7 @@
                 </Ellipse>
                 <!-- Meridian: from the top of the plate (noon) to the centre -->
                 <Line startX="225" startY="25" endX="225" endY="225">
-                    <Stroke color="#80C9A24A" thickness="2" />
+                    <Stroke color="#90C9A24A" thickness="1.5" />
                 </Line>
             </PartDraw>
         </Group>
@@ -486,14 +485,14 @@
 
         <!-- Zodiac ring. The projected ecliptic is a circle touching Cancer at the summer solstice and
              Capricorn at the winter solstice: radius (200 + 86.17)/2 = 143.08, centre offset
-             (200 - 86.17)/2 = 56.92 from the dial centre. It is the ring's outer edge; the band is
-             24 px wide, concentric with it. Drawn with the summer solstice at the top (angle 0).
+             (200 - 86.17)/2 = 56.92 from the dial centre. It is the ring's outer edge (the only edge that
+             matters: the Sun is placed on it); the band is 30 px wide, concentric with it, just to hold the signs. Drawn with the summer solstice at the top (angle 0).
              Sign boundaries at ecliptic longitude L lie on lines from the dial centre at angle
              a = atan2(cos(e) sin(L), cos(L)), measured anticlockwise from 3 o'clock (e = 23.44deg).
              A line at angle a meets a circle of radius R centred at offset 56.92 (toward 12 o'clock) at
              t = 56.92 sin(a) + sqrt((56.92 sin(a))^2 + R^2 - 56.92^2), i.e. point (225 + t cos a, 225 - t sin a).
              Glyphs sit at mid-longitude (L + 15deg), halfway across the band, rotated so their tops face
-             outward from the dial centre (angle = 90 - a, clockwise). -->
+             outward from the ring's own centre (225, 168.08), i.e. upright relative to the band. -->
         <Group name="zodiac" x="0" y="0" width="450" height="450">
             <!-- Rotation by local sidereal time (LST). A point at right ascension a must sit at its hour
                  angle LST - a, clockwise from 12 o'clock (noon at the top, like the Sun hand). It is drawn at
@@ -510,49 +509,59 @@
             <Transform
                 target="angle"
                 value="(100.46061837 + 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5) + (60 * [HOUR_0_23] + [MINUTE] - [TIMEZONE_OFFSET_MINUTES_DST]) / 4 + [COMPLICATION.RANGED_VALUE_VALUE] - 90) % 360" />
+            <!-- Band fill: a thick stroke along the band's mid-circle (r = 128.08). Translucent blue when
+                 interactive; in ambient it swaps to translucent black, dimming the plate lines beneath. -->
             <PartDraw x="0" y="0" width="450" height="450">
-                <!-- Band fill: a thick stroke along the band's mid-circle (r = 131.08). -->
-                <Ellipse x="93.92" y="37.00" width="262.17" height="262.17">
-                    <Stroke color="#30C9A24A" thickness="24" />
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <Ellipse x="96.92" y="40.00" width="256.16" height="256.16">
+                    <Stroke color="#484A86E8" thickness="30" />
                 </Ellipse>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" alpha="0">
+                <Variant mode="AMBIENT" target="alpha" value="255" />
+                <Ellipse x="96.92" y="40.00" width="256.16" height="256.16">
+                    <Stroke color="#80000000" thickness="30" />
+                </Ellipse>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450">
                 <!-- Outer edge = ecliptic (r = 143.08) -->
                 <Ellipse x="81.92" y="25.00" width="286.17" height="286.17">
                     <Stroke color="#D0C9A24A" thickness="2" />
                 </Ellipse>
-                <!-- Inner edge (r = 119.08) -->
-                <Ellipse x="105.92" y="49.00" width="238.17" height="238.17">
+                <!-- Inner edge (r = 113.08) -->
+                <Ellipse x="111.92" y="55.00" width="226.16" height="226.16">
                     <Stroke color="#D0C9A24A" thickness="2" />
                 </Ellipse>
                 <!-- Sign boundaries, L = 0 (vernal equinox, 3 o'clock) going anticlockwise. -->
-                <Line startX="329.60" startY="225.00" endX="356.28" endY="225.00"><Stroke color="#D0C9A24A" thickness="2" /></Line>
-                <Line startX="343.93" startY="162.00" endX="366.91" endY="149.83"><Stroke color="#D0C9A24A" thickness="2" /></Line>
-                <Line startX="311.99" startY="86.76" endX="325.13" endY="65.88"><Stroke color="#D0C9A24A" thickness="2" /></Line>
-                <Line startX="225.00" startY="49.00" endX="225.00" endY="25.00"><Stroke color="#D0C9A24A" thickness="2" /></Line>
-                <Line startX="138.01" startY="86.76" endX="124.87" endY="65.88"><Stroke color="#D0C9A24A" thickness="2" /></Line>
-                <Line startX="106.07" startY="162.00" endX="83.09" endY="149.83"><Stroke color="#D0C9A24A" thickness="2" /></Line>
-                <Line startX="120.40" startY="225.00" endX="93.72" endY="225.00"><Stroke color="#D0C9A24A" thickness="2" /></Line>
-                <Line startX="153.16" startY="263.05" endX="130.17" endY="275.23"><Stroke color="#D0C9A24A" thickness="2" /></Line>
-                <Line startX="189.32" startY="281.70" endX="176.18" endY="302.58"><Stroke color="#D0C9A24A" thickness="2" /></Line>
-                <Line startX="225.00" startY="287.17" endX="225.00" endY="311.17"><Stroke color="#D0C9A24A" thickness="2" /></Line>
-                <Line startX="260.68" startY="281.70" endX="273.82" endY="302.58"><Stroke color="#D0C9A24A" thickness="2" /></Line>
-                <Line startX="296.84" startY="263.05" endX="319.83" endY="275.23"><Stroke color="#D0C9A24A" thickness="2" /></Line>
+                <Line startX="322.71" startY="225.00" endX="356.27" endY="225.00"><Stroke color="#D0C9A24A" thickness="2" /></Line>
+                <Line startX="338.04" startY="165.12" endX="366.91" endY="149.83"><Stroke color="#D0C9A24A" thickness="2" /></Line>
+                <Line startX="308.68" startY="92.02" endX="325.13" endY="65.88"><Stroke color="#D0C9A24A" thickness="2" /></Line>
+                <Line startX="225.00" startY="55.00" endX="225.00" endY="25.00"><Stroke color="#D0C9A24A" thickness="2" /></Line>
+                <Line startX="141.32" startY="92.02" endX="124.87" endY="65.88"><Stroke color="#D0C9A24A" thickness="2" /></Line>
+                <Line startX="111.96" startY="165.12" endX="83.09" endY="149.83"><Stroke color="#D0C9A24A" thickness="2" /></Line>
+                <Line startX="127.29" startY="225.00" endX="93.73" endY="225.00"><Stroke color="#D0C9A24A" thickness="2" /></Line>
+                <Line startX="159.05" startY="259.94" endX="130.18" endY="275.23"><Stroke color="#D0C9A24A" thickness="2" /></Line>
+                <Line startX="192.64" startY="276.43" endX="176.18" endY="302.57"><Stroke color="#D0C9A24A" thickness="2" /></Line>
+                <Line startX="225.00" startY="281.16" endX="225.00" endY="311.16"><Stroke color="#D0C9A24A" thickness="2" /></Line>
+                <Line startX="257.36" startY="276.43" endX="273.82" endY="302.57"><Stroke color="#D0C9A24A" thickness="2" /></Line>
+                <Line startX="290.95" startY="259.94" endX="319.82" endY="275.23"><Stroke color="#D0C9A24A" thickness="2" /></Line>
             </PartDraw>
 
-            <!-- Sign glyphs, 24x24 boxes centred on each segment, Aries (L 0-30) anticlockwise to Pisces.
+            <!-- Sign glyphs, 30x30 boxes centred on each segment, Aries (L 0-30) anticlockwise to Pisces.
                  U+FE0E requests the text (non-emoji) form. PartText x/y MUST be whole numbers: with decimal
                  coordinates the text silently doesn't render (shapes are fine with decimals). -->
-            <PartText x="341" y="181" width="24" height="24" angle="76"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FFC9A24A"><Template>&#x2648;&#xFE0E;</Template></Font></Text></PartText>
-            <PartText x="333" y="103" width="24" height="24" angle="47"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FFC9A24A"><Template>&#x2649;&#xFE0E;</Template></Font></Text></PartText>
-            <PartText x="265" y="36" width="24" height="24" angle="16"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FFC9A24A"><Template>&#x264A;&#xFE0E;</Template></Font></Text></PartText>
-            <PartText x="161" y="36" width="24" height="24" angle="-16"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FFC9A24A"><Template>&#x264B;&#xFE0E;</Template></Font></Text></PartText>
-            <PartText x="93" y="103" width="24" height="24" angle="-47"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FFC9A24A"><Template>&#x264C;&#xFE0E;</Template></Font></Text></PartText>
-            <PartText x="85" y="181" width="24" height="24" angle="-76"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FFC9A24A"><Template>&#x264D;&#xFE0E;</Template></Font></Text></PartText>
-            <PartText x="111" y="238" width="24" height="24" angle="-104"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FFC9A24A"><Template>&#x264E;&#xFE0E;</Template></Font></Text></PartText>
-            <PartText x="150" y="271" width="24" height="24" angle="-133"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FFC9A24A"><Template>&#x264F;&#xFE0E;</Template></Font></Text></PartText>
-            <PartText x="192" y="285" width="24" height="24" angle="-164"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FFC9A24A"><Template>&#x2650;&#xFE0E;</Template></Font></Text></PartText>
-            <PartText x="234" y="285" width="24" height="24" angle="164"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FFC9A24A"><Template>&#x2651;&#xFE0E;</Template></Font></Text></PartText>
-            <PartText x="276" y="271" width="24" height="24" angle="133"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FFC9A24A"><Template>&#x2652;&#xFE0E;</Template></Font></Text></PartText>
-            <PartText x="315" y="238" width="24" height="24" angle="104"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FFC9A24A"><Template>&#x2653;&#xFE0E;</Template></Font></Text></PartText>
+            <PartText x="335" y="179" width="30" height="30" angle="102"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="22" weight="BOLD" color="#FFC9A24A"><Template>&#x2648;&#xFE0E;</Template></Font></Text></PartText>
+            <PartText x="327" y="102" width="30" height="30" angle="67"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="22" weight="BOLD" color="#FFC9A24A"><Template>&#x2649;&#xFE0E;</Template></Font></Text></PartText>
+            <PartText x="261" y="36" width="30" height="30" angle="23"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="22" weight="BOLD" color="#FFC9A24A"><Template>&#x264A;&#xFE0E;</Template></Font></Text></PartText>
+            <PartText x="159" y="36" width="30" height="30" angle="-23"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="22" weight="BOLD" color="#FFC9A24A"><Template>&#x264B;&#xFE0E;</Template></Font></Text></PartText>
+            <PartText x="93" y="102" width="30" height="30" angle="-67"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="22" weight="BOLD" color="#FFC9A24A"><Template>&#x264C;&#xFE0E;</Template></Font></Text></PartText>
+            <PartText x="85" y="179" width="30" height="30" angle="-102"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="22" weight="BOLD" color="#FFC9A24A"><Template>&#x264D;&#xFE0E;</Template></Font></Text></PartText>
+            <PartText x="111" y="234" width="30" height="30" angle="-129"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="22" weight="BOLD" color="#FFC9A24A"><Template>&#x264E;&#xFE0E;</Template></Font></Text></PartText>
+            <PartText x="149" y="266" width="30" height="30" angle="-152"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="22" weight="BOLD" color="#FFC9A24A"><Template>&#x264F;&#xFE0E;</Template></Font></Text></PartText>
+            <PartText x="190" y="280" width="30" height="30" angle="-171"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="22" weight="BOLD" color="#FFC9A24A"><Template>&#x2650;&#xFE0E;</Template></Font></Text></PartText>
+            <PartText x="230" y="280" width="30" height="30" angle="171"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="22" weight="BOLD" color="#FFC9A24A"><Template>&#x2651;&#xFE0E;</Template></Font></Text></PartText>
+            <PartText x="271" y="266" width="30" height="30" angle="152"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="22" weight="BOLD" color="#FFC9A24A"><Template>&#x2652;&#xFE0E;</Template></Font></Text></PartText>
+            <PartText x="309" y="234" width="30" height="30" angle="129"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="22" weight="BOLD" color="#FFC9A24A"><Template>&#x2653;&#xFE0E;</Template></Font></Text></PartText>
         </Group>
 
         <!-- Civil-time ring: 24 equal hours twice round, labelled only at XII, III, VI, IX with a bullet
@@ -620,9 +629,9 @@
                    A - Z = -190.46061837 - 0.98564736629 * (days since J2000)
                  (that is the Sun's mean motion along the ecliptic). y is rounded: text with a decimal y
                  doesn't render. Rides in the hand group, so it turns with the hand. -->
-            <PartText x="209" y="123" width="32" height="32">
-                <Transform target="y" value="round(209 - (56.92 * cos(rad(-190.46061837 - 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5))) + sqrt(20471.89 - 3239.89 * sin(rad(-190.46061837 - 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5))) * sin(rad(-190.46061837 - 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5))))))" />
-                <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="22" color="#FFFFD24A"><Template>&#x2600;&#xFE0F;</Template></Font></Text>
+            <PartText x="207" y="121" width="36" height="36">
+                <Transform target="y" value="round(207 - (56.92 * cos(rad(-190.46061837 - 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5))) + sqrt(20471.89 - 3239.89 * sin(rad(-190.46061837 - 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5))) * sin(rad(-190.46061837 - 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5))))))" />
+                <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFFFD24A"><Template>&#x2600;&#xFE0F;</Template></Font></Text>
             </PartText>
         </Group>
             </Complication>
