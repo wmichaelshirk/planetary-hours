@@ -564,6 +564,63 @@
             <PartText x="309" y="234" width="30" height="30" angle="129"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="22" weight="BOLD" color="#FFC9A24A"><Template>&#x2653;&#xFE0E;</Template></Font></Text></PartText>
         </Group>
 
+        <!-- Moon. Computed here every minute rather than sent by the app: it moves its own diameter along
+             the zodiac each hour, faster than the complication refreshes. Placed exactly like a star on the
+             plate: the hand at the Moon's hour angle LST - RA (clockwise from 12, same frame as the zodiac
+             group), the Moon at r(dec) = R_eq tan(45deg + dec/2) along it. With ecliptic latitude 0 that is
+             exactly on the projected ecliptic (the zodiac ring's outer edge); the Moon's latitude (up to
+             +/-5.3deg) lifts it off the ring, and dec reaches +/-28.6deg near a major standstill, i.e.
+             r 78 (inside the Earth) to r 221 (past Cancer, into the civil ring).
+             Low-precision lunar theory (Meeus ch. 47, largest terms; ~0.3deg in longitude, ~0.2deg in
+             latitude), d = UT days since J2000 to the minute:
+               d = HOURS_SINCE_EPOCH/24 - 10957.5 + UT minute/1440; UT minute = (MINUTE - TZ_DST + 1440) % 60
+               L' = 218.3164477 + 13.17639648 d   M' = 134.9633964 + 13.06499295 d (Moon mean anomaly)
+               F  =  93.2720950 + 13.22935024 d   D  = 297.8501921 + 12.19074912 d   M = 357.5291092 + 0.98560028 d
+               lon = L' + 6.289 sin M' + 1.274 sin(2D - M') + 0.658 sin 2D + 0.214 sin 2M' - 0.186 sin M - 0.114 sin 2F
+               lat = 5.128 sin F + 0.2806 sin(M' + F) + 0.2777 sin(M' - F) + 0.1732 sin(2D - F)
+             (combined arguments pre-reduced mod 360). Then, e = 23.4393deg (cos 0.9174821, sin 0.3977772):
+               sin dec = sin lat cos e + cos lat sin e sin lon
+               RA = atan2(sin lon cos e - tan lat sin e, cos lon)   (WFF has no atan2: atan + 180 when x < 0)
+             Each intermediate is the angle of an invisible helper group, exposed as a Reference. Only
+             their sines, cosines and tan(45 + dec/2) are used, so it doesn't matter if the runtime
+             normalises the angles. -->
+        <Group name="moonLon" x="0" y="0" width="450" height="450">
+            <Transform target="angle" value="(218.3164477 + 13.17639648 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5 + (([MINUTE] - [TIMEZONE_OFFSET_MINUTES_DST] + 1440) % 60) / 1440) + 6.289 * sin(rad(134.9633964 + 13.06499295 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5 + (([MINUTE] - [TIMEZONE_OFFSET_MINUTES_DST] + 1440) % 60) / 1440))) + 1.274 * sin(rad(100.7369878 + 11.31650527 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5 + (([MINUTE] - [TIMEZONE_OFFSET_MINUTES_DST] + 1440) % 60) / 1440))) + 0.658 * sin(rad(235.7003842 + 24.38149822 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5 + (([MINUTE] - [TIMEZONE_OFFSET_MINUTES_DST] + 1440) % 60) / 1440))) + 0.214 * sin(rad(269.9267928 + 26.1299859 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5 + (([MINUTE] - [TIMEZONE_OFFSET_MINUTES_DST] + 1440) % 60) / 1440))) - 0.186 * sin(rad(357.5291092 + 0.98560028 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5 + (([MINUTE] - [TIMEZONE_OFFSET_MINUTES_DST] + 1440) % 60) / 1440))) - 0.114 * sin(rad(186.54419 + 26.45870048 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5 + (([MINUTE] - [TIMEZONE_OFFSET_MINUTES_DST] + 1440) % 60) / 1440)))) % 360" />
+            <Reference name="moonLon" source="angle" defaultValue="0" />
+            <PartDraw x="0" y="0" width="1" height="1"><Ellipse x="0" y="0" width="1" height="1"><Fill color="#00000000" /></Ellipse></PartDraw>
+        </Group>
+        <Group name="moonLat" x="0" y="0" width="450" height="450">
+            <Transform target="angle" value="5.128 * sin(rad(93.272095 + 13.22935024 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5 + (([MINUTE] - [TIMEZONE_OFFSET_MINUTES_DST] + 1440) % 60) / 1440))) + 0.2806 * sin(rad(228.2354914 + 26.29434319 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5 + (([MINUTE] - [TIMEZONE_OFFSET_MINUTES_DST] + 1440) % 60) / 1440))) + 0.2777 * sin(rad(41.6913014 - 0.16435729 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5 + (([MINUTE] - [TIMEZONE_OFFSET_MINUTES_DST] + 1440) % 60) / 1440))) + 0.1732 * sin(rad(142.4282892 + 11.15214798 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5 + (([MINUTE] - [TIMEZONE_OFFSET_MINUTES_DST] + 1440) % 60) / 1440)))" />
+            <Reference name="moonLat" source="angle" defaultValue="0" />
+            <PartDraw x="0" y="0" width="1" height="1"><Ellipse x="0" y="0" width="1" height="1"><Fill color="#00000000" /></Ellipse></PartDraw>
+        </Group>
+        <Group name="moonDec" x="0" y="0" width="450" height="450">
+            <Transform target="angle" value="deg(asin(clamp(sin(rad([REFERENCE.moonLat])) * 0.9174821 + cos(rad([REFERENCE.moonLat])) * 0.3977772 * sin(rad([REFERENCE.moonLon])), -1, 1)))" />
+            <Reference name="moonDec" source="angle" defaultValue="0" />
+            <PartDraw x="0" y="0" width="1" height="1"><Ellipse x="0" y="0" width="1" height="1"><Fill color="#00000000" /></Ellipse></PartDraw>
+        </Group>
+        <Group name="moonRA" x="0" y="0" width="450" height="450">
+            <Transform target="angle" value="deg(atan((sin(rad([REFERENCE.moonLon])) * 0.9174821 - tan(rad([REFERENCE.moonLat])) * 0.3977772) / cos(rad([REFERENCE.moonLon])))) + (cos(rad([REFERENCE.moonLon])) &lt; 0 ? 180 : 0)" />
+            <Reference name="moonRA" source="angle" defaultValue="0" />
+            <PartDraw x="0" y="0" width="1" height="1"><Ellipse x="0" y="0" width="1" height="1"><Fill color="#00000000" /></Ellipse></PartDraw>
+        </Group>
+
+        <!-- Moon hand (silver): angle LST - RA, LST as in the zodiac group. Under the Sun hand (drawn before
+             apparentSolarTime), so at new Moon the gold hand covers it and the gold boss covers its centre.
+             Thinner than the hour hand, with a hollow tail ring instead of a ball. The shaft ends at the
+             Moon's centre, r = 131.28 tan(45 + dec/2) (same as moonGlyph), so it never reaches past the Moon.
+             The Moon itself is drawn in moonDisc, after the Sun hand. -->
+        <Group name="moonHand" x="0" y="0" width="450" height="450">
+            <Transform target="angle" value="(100.46061837 + 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5) + (60 * [HOUR_0_23] + [MINUTE] - [TIMEZONE_OFFSET_MINUTES_DST]) / 4 + [COMPLICATION.RANGED_VALUE_VALUE] - [REFERENCE.moonRA]) % 360" />
+            <Reference name="moonHand" source="angle" defaultValue="0" />
+            <PartDraw x="0" y="0" width="450" height="450">
+                <Line startX="225" startY="244" endX="225" endY="94"><Transform target="endY" value="225 - 131.28 * tan(rad(45 + [REFERENCE.moonDec] / 2))" /><Stroke color="#FF000000" thickness="5" cap="ROUND" /></Line>
+                <Line startX="225" startY="244" endX="225" endY="94"><Transform target="endY" value="225 - 131.28 * tan(rad(45 + [REFERENCE.moonDec] / 2))" /><Stroke color="#FFC8CDD2" thickness="2" cap="ROUND" /></Line>
+                <Ellipse x="219" y="244" width="12" height="12"><Stroke color="#FF000000" thickness="4" /></Ellipse>
+                <Ellipse x="219" y="244" width="12" height="12"><Stroke color="#FFC8CDD2" thickness="2" /></Ellipse>
+            </PartDraw>
+        </Group>
+
         <!-- Apparent solar time: the civil ring and the hour hand (with the Sun) ride in this group, which
              turns them both by E, the equation of time in degrees (apparent - mean solar time; minutes =
              4 E, -14..+16.5 min). The hand then sits at the true Sun's hour angle (local apparent solar
@@ -647,11 +704,40 @@
                  includes it through that group. Written as sqrt(R^2 - c^2/2 + c^2/2 cos 2(A - Z)).
                  y is rounded: text with a decimal y doesn't render. Rides in the hand group, so it turns
                  with the hand. -->
-            <PartText x="207" y="121" width="36" height="36">
-                <Transform target="y" value="round(207 - (56.92 * cos(rad(-190.46061837 - 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5) + [REFERENCE.eot])) + sqrt(18851.945 + 1619.945 * cos(rad(2 * (-190.46061837 - 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5) + [REFERENCE.eot]))))))" />
-                <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFFFD24A"><Template>&#x2600;&#xFE0F;</Template></Font></Text>
+            <PartText x="203" y="117" width="44" height="44">
+                <Transform target="y" value="round(203 - (56.92 * cos(rad(-190.46061837 - 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5) + [REFERENCE.eot])) + sqrt(18851.945 + 1619.945 * cos(rad(2 * (-190.46061837 - 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5) + [REFERENCE.eot]))))))" />
+                <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="32" color="#FFFFD24A"><Template>&#x2600;&#xFE0F;</Template></Font></Text>
             </PartText>
         </Group>
+        </Group>
+
+        <!-- The Moon, on top of the Sun hand and the civil ring (near a major standstill it reaches r 221).
+             Turns with the moon hand ([REFERENCE.moonHand]); centre at r = 131.28 tan(45 + dec/2) up the hand,
+             so the 28 px box's y = 211 - r, rounded (text with a decimal y doesn't render). Riding the hand,
+             the emoji's lit side (right, as seen from the north) faces clockwise, roughly toward the Sun's
+             hand while waxing; that flips at full Moon, as the waning emoji's lit side is on the left.
+             Size 20 with the Sun at 32 (box/size ratio 1.375 for both): the Moon's disc (~22 px) just covers
+             the Sun emoji's orb (~19 px) but not its rays (~32 px), so at a conjunction the Sun is eclipsed
+             and its rays show around the Moon. Keep the 20:32 ratio if either is resized.
+             Phase: WFF's MOON_PHASE_TYPE, 0 new .. 7 waning crescent -> U+1F311 .. U+1F318. (Checked on the
+             watch 2026-12-03 21:56 UT: TYPE 7, MOON_PHASE_POSITION 23.392 on a 0-28 scale = 300.8deg, vs 302.2deg
+             elongation from the series above; true age 24.6 d since the 9 Nov new Moon.)
+             The Font color must NOT be pure white: on the Pixel Watch 4, #FFFFFFFF rendered every phase as a
+             flat white disc (silhouette), while other colours (red, silver, the Sun's gold) leave the colour
+             emoji untouched. -->
+        <Group name="moonDisc" x="0" y="0" width="450" height="450">
+            <Transform target="angle" value="[REFERENCE.moonHand]" />
+            <Group name="moonGlyph" x="211" y="80" width="28" height="28">
+                <Transform target="y" value="round(211 - 131.28 * tan(rad(45 + [REFERENCE.moonDec] / 2)))" />
+                <PartText x="0" y="0" width="28" height="28" alpha="0"><Transform target="alpha" value="[MOON_PHASE_TYPE] == 0 ? 255 : 0" /><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="20" color="#FFC8CDD2"><Template>&#x1F311;</Template></Font></Text></PartText>
+                <PartText x="0" y="0" width="28" height="28" alpha="0"><Transform target="alpha" value="[MOON_PHASE_TYPE] == 1 ? 255 : 0" /><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="20" color="#FFC8CDD2"><Template>&#x1F312;</Template></Font></Text></PartText>
+                <PartText x="0" y="0" width="28" height="28" alpha="0"><Transform target="alpha" value="[MOON_PHASE_TYPE] == 2 ? 255 : 0" /><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="20" color="#FFC8CDD2"><Template>&#x1F313;</Template></Font></Text></PartText>
+                <PartText x="0" y="0" width="28" height="28" alpha="0"><Transform target="alpha" value="[MOON_PHASE_TYPE] == 3 ? 255 : 0" /><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="20" color="#FFC8CDD2"><Template>&#x1F314;</Template></Font></Text></PartText>
+                <PartText x="0" y="0" width="28" height="28" alpha="0"><Transform target="alpha" value="[MOON_PHASE_TYPE] == 4 ? 255 : 0" /><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="20" color="#FFC8CDD2"><Template>&#x1F315;</Template></Font></Text></PartText>
+                <PartText x="0" y="0" width="28" height="28" alpha="0"><Transform target="alpha" value="[MOON_PHASE_TYPE] == 5 ? 255 : 0" /><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="20" color="#FFC8CDD2"><Template>&#x1F316;</Template></Font></Text></PartText>
+                <PartText x="0" y="0" width="28" height="28" alpha="0"><Transform target="alpha" value="[MOON_PHASE_TYPE] == 6 ? 255 : 0" /><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="20" color="#FFC8CDD2"><Template>&#x1F317;</Template></Font></Text></PartText>
+                <PartText x="0" y="0" width="28" height="28" alpha="0"><Transform target="alpha" value="[MOON_PHASE_TYPE] == 7 ? 255 : 0" /><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="20" color="#FFC8CDD2"><Template>&#x1F318;</Template></Font></Text></PartText>
+            </Group>
         </Group>
             </Complication>
         </ComplicationSlot>
