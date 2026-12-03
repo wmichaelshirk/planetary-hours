@@ -10,7 +10,7 @@ import java.time.Month
 object MedievalCalendar {
 
     enum class Mark(val abbrev: String, val fullName: String) {
-        KALENDS("kl'", "Kalends"), NONES("non'", "Nones"), IDES("id'", "Ides")
+        KALENDS("kl’", "Kalends"), NONES("n’", "Nones"), IDES("id’", "Ides")
     }
 
     /**
@@ -19,7 +19,7 @@ object MedievalCalendar {
      */
     data class RomanDate(val count: Int?, val mark: Mark, val month: Month, val bissextile: Boolean = false) {
         /**
-         * e.g. "viij kl'", "bis vj kl'", "id'" (or "viii kl'" without [finalJ]). With [spellOutNamedDay],
+         * e.g. "viij kl’", "bis vj kl’", "id’" (or "viii kl’" without [finalJ]). With [spellOutNamedDay],
          * the named day itself is written in full ("Ides"); counted days stay abbreviated.
          */
         fun dayText(finalJ: Boolean = true, spellOutNamedDay: Boolean = false): String = buildString {

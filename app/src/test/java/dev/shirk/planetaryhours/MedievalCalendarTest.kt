@@ -13,42 +13,42 @@ class MedievalCalendarTest {
 
     @Test
     fun romanDate_kalendsNonesIdes() {
-        assertEquals("kl' Jan.", roman(2026, 1, 1))
-        assertEquals("iiij non' Jan.", roman(2026, 1, 2))
-        assertEquals("ij non' Jan.", roman(2026, 1, 4))
-        assertEquals("non' Jan.", roman(2026, 1, 5))
-        assertEquals("viij id' Jan.", roman(2026, 1, 6))
-        assertEquals("id' Jan.", roman(2026, 1, 13))
-        assertEquals("xix kl' Feb.", roman(2026, 1, 14))
-        assertEquals("ij kl' Feb.", roman(2026, 1, 31))
+        assertEquals("kl’ Jan.", roman(2026, 1, 1))
+        assertEquals("iiij n’ Jan.", roman(2026, 1, 2))
+        assertEquals("ij n’ Jan.", roman(2026, 1, 4))
+        assertEquals("n’ Jan.", roman(2026, 1, 5))
+        assertEquals("viij id’ Jan.", roman(2026, 1, 6))
+        assertEquals("id’ Jan.", roman(2026, 1, 13))
+        assertEquals("xix kl’ Feb.", roman(2026, 1, 14))
+        assertEquals("ij kl’ Feb.", roman(2026, 1, 31))
     }
 
     @Test
     fun romanDate_longMonthsHaveLateNonesAndIdes() {
-        assertEquals("vj non' Mar.", roman(2026, 3, 2))
-        assertEquals("non' Mar.", roman(2026, 3, 7))
-        assertEquals("id' Mar.", roman(2026, 3, 15))
-        assertEquals("xvij kl' Apr.", roman(2026, 3, 16))
-        assertEquals("id' Oct.", roman(2026, 10, 15))
-        assertEquals("id' Mai.", roman(2026, 5, 15))
+        assertEquals("vj n’ Mar.", roman(2026, 3, 2))
+        assertEquals("n’ Mar.", roman(2026, 3, 7))
+        assertEquals("id’ Mar.", roman(2026, 3, 15))
+        assertEquals("xvij kl’ Apr.", roman(2026, 3, 16))
+        assertEquals("id’ Oct.", roman(2026, 10, 15))
+        assertEquals("id’ Mai.", roman(2026, 5, 15))
     }
 
     @Test
     fun romanDate_christmasAndYearEnd() {
-        assertEquals("viij kl' Jan.", roman(2026, 12, 25))
-        assertEquals("ij kl' Jan.", roman(2026, 12, 31))
+        assertEquals("viij kl’ Jan.", roman(2026, 12, 25))
+        assertEquals("ij kl’ Jan.", roman(2026, 12, 31))
     }
 
     @Test
     fun romanDate_february() {
-        assertEquals("xvj kl' Mar.", roman(2026, 2, 14))
-        assertEquals("vj kl' Mar.", roman(2026, 2, 24))
-        assertEquals("ij kl' Mar.", roman(2026, 2, 28))
+        assertEquals("xvj kl’ Mar.", roman(2026, 2, 14))
+        assertEquals("vj kl’ Mar.", roman(2026, 2, 24))
+        assertEquals("ij kl’ Mar.", roman(2026, 2, 28))
         // Leap year: Feb 24 is the doubled sixth day.
-        assertEquals("vij kl' Mar.", roman(2028, 2, 23))
-        assertEquals("bis vj kl' Mar.", roman(2028, 2, 24))
-        assertEquals("vj kl' Mar.", roman(2028, 2, 25))
-        assertEquals("ij kl' Mar.", roman(2028, 2, 29))
+        assertEquals("vij kl’ Mar.", roman(2028, 2, 23))
+        assertEquals("bis vj kl’ Mar.", roman(2028, 2, 24))
+        assertEquals("vj kl’ Mar.", roman(2028, 2, 25))
+        assertEquals("ij kl’ Mar.", roman(2028, 2, 29))
     }
 
     @Test
@@ -75,8 +75,8 @@ class MedievalCalendarTest {
     fun withoutFinalJ() {
         assertEquals("viii", MedievalCalendar.numeral(8, finalJ = false))
         assertEquals("x", MedievalCalendar.numeral(10, finalJ = false))
-        assertEquals("viii kl' Jan.", MedievalCalendar.romanDate(LocalDate.of(2026, 12, 25)).format(finalJ = false))
-        assertEquals("bis vi kl'", MedievalCalendar.romanDate(LocalDate.of(2028, 2, 24)).dayText(finalJ = false))
+        assertEquals("viii kl’ Jan.", MedievalCalendar.romanDate(LocalDate.of(2026, 12, 25)).format(finalJ = false))
+        assertEquals("bis vi kl’", MedievalCalendar.romanDate(LocalDate.of(2028, 2, 24)).dayText(finalJ = false))
     }
 
     @Test
@@ -88,9 +88,9 @@ class MedievalCalendarTest {
         assertEquals("Nones Mar.", long(2026, 3, 7))
         assertEquals("Ides Jan.", long(2026, 1, 13))
         // ...counted days keep the abbreviation.
-        assertEquals("xiij kl' Dec.", long(2026, 11, 19))
-        assertEquals("iiij non' Jan.", long(2026, 1, 2))
-        assertEquals("bis vj kl' Mar.", long(2028, 2, 24))
+        assertEquals("xiij kl’ Dec.", long(2026, 11, 19))
+        assertEquals("iiij n’ Jan.", long(2026, 1, 2))
+        assertEquals("bis vj kl’ Mar.", long(2028, 2, 24))
     }
 
     // --- Moon -------------------------------------------------------------------------------------
