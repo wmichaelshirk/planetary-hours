@@ -564,16 +564,30 @@
             <PartText x="309" y="234" width="30" height="30" angle="129"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="22" weight="BOLD" color="#FFC9A24A"><Template>&#x2653;&#xFE0E;</Template></Font></Text></PartText>
         </Group>
 
+        <!-- Apparent solar time: the civil ring and the hour hand (with the Sun) ride in this group, which
+             turns them both by E, the equation of time in degrees (apparent - mean solar time; minutes =
+             4 E, -14..+16.5 min). The hand then sits at the true Sun's hour angle (local apparent solar
+             time, matching the Planetary Hour complication's real sunrise/sunset) on the fixed plate, whose
+             meridian stays vertical, while still reading civil time against the ring turning with it.
+             The Reference exposes E as [REFERENCE.eot] for the Sun's placement below. The group is always
+             visible, so defaultValue (0 = mean time) should never be used.
+             E is Smart's series (as used by NOAA), good to a few seconds, in degrees, d = days since J2000:
+               L0 = 280.46646 + 0.98564736 d  (mean longitude),  M = 357.52911 + 0.98560028 d  (mean anomaly)
+               E = deg(y sin 2L0 - 2e sin M + 4ey sin M cos 2L0 - y^2/2 sin 4L0 - 5e^2/4 sin 2M)
+             with e = 0.0167086, y = tan^2(obliquity / 2) = 0.043022. The 2L0, 4L0, 2M constants are
+             reduced mod 360. d is hour-truncated, which costs well under a second. -->
+        <Group name="apparentSolarTime" x="0" y="0" width="450" height="450">
+            <Transform target="angle" value="2.46498 * sin(rad(200.93292 + 1.97129472 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5))) - 1.91467 * sin(rad(357.52911 + 0.98560028 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5))) + 0.16474 * sin(rad(357.52911 + 0.98560028 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5))) * cos(rad(200.93292 + 1.97129472 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5))) - 0.05302 * sin(rad(41.86584 + 3.94258944 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5))) - 0.01999 * sin(rad(355.05822 + 1.97120056 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5)))" />
+            <Reference name="eot" source="angle" defaultValue="0" />
+
         <!-- Civil-time ring: 24 equal hours twice round, labelled only at XII, III, VI, IX with a bullet
              (U+2022) for every other hour, in the rim outside Cancer, r = 212, noon XII at
              the top and midnight XII at the bottom, hours running clockwise like the Sun. Hour T (24 h clock)
-             sits at 15(T - 12) + delta degrees clockwise from 12, where
+             sits at 15(T - 12) + delta + E degrees clockwise from 12 (E from the enclosing group), where
                delta = longitude - 15 * (zone offset incl. DST, hours) = VALUE - TIMEZONE_OFFSET_MINUTES_DST / 4
              i.e. how far mean solar noon is from civil noon (e.g. 75W on EST: 0; on EDT: -15deg).
-             So an hour hand at 15(T - 12) + delta reads civil time T against this ring, while the Sun's
-             hour angle on the plate is that same angle (mean time; the equation of time, up to 16 min,
-             is ignored, as on the Orloj). Not latitude-dependent, so it shows without a location fix
-             (then VALUE is the zone's meridian and delta is just the DST hour).
+             Not latitude-dependent, so it shows without a location fix (then VALUE is the zone's meridian
+             and delta is just the DST hour).
              Each label is drawn at the top (box centre (225, 13)) in a full-screen group rotated by 15k. -->
         <Group name="civilHours" x="0" y="0" width="450" height="450">
             <Transform target="angle" value="[COMPLICATION.RANGED_VALUE_VALUE] - [TIMEZONE_OFFSET_MINUTES_DST] / 4" />
@@ -603,8 +617,8 @@
             <Group name="ch11" x="0" y="0" width="450" height="450" angle="345"><PartText x="199" y="0" width="52" height="26"><Text align="CENTER"><Font family="im_fell_english" size="19" color="#FFD0D0D0"><Template>&#x2022;</Template></Font></Text></PartText></Group>
         </Group>
 
-        <!-- Hour hand, reading civil time T on the civil ring: angle 15(T - 12) + delta clockwise from 12
-             (delta as above), which is also the Sun's mean hour angle. Drawn pointing up, from a boss at the
+        <!-- Hour hand, reading civil time T on the civil ring: angle 15(T - 12) + delta + E clockwise from 12
+             (E from the enclosing group), which is also the true Sun's hour angle. Drawn pointing up, from a boss at the
              centre; the shaft ends at r = 193 (black cap tip r = 196), just shy of the Tropic of Cancer at r = 200.
              Black rims are drawn under the gold so it stays legible over the gold plate.
              HOUR_0_23/MINUTE: re-evaluates once a minute (0.25deg steps). -->
@@ -626,13 +640,18 @@
                  c = 56.92 from the dial centre toward the zodiac group's angle Z). Along a ray at angle A the
                  crossing is at t = c cos(A - Z) + sqrt(R^2 - c^2 sin^2(A - Z)). Subtracting the zodiac angle from
                  the hand angle, time of day, longitude and zone all cancel, leaving only the date:
-                   A - Z = -190.46061837 - 0.98564736629 * (days since J2000)
-                 (that is the Sun's mean motion along the ecliptic). y is rounded: text with a decimal y
-                 doesn't render. Rides in the hand group, so it turns with the hand. -->
+                   A - Z = -190.46061837 - 0.98564736629 * (days since J2000) + E
+                 (the mean Sun's motion along the ecliptic, plus the equation of time: the hand points along
+                 the true Sun's hour circle, which projects to this ray, so the crossing is the true Sun's
+                 place on the ecliptic). E is [REFERENCE.eot] (the enclosing group's angle); the hand's angle A
+                 includes it through that group. Written as sqrt(R^2 - c^2/2 + c^2/2 cos 2(A - Z)).
+                 y is rounded: text with a decimal y doesn't render. Rides in the hand group, so it turns
+                 with the hand. -->
             <PartText x="207" y="121" width="36" height="36">
-                <Transform target="y" value="round(207 - (56.92 * cos(rad(-190.46061837 - 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5))) + sqrt(20471.89 - 3239.89 * sin(rad(-190.46061837 - 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5))) * sin(rad(-190.46061837 - 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5))))))" />
+                <Transform target="y" value="round(207 - (56.92 * cos(rad(-190.46061837 - 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5) + [REFERENCE.eot])) + sqrt(18851.945 + 1619.945 * cos(rad(2 * (-190.46061837 - 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5) + [REFERENCE.eot]))))))" />
                 <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFFFD24A"><Template>&#x2600;&#xFE0F;</Template></Font></Text>
             </PartText>
+        </Group>
         </Group>
             </Complication>
         </ComplicationSlot>
