@@ -28,9 +28,8 @@ class KalendarComplicationService : SuspendingTimelineComplicationDataSourceServ
         val type = request.complicationType
         if (type != ComplicationType.SHORT_TEXT && type != ComplicationType.LONG_TEXT) return null
 
-        // Keeps the daily refresh alive, which re-requests this complication too. (Not before the first
-        // unlock, when WorkManager is unavailable; see DirectBoot.)
-        if (DirectBoot.isUserUnlocked(this)) PlanetaryRefresh.ensureScheduled(this)
+        // Keeps the daily refresh alive, which re-requests this complication too.
+        PlanetaryRefresh.ensureScheduled(this)
 
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
