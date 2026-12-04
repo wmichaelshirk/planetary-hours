@@ -8,12 +8,23 @@
       <SelectionState runConfigName="app.PlanetaryTileService">
         <option name="selectionMode" value="DROPDOWN" />
       </SelectionState>
-      <SelectionState runConfigName="Install app">
+      <SelectionState runConfigName="Install App">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-03-01T19:27:23.291064400Z">
+        <DropdownSelection timestamp="2026-11-23T04:52:55.700861Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="LocalEmulator" identifier="path=C:\Users\micha\.android\avd\Wear_OS_Large_Round_API_30.avd" />
+              <DeviceId pluginId="PhysicalDevice" identifier="serial=5B161WRBNW405F" />
+            </handle>
+          </Target>
+        </DropdownSelection>
+        <DialogSelection />
+      </SelectionState>
+      <SelectionState runConfigName="Planetary Hours">
+        <option name="selectionMode" value="DROPDOWN" />
+        <DropdownSelection timestamp="2026-12-03T18:58:03.095595Z">
+          <Target type="DEFAULT_BOOT">
+            <handle>
+              <DeviceId pluginId="LocalEmulator" identifier="path=/Users/mshirk/.android/avd/Pixel_5_API_31.avd" />
             </handle>
           </Target>
         </DropdownSelection>
