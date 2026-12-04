@@ -44,8 +44,12 @@
             android:exported="false"
             android:theme="@android:style/Theme.DeviceDefault" />
 
+        <!-- The three complication services are directBootAware: they also run after a reboot before the PIN
+             is first entered, reading only device-protected storage (see DirectBoot.kt). Without it the face
+             shows the system's placeholders (double dashes, and a longitude of 0 that turns the astrolabe). -->
         <service
             android:name=".PlanetaryComplicationService"
+            android:directBootAware="true"
             android:exported="true"
             android:label="Planetary Hour"
             android:icon="@mipmap/ic_launcher"
@@ -69,6 +73,7 @@
              two weeks of days, so the hourly safety-net request is just a cheap recompute. -->
         <service
             android:name=".KalendarComplicationService"
+            android:directBootAware="true"
             android:exported="true"
             android:label="@string/complication_kalendar"
             android:icon="@mipmap/ic_launcher"
@@ -90,6 +95,7 @@
              PlanetaryRefresh, so the hourly request is just a safety net. -->
         <service
             android:name=".LocationComplicationService"
+            android:directBootAware="true"
             android:exported="true"
             android:label="@string/complication_astrolabe_location"
             android:icon="@mipmap/ic_launcher"

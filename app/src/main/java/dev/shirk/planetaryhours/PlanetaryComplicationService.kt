@@ -11,13 +11,14 @@ import java.time.ZonedDateTime
 
 class PlanetaryComplicationService : SuspendingTimelineComplicationDataSourceService() {
 
-    // Hour alerts only run while the complication is on a watch face.
+    // Hour alerts only run while the complication is on a watch face. (Their settings are in normal storage,
+    // locked before the first unlock; onComplicationRequest re-marks the surface active after it.)
     override fun onComplicationActivated(complicationInstanceId: Int, type: ComplicationType) {
-        HourAlerts.setSurfaceActive(this, surfaceId(complicationInstanceId), true)
+        if (DirectBoot.isUserUnlocked(this)) HourAlerts.setSurfaceActive(this, surfaceId(complicationInstanceId), true)
     }
 
     override fun onComplicationDeactivated(complicationInstanceId: Int) {
-        HourAlerts.setSurfaceActive(this, surfaceId(complicationInstanceId), false)
+        if (DirectBoot.isUserUnlocked(this)) HourAlerts.setSurfaceActive(this, surfaceId(complicationInstanceId), false)
     }
 
     private fun surfaceId(complicationInstanceId: Int) = "c$complicationInstanceId"
@@ -25,13 +26,17 @@ class PlanetaryComplicationService : SuspendingTimelineComplicationDataSourceSer
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationDataTimeline? {
         if (request.complicationType != ComplicationType.RANGED_VALUE) return null
 
-        // Make sure the once-a-day recompute exists even if the app UI is never opened.
-        PlanetaryRefresh.ensureScheduled(this)
+        // Before the first unlock after a reboot (see DirectBoot) WorkManager and the hour alerts' settings
+        // are unavailable; BOOT_COMPLETED re-arms both after the unlock and re-requests this complication.
+        if (DirectBoot.isUserUnlocked(this)) {
+            // Make sure the once-a-day recompute exists even if the app UI is never opened.
+            PlanetaryRefresh.ensureScheduled(this)
 
-        // Also covers complications placed before alert tracking existed (no activation callback),
-        // and re-arms the hour alert if the alarm was lost (force-stop, permission change).
-        HourAlerts.setSurfaceActive(this, surfaceId(request.complicationInstanceId), true)
-        HourAlerts.reschedule(this)
+            // Also covers complications placed before alert tracking existed (no activation callback),
+            // and re-arms the hour alert if the alarm was lost (force-stop, permission change).
+            HourAlerts.setSurfaceActive(this, surfaceId(request.complicationInstanceId), true)
+            HourAlerts.reschedule(this)
+        }
 
         // Reads the cached location only; no location requests from here.
         val hours = PlanetaryHourCalculator.calculateForCachedLocation(this)

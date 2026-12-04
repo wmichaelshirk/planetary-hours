@@ -16,6 +16,6 @@ object KalendarSettings {
         PlanetaryRefresh.requestComplicationRefresh(context)
     }
 
-    private fun prefs(context: Context) =
-        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    /** Device-protected, so the complication can read it before the first unlock. */
+    private fun prefs(context: Context) = DirectBoot.prefs(context, PREFS_NAME)
 }

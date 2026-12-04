@@ -15,6 +15,14 @@
              here: sky/twilight/night fills, horizon and twilight circles, unequal-hour lines, zodiac ring.
              Placed after the mater and before the time and the other two slots, so it draws between them.
              The data only carries a tap action when location permission is missing.
+             Placeholders: while the watch is locked, Wear OS withholds third-party complication data (there is
+             no setting for it; the other slots show "- -") and hands this slot a placeholder whose fields are 0
+             or nonsense; MIN = 0 drew a distorted plate and VALUE = 0 turned everything by the zone's offset.
+             So every use checks the fields first: a real latitude is MIN in -390..-210, and VALUE is used
+             only when MIN is that or -1000 (the app's "unknown") and |VALUE| <= 180. Otherwise the plate is
+             hidden and the longitude is the zone's standard meridian, TIMEZONE_OFFSET_MINUTES / 4, the
+             same fallback the app uses without a fix:
+               LON = ((MIN > -390.5 && MIN < -209.5) || MIN < -999.5) && abs(VALUE) <= 180 ? VALUE : TZ / 4
              Adding this slot first renumbered the slots (the system numbers them in document order), so
              existing installs must remove and re-add the face once to get the right default providers. -->
         <ComplicationSlot
@@ -51,7 +59,7 @@
                  bottom at low = R_eq cot((LAT - h)/2) below it; x = 225 - (up + low)/2, y = 225 - up,
                  width = height = up + low. Horizon h = 0; twilight (aurora/crepusculum) h = -18. -->
             <Group name="latitudePlate" x="0" y="0" width="450" height="450" alpha="0">
-                <Transform target="alpha" value="[COMPLICATION.RANGED_VALUE_MIN] > -299.5 ? 255 : 0" />
+                <Transform target="alpha" value="[COMPLICATION.RANGED_VALUE_MIN] > -299.5 &amp;&amp; [COMPLICATION.RANGED_VALUE_MIN] &lt; -209.5 ? 255 : 0" />
 
                 <!-- Fills, translucent; hidden in ambient (lines only). The mater is drawn over them (after
                      this group). The below-horizon circles reach past Cancer at the bottom; the rim cover
@@ -508,7 +516,7 @@
                  Uses HOUR_0_23/MINUTE, so it re-evaluates once a minute (0.25deg steps), not every second. -->
             <Transform
                 target="angle"
-                value="(100.46061837 + 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5) + (60 * [HOUR_0_23] + [MINUTE] - [TIMEZONE_OFFSET_MINUTES_DST]) / 4 + [COMPLICATION.RANGED_VALUE_VALUE] - 90) % 360" />
+                value="(100.46061837 + 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5) + (60 * [HOUR_0_23] + [MINUTE] - [TIMEZONE_OFFSET_MINUTES_DST]) / 4 + ((([COMPLICATION.RANGED_VALUE_MIN] &gt; -390.5 &amp;&amp; [COMPLICATION.RANGED_VALUE_MIN] &lt; -209.5) || [COMPLICATION.RANGED_VALUE_MIN] &lt; -999.5) &amp;&amp; abs([COMPLICATION.RANGED_VALUE_VALUE]) &lt;= 180 ? [COMPLICATION.RANGED_VALUE_VALUE] : [TIMEZONE_OFFSET_MINUTES] / 4) - 90) % 360" />
             <!-- Band fill: a thick stroke along the band's mid-circle (r = 128.08). Translucent blue when
                  interactive; in ambient it swaps to translucent black, dimming the plate lines beneath. -->
             <PartDraw x="0" y="0" width="450" height="450">
@@ -611,7 +619,7 @@
              Moon's centre, r = 131.28 tan(45 + dec/2) (same as moonGlyph), so it never reaches past the Moon.
              The Moon itself is drawn in moonDisc, after the Sun hand. -->
         <Group name="moonHand" x="0" y="0" width="450" height="450">
-            <Transform target="angle" value="(100.46061837 + 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5) + (60 * [HOUR_0_23] + [MINUTE] - [TIMEZONE_OFFSET_MINUTES_DST]) / 4 + [COMPLICATION.RANGED_VALUE_VALUE] - [REFERENCE.moonRA]) % 360" />
+            <Transform target="angle" value="(100.46061837 + 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5) + (60 * [HOUR_0_23] + [MINUTE] - [TIMEZONE_OFFSET_MINUTES_DST]) / 4 + ((([COMPLICATION.RANGED_VALUE_MIN] &gt; -390.5 &amp;&amp; [COMPLICATION.RANGED_VALUE_MIN] &lt; -209.5) || [COMPLICATION.RANGED_VALUE_MIN] &lt; -999.5) &amp;&amp; abs([COMPLICATION.RANGED_VALUE_VALUE]) &lt;= 180 ? [COMPLICATION.RANGED_VALUE_VALUE] : [TIMEZONE_OFFSET_MINUTES] / 4) - [REFERENCE.moonRA]) % 360" />
             <Reference name="moonHand" source="angle" defaultValue="0" />
             <PartDraw x="0" y="0" width="450" height="450">
                 <Line startX="225" startY="244" endX="225" endY="94"><Transform target="endY" value="225 - 131.28 * tan(rad(45 + [REFERENCE.moonDec] / 2))" /><Stroke color="#FF000000" thickness="5" cap="ROUND" /></Line>
@@ -647,7 +655,7 @@
              and delta is just the DST hour).
              Each label is drawn at the top (box centre (225, 13)) in a full-screen group rotated by 15k. -->
         <Group name="civilHours" x="0" y="0" width="450" height="450">
-            <Transform target="angle" value="[COMPLICATION.RANGED_VALUE_VALUE] - [TIMEZONE_OFFSET_MINUTES_DST] / 4" />
+            <Transform target="angle" value="((([COMPLICATION.RANGED_VALUE_MIN] &gt; -390.5 &amp;&amp; [COMPLICATION.RANGED_VALUE_MIN] &lt; -209.5) || [COMPLICATION.RANGED_VALUE_MIN] &lt; -999.5) &amp;&amp; abs([COMPLICATION.RANGED_VALUE_VALUE]) &lt;= 180 ? [COMPLICATION.RANGED_VALUE_VALUE] : [TIMEZONE_OFFSET_MINUTES] / 4) - [TIMEZONE_OFFSET_MINUTES_DST] / 4" />
             <Group name="ch12" x="0" y="0" width="450" height="450" angle="0"><PartText x="199" y="0" width="52" height="26"><Text align="CENTER"><Font family="im_fell_english" size="19" color="#FFD0D0D0"><Template>XII</Template></Font></Text></PartText></Group>
             <Group name="ch13" x="0" y="0" width="450" height="450" angle="15"><PartText x="199" y="0" width="52" height="26"><Text align="CENTER"><Font family="im_fell_english" size="19" color="#FFD0D0D0"><Template>&#x2022;</Template></Font></Text></PartText></Group>
             <Group name="ch14" x="0" y="0" width="450" height="450" angle="30"><PartText x="199" y="0" width="52" height="26"><Text align="CENTER"><Font family="im_fell_english" size="19" color="#FFD0D0D0"><Template>&#x2022;</Template></Font></Text></PartText></Group>
@@ -680,7 +688,7 @@
              Black rims are drawn under the gold so it stays legible over the gold plate.
              HOUR_0_23/MINUTE: re-evaluates once a minute (0.25deg steps). -->
         <Group name="hourHand" x="0" y="0" width="450" height="450">
-            <Transform target="angle" value="15 * [HOUR_0_23] + [MINUTE] / 4 - 180 + [COMPLICATION.RANGED_VALUE_VALUE] - [TIMEZONE_OFFSET_MINUTES_DST] / 4" />
+            <Transform target="angle" value="15 * [HOUR_0_23] + [MINUTE] / 4 - 180 + ((([COMPLICATION.RANGED_VALUE_MIN] &gt; -390.5 &amp;&amp; [COMPLICATION.RANGED_VALUE_MIN] &lt; -209.5) || [COMPLICATION.RANGED_VALUE_MIN] &lt; -999.5) &amp;&amp; abs([COMPLICATION.RANGED_VALUE_VALUE]) &lt;= 180 ? [COMPLICATION.RANGED_VALUE_VALUE] : [TIMEZONE_OFFSET_MINUTES] / 4) - [TIMEZONE_OFFSET_MINUTES_DST] / 4" />
             <PartDraw x="0" y="0" width="450" height="450">
                 <!-- Shaft, with a short tail past the centre -->
                 <Line startX="225" startY="246" endX="225" endY="32"><Stroke color="#FF000000" thickness="6" cap="ROUND" /></Line>

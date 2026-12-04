@@ -115,7 +115,8 @@ object PlanetaryLocation {
         prefs(context).edit().putBoolean(KEY_ASKED_BACKGROUND, true).apply()
     }
 
-    private fun prefs(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    /** Device-protected, so the complications can read the location before the first unlock. */
+    private fun prefs(context: Context) = DirectBoot.prefs(context, PREFS_NAME)
 }
 
 /** Receives passive location updates registered in [PlanetaryLocation.registerPassiveUpdates]. */
