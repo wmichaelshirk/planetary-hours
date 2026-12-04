@@ -40,31 +40,53 @@ object PlanetaryHourCalculator {
         return calculateHours(lat, lon, date)
     }
 
+    /**
+     * The traditional rule for the polar regions, used by medieval and Renaissance astrologers and in
+     * halakha: any place beyond the polar circle takes the hours of the polar circle itself.
+     */
+    const val MAX_LATITUDE = 66.5
+
     fun calculateHours(
         lat: Double,
         lon: Double,
         date: LocalDateTime,
         zoneId: ZoneId = ZoneId.systemDefault()
     ): List<PlanetaryHour> {
+        val effectiveLat = lat.coerceIn(-MAX_LATITUDE, MAX_LATITUDE)
         val midnight = date.atZone(zoneId).toLocalDate().atStartOfDay(zoneId)
 
         val allHours = mutableListOf<PlanetaryHour>()
-        // Yesterday's cycle covers the pre-dawn hours; today + 2 more days guarantees at least
-        // ~48h of upcoming hours, so the UI keeps going even if a daily refresh is late or missed.
-        for (dayOffset in -1L..2L) {
-            val currentMidnight = midnight.plusDays(dayOffset)
-            val times = SunTimes.compute().at(lat, lon).timezone(zoneId).on(currentMidnight).execute()
-            
-            val sunrise = times.rise ?: currentMidnight.withHour(6).withMinute(0).withSecond(0).withNano(0)
-            val sunset = times.set ?: sunrise.plusHours(12)
-            
-            val nextDayTimes = SunTimes.compute().at(lat, lon).timezone(zoneId).on(currentMidnight.plusDays(1)).execute()
-            val nextSunrise = nextDayTimes.rise ?: currentMidnight.plusDays(1).withHour(6).withMinute(0).withSecond(0).withNano(0)
-            
+        // Chain the events (sunrise -> the next sunset -> the next sunrise -> ...) instead of looking each one
+        // up by calendar date, so a sunset after midnight still belongs to the day that began at the sunrise
+        // before it. Starting from yesterday's sunrise covers the pre-dawn hours; four cycles guarantee at
+        // least ~48h of upcoming hours, so the UI keeps going even if a daily refresh is late or missed.
+        var sunrise = nextSunEvent(effectiveLat, lon, zoneId, midnight.minusDays(1), rise = true)
+            ?: midnight.minusDays(1).withHour(6)
+        repeat(4) {
+            val sunset = nextSunEvent(effectiveLat, lon, zoneId, sunrise, rise = false)
+                ?: sunrise.plusHours(12)
+            val nextSunrise = nextSunEvent(effectiveLat, lon, zoneId, sunset, rise = true)
+                ?: sunset.plusHours(12)
             allHours.addAll(calculatePlanetaryHours(sunrise, sunset, nextSunrise))
+            sunrise = nextSunrise
         }
-        // Return a distinct, sorted list of hours to avoid overlaps in timeline entries
-        return allHours.distinctBy { it.startTime }.sortedBy { it.startTime }
+        return allHours
+    }
+
+    /**
+     * The first sunrise or sunset within 24 hours after [from]. Uses the everyday sunrise (the Sun's
+     * upper limb, with refraction) where it exists; otherwise the Sun's centre crossing the geometric
+     * horizon, which happens every day up to [MAX_LATITUDE]. (Refraction gives a midnight sun from about
+     * 65.7°, so without this the band 65.7°-66.5° and the clamped polar regions would lack a sunset or
+     * sunrise around the solstices.) Null only if neither occurs.
+     */
+    private fun nextSunEvent(lat: Double, lon: Double, zoneId: ZoneId, from: ZonedDateTime, rise: Boolean): ZonedDateTime? {
+        for (twilight in listOf(SunTimes.Twilight.VISUAL, SunTimes.Twilight.HORIZON)) {
+            val times = SunTimes.compute().at(lat, lon).timezone(zoneId).on(from)
+                .twilight(twilight).oneDay().execute()
+            (if (rise) times.rise else times.set)?.let { return it }
+        }
+        return null
     }
 
     /**

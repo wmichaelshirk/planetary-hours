@@ -216,4 +216,94 @@ class PlanetaryHourCalculatorTest {
         val b = currentHour(hours, secondOneThirty)
         assertTrue("Later 1:30 should be in the same or a later hour", b.startTime >= a.startTime)
     }
+
+    // --- High latitudes -----------------------------------------------------------------------
+
+    private val anchorage: ZoneId = ZoneId.of("America/Anchorage")
+    private val oslo: ZoneId = ZoneId.of("Europe/Oslo")
+    private val mcMurdo: ZoneId = ZoneId.of("Antarctica/McMurdo")
+
+    /** Contiguous, positive-length, 24 per cycle, in Chaldean order, each cycle led by its day ruler. */
+    private fun assertWellFormed(where: String, hours: List<PlanetaryHour>, now: ZonedDateTime) {
+        assertTrue("$where: ${hours.size} hours", hours.size >= 72 && hours.size % 24 == 0)
+        assertEquals("$where: indices", (1..24).toList(), hours.take(24).map { it.index })
+        hours.forEach { assertTrue("$where: hour ${it.index} at ${it.startTime} is ${it.length}", it.length > Duration.ZERO) }
+        hours.zipWithNext().forEach { (a, b) ->
+            val gap = Duration.between(a.endTime, b.startTime).abs()
+            assertTrue("$where: gap of ${gap.toMillis()}ms at ${b.startTime}", gap < Duration.ofSeconds(1))
+            assertEquals("$where: order broken at ${b.startTime}", nextInChaldeanOrder(a.planet), b.planet)
+        }
+        hours.filter { it.index == 1 }.forEach {
+            assertEquals(
+                "$where: ruler of the day starting ${it.startTime}",
+                PlanetaryHourCalculator.getDayOfWeekPlanet(it.startTime.dayOfWeek.value), it.planet
+            )
+        }
+        assertTrue("$where: starts ${hours.first().startTime}", !hours.first().startTime.isAfter(now))
+        assertTrue("$where: ends ${hours.last().endTime}", hours.last().endTime.isAfter(now.plusHours(48)))
+    }
+
+    private fun hoursAt(lat: Double, lon: Double, zone: ZoneId, now: ZonedDateTime) =
+        PlanetaryHourCalculator.calculateHours(lat, lon, now.toLocalDateTime(), zone)
+
+    @Test
+    fun fairbanksAtTheJuneSolstice_isWellFormed() {
+        // 64.84° N: below the polar circle, but the sun sets after midnight local time (Alaska time is ~2h
+        // ahead of the sun), so looking the sunset up by calendar date used to find the previous evening's.
+        val now = ZonedDateTime.of(2026, 6, 21, 12, 0, 0, 0, anchorage)
+        val hours = hoursAt(64.84, -147.72, anchorage, now)
+        assertWellFormed("Fairbanks", hours, now)
+        val day = hours.first { it.index == 1 && it.startTime.toLocalDate() == now.toLocalDate() }
+        val dayLength = Duration.between(day.startTime, hours[hours.indexOf(day) + 12].startTime)
+        assertTrue("Fairbanks midsummer day is $dayLength", dayLength > Duration.ofHours(20))
+    }
+
+    @Test
+    fun tromsoInPolarNightAndMidnightSun_isWellFormed() {
+        listOf(
+            ZonedDateTime.of(2026, 12, 21, 12, 0, 0, 0, oslo),
+            ZonedDateTime.of(2026, 6, 21, 12, 0, 0, 0, oslo),
+        ).forEach { now -> assertWellFormed("Tromsø ${now.toLocalDate()}", hoursAt(69.65, 18.96, oslo, now), now) }
+    }
+
+    @Test
+    fun tromsoAtTheSolstices_hasTheNearlyFullDayOrNightOfThePolarCircle() {
+        // Real sun events at 66.5°, not the equal-hours safety fallback: a day hour of ~2h in June, a few
+        // minutes in December.
+        fun dayHour(month: Int): Duration {
+            val now = ZonedDateTime.of(2026, month, 21, 12, 0, 0, 0, oslo)
+            return hoursAt(69.65, 18.96, oslo, now)
+                .first { it.index == 1 && it.startTime.toLocalDate() == now.toLocalDate() }.length
+        }
+        assertTrue("June day hour is ${dayHour(6)}", dayHour(6) > Duration.ofMinutes(110))
+        assertTrue("December day hour is ${dayHour(12)}", dayHour(12) < Duration.ofMinutes(20))
+    }
+
+    @Test
+    fun beyondThePolarCircle_takesTheHoursOfThePolarCircle() {
+        val now = ZonedDateTime.of(2026, 12, 21, 12, 0, 0, 0, oslo)
+        val polarCircle = hoursAt(PlanetaryHourCalculator.MAX_LATITUDE, 18.96, oslo, now)
+        assertEquals(polarCircle, hoursAt(69.65, 18.96, oslo, now))
+        assertEquals(polarCircle, hoursAt(89.0, 18.96, oslo, now))
+    }
+
+    @Test
+    fun everyDayOfTheYear_isWellFormedNearAndBeyondThePolarCircles() {
+        // Weekly over a year, catching both solstices and the switch between the everyday sunrise and the
+        // geometric-horizon fallback (65.7°-66.5° has a refracted midnight sun but a geometric sunset).
+        val places = listOf(
+            Triple("Fairbanks", 64.84 to -147.72, anchorage),
+            Triple("66.0° N", 66.0 to 18.96, oslo),
+            Triple("Tromsø", 69.65 to 18.96, oslo),
+            Triple("McMurdo", -77.85 to 166.67, mcMurdo),
+        )
+        for ((name, latLon, zone) in places) {
+            var day = LocalDate.of(2026, 1, 1)
+            while (day.year == 2026) {
+                val now = day.atTime(12, 0).atZone(zone)
+                assertWellFormed("$name $day", hoursAt(latLon.first, latLon.second, zone, now), now)
+                day = day.plusDays(3)
+            }
+        }
+    }
 }
