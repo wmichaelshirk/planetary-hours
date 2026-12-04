@@ -74,14 +74,15 @@ object MedievalCalendar {
     private val LONG_NONES = setOf(Month.MARCH, Month.MAY, Month.JULY, Month.OCTOBER)
 
     /**
-     * Lowercase medieval numerals: additive fours (iiij), final i written as j (viij, xij). [finalJ]
-     * off gives plain i (viii), which still reads correctly on watch faces that force capitals.
+     * Lowercase medieval numerals: additive fours (iiij), final i written as j (ij, vj, viij, xij); a lone
+     * 1 stays "i". [finalJ] off gives plain i (viii), which still reads correctly on watch faces that force
+     * capitals.
      */
     fun numeral(n: Int, finalJ: Boolean = true): String {
         require(n in 1..39) { "numeral out of range: $n" }
         val units = listOf("", "i", "ii", "iii", "iiii", "v", "vi", "vii", "viii", "ix")[n % 10]
         val s = "x".repeat(n / 10) + units
-        return if (finalJ && s.endsWith('i')) s.dropLast(1) + "j" else s
+        return if (finalJ && s.length > 1 && s.endsWith('i')) s.dropLast(1) + "j" else s
     }
 
     /** Circled number glyph for 1..30 (①..⑳, then ㉑..㉚); no letter case, so faces can't capitalize it. */

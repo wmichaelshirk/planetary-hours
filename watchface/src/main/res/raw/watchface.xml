@@ -42,6 +42,12 @@
             <BoundingBox x="0" y="0" width="450" height="450" />
 
             <Complication type="RANGED_VALUE">
+            <!-- Whole astrolabe scaled to 424/450 (0.9422) about the top centre: the top rim still touches the top
+                 of the screen, the centre moves up to (225, 212), and a 26 px crescent opens along the bottom for
+                 the Kalendar. Everything inside keeps its 450 px local coordinates (centre 225, 225). The centre
+                 slot and its black disc are outside this slot, so they're placed at (225, 212) by hand. -->
+            <Group name="faceScale" x="0" y="0" width="450" height="450"
+                   pivotX="0.5" pivotY="0" scaleX="0.9422" scaleY="0.9422">
             <!-- "LOCATION?" hint (in the tap area) while latitude is unknown. -->
             <Group name="locationHint" x="175" y="112" width="100" height="40" alpha="0">
                 <Transform target="alpha" value="[COMPLICATION.RANGED_VALUE_MIN] > -299.5 ? 0 : 255" />
@@ -113,12 +119,14 @@
                 </PartDraw>
                 </Group>
 
-                <!-- Rim cover: opaque black from just outside Cancer (r 201) to past the screen edge (r 230),
+                <!-- Rim cover: opaque black from just outside Cancer (r 201) to past the screen edge (r 260),
                      hiding the fills and altitude circles where they run beyond the plate. Only the plain
                      background is under it; the mater's Cancer circle and the civil ring are drawn later. -->
+                <!-- r 201..260: with the face scaled up off-centre (faceScale), the screen's bottom edge is ~253
+                     local px from the centre, so the cover reaches well past r 230. -->
                 <PartDraw x="0" y="0" width="450" height="450">
-                    <Ellipse x="9.5" y="9.5" width="431" height="431">
-                        <Stroke color="#FF000000" thickness="29" />
+                    <Ellipse x="-5.5" y="-5.5" width="461" height="461">
+                        <Stroke color="#FF000000" thickness="59" />
                     </Ellipse>
                 </PartDraw>
 
@@ -747,53 +755,85 @@
                 <PartText x="0" y="0" width="28" height="28" alpha="0"><Transform target="alpha" value="[MOON_PHASE_TYPE] == 7 ? 255 : 0" /><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="20" color="#FFC8CDD2"><Template>&#x1F318;</Template></Font></Text></PartText>
             </Group>
         </Group>
+            </Group>
             </Complication>
         </ComplicationSlot>
 
+        <!-- Black disc behind the centre slot (r 43, just past the track's outer edge at 42.5), at the scaled
+             dial centre (225, 212). Drawn after the astrolabe slot, so it also hides the inner ends of the hand
+             shafts. A scene-level drawing, not a slot, so it doesn't shift the slots' document-order numbering. -->
+        <PartDraw x="182" y="169" width="86" height="86">
+            <Ellipse x="0" y="0" width="86" height="86">
+                <Fill color="#ff000000" />
+            </Ellipse>
+        </PartDraw>
+
         <!-- Centre slot: defaults to the Planetary Hour complication if installed, else sunrise/sunset.
-             Sits inside the Earth disc, bottoms touching: Earth edge r = 85.2 (bottom y 310.2); the ring's outer
-             edge is 44.5 from the slot centre (track r 42 + half its 5 px stroke), so the centre is at
-             y = 310.2 - 44.5 = 265.7, i.e. slot y ~ 221. (slotId 0 kept so saved provider bindings stay.) -->
+             At the scaled dial centre (225, 212), on the black disc above. The track (r 40, 5 px stroke; at r 35
+             Mars's arrow touched it) sits inside the Earth disc (r 85.2). The slot (also the tap area) is 104 px
+             (local centre 52,52): the visible ring including the progress star, whose tips reach ~r 51. Its
+             bounding oval clips its drawing, so it can't be smaller. Drawing inside is offset by 7 to keep the
+             90 px geometry centred.
+             (slotId 0 kept so saved provider bindings stay.) -->
         <ComplicationSlot
             slotId="0"
             displayName="Center"
-            x="180" y="221" width="90" height="90"
+            x="173" y="160" width="104" height="104"
             supportedTypes="RANGED_VALUE SHORT_TEXT EMPTY">
             <DefaultProviderPolicy
                 primaryProvider="dev.shirk.planetaryhours/dev.shirk.planetaryhours.PlanetaryComplicationService"
                 primaryProviderType="RANGED_VALUE"
                 defaultSystemProvider="SUNRISE_SUNSET"
                 defaultSystemProviderType="SHORT_TEXT" />
-            <BoundingOval x="0" y="0" width="90" height="90" />
+            <BoundingOval x="0" y="0" width="104" height="104" />
 
             <Complication type="RANGED_VALUE">
                 <!-- Track -->
-                <PartDraw x="0" y="0" width="90" height="90">
-                    <Arc centerX="45" centerY="45" width="84" height="84" startAngle="0" endAngle="360">
+                <PartDraw x="7" y="7" width="90" height="90">
+                    <Arc centerX="45" centerY="45" width="80" height="80" startAngle="0" endAngle="360">
                         <Stroke color="#40ffffff" thickness="5" />
                     </Arc>
                 </PartDraw>
-                <!-- Progress: sweep proportional to (value - min) / (max - min) -->
-                <PartDraw x="0" y="0" width="90" height="90">
-                    <Arc centerX="45" centerY="45" width="84" height="84" startAngle="0" endAngle="0">
+                <!-- Progress star: a ✶ on the track at the fill point, angle = 360 * (value - min) / (max - min)
+                     clockwise from the top. The group turns about the slot centre; the star turns back by the
+                     same angle so it stays upright. Planet colour from the provider's ramp (white without one). -->
+                <Group name="progressStar" x="0" y="0" width="104" height="104">
+                    <Transform
+                        target="angle"
+                        value="360 * ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN])" />
+                    <!-- Box centred on the track at the top: y = 52 - 40 - 11 = 1. -->
+                    <PartText x="41" y="1" width="22" height="22">
                         <Transform
-                            target="endAngle"
-                            value="360 * ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN])" />
-                        <!-- Tinted by the provider's color ramp (the planet color for Planetary Hour);
-                             stays white if the provider sends no colors. -->
-                        <Stroke color="#ffffffff" thickness="5" cap="ROUND">
-                            <Transform
-                                target="color"
-                                value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE], ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]))" />
-                        </Stroke>
-                    </Arc>
-                </PartDraw>
-                <PartImage x="30" y="16" width="30" height="30" tintColor="#ffffffff">
+                            target="angle"
+                            value="-360 * ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN])" />
+                        <Text align="CENTER">
+                            <Font family="SYNC_TO_DEVICE" size="18" color="#ffffffff">
+                                <Transform
+                                    target="color"
+                                    value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE], 0)" />
+                                <Template>&#x2736;</Template>
+                            </Font>
+                        </Text>
+                    </PartText>
+                </Group>
+                <!-- Planet symbol (56 px, centred) in the planet's colour (the provider's ramp colour) at 60%
+                     opacity (alpha 153), so the numeral on top stands out while dim planet colours (Saturn's grey)
+                     still show. -->
+                <PartImage x="24" y="24" width="56" height="56" tintColor="#ffffffff" alpha="153">
+                    <Transform
+                        target="tintColor"
+                        value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE], 0)" />
                     <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
                 </PartImage>
-                <PartText x="10" y="46" width="70" height="28">
+                <!-- Hour numeral ("ix", "xij"; lowercased by the app) in blackletter, as in the Kalendar, centred on
+                     top of the symbol with a black glow so it stays legible over it. 90% opacity (alpha 230) so the
+                     symbol shows through a little (a grey Saturn was lost behind "xj"). -->
+                <!-- Size 38, centred on the symbol (box centre y 46). Lowering it 8 px was tried; centred hides less
+                     of the symbol overall. -->
+                <PartText x="8" y="26" width="88" height="50" alpha="230">
                     <Text align="CENTER">
-                        <Font family="SYNC_TO_DEVICE" size="22" color="#ffffffff">
+                        <Font family="manufacturing_consent" size="38" color="#ffffffff">
+                            <OutGlow color="#ff000000" radius="5" />
                             <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
                         </Font>
                     </Text>
@@ -801,14 +841,14 @@
             </Complication>
 
             <Complication type="SHORT_TEXT">
-                <PartText x="8" y="22" width="74" height="28">
+                <PartText x="15" y="29" width="74" height="28">
                     <Text align="CENTER">
                         <Font family="SYNC_TO_DEVICE" size="22" color="#ffffffff">
                             <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
                         </Font>
                     </Text>
                 </PartText>
-                <PartText x="8" y="50" width="74" height="22">
+                <PartText x="15" y="57" width="74" height="22">
                     <Text align="CENTER">
                         <Font family="SYNC_TO_DEVICE" size="16" color="#b0ffffff">
                             <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template>
@@ -820,40 +860,47 @@
 
         <!-- Lower slot (Kalendar): wide text, LONG_TEXT only. Offering SHORT_TEXT too let the system keep
              handing Kalendar's short form to this slot. Defaults to Kalendar if installed, else day and date.
-             Centred under the Planetary Hour ring, its two lines curved along circles about the dial centre
-             (225, 225) so they follow the bottom of the dial: TextCircular circles r 112 (text) and r 138
-             (title); COUNTER_CLOCKWISE from 225 to 135 deg gives upright text along the bottom. The glyphs sit
-             inside their circle; with smaller circles (108/132) the lines were clipped at the bottom. The slot box
-             (screen x 105..345, y 312..392) is only the band below the ring, so it doesn't take the centre
-             slot's taps; the circles' centre is therefore above the box (local (120, -87)). -->
+             Two arcs along the bottom edge of the screen, either side of the civil ring's bottom XII: the text
+             (the day, "ij n' Dec.") on the left, ending near the XII, and the title ("luna xxiiij") on the right,
+             starting near it. They sit in the crescent the scaled astrolabe leaves along the bottom (26 px deep at
+             6 o'clock) and reach up between the civil ring's bullets; a thin black glow keeps a crossed bullet
+             from touching the letters. Both follow the screen edge: circles about the screen centre (225, 225),
+             r 210, COUNTER_CLOCKWISE (upright along the bottom; the glyphs sit inside their circle, so their feet
+             are near the edge; at r 220 with size 17 the round edge cut off the tails of j). The XII spans about
+             +/-5 deg about 180, so the day runs 245 -> 188 (align END) and luna 172 -> 115 (align START). The slot
+             box (screen x 30..420, y 330..450) holds both arcs and doesn't reach the centre slot; the circles'
+             centre is above the box (local (195, -105)). -->
         <ComplicationSlot
             slotId="1"
             displayName="Lower"
-            x="105" y="312" width="240" height="80"
+            x="30" y="330" width="390" height="120"
             supportedTypes="LONG_TEXT EMPTY">
             <DefaultProviderPolicy
                 primaryProvider="dev.shirk.planetaryhours/dev.shirk.planetaryhours.KalendarComplicationService"
                 primaryProviderType="LONG_TEXT"
                 defaultSystemProvider="DAY_AND_DATE"
                 defaultSystemProviderType="LONG_TEXT" />
-            <BoundingBox x="0" y="0" width="240" height="80" />
+            <BoundingBox x="0" y="0" width="390" height="120" />
 
-            <!-- Text ("xiij kl' Dec." / "Kalends Dec.") on the inner arc, title ("luna xij") on the outer. -->
             <Complication type="LONG_TEXT">
-                <PartText x="0" y="0" width="240" height="80">
-                    <TextCircular centerX="120" centerY="-87" width="224" height="224"
-                                  startAngle="225" endAngle="135" direction="COUNTER_CLOCKWISE" align="CENTER">
-                        <Font family="manufacturing_consent" size="28" color="#ffffffff">
-                            <OutGlow color="#ff000000" radius="6" />
+                <!-- The day, left of the XII. Light grey like the civil ring (#D0D0D0); dimmer in ambient. -->
+                <PartText x="0" y="0" width="390" height="120">
+                    <Variant mode="AMBIENT" target="alpha" value="150" />
+                    <TextCircular centerX="195" centerY="-105" width="420" height="420"
+                                  startAngle="245" endAngle="188" direction="COUNTER_CLOCKWISE" align="END">
+                        <Font family="manufacturing_consent" size="34" color="#ffd0d0d0">
+                            <OutGlow color="#ff000000" radius="3" />
                             <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
                         </Font>
                     </TextCircular>
                 </PartText>
-                <PartText x="0" y="0" width="240" height="80">
-                    <TextCircular centerX="120" centerY="-87" width="276" height="276"
-                                  startAngle="225" endAngle="135" direction="COUNTER_CLOCKWISE" align="CENTER">
-                        <Font family="manufacturing_consent" size="22" color="#ffe0e0e0">
-                            <OutGlow color="#ff000000" radius="6" />
+                <!-- luna, right of the XII -->
+                <PartText x="0" y="0" width="390" height="120">
+                    <Variant mode="AMBIENT" target="alpha" value="150" />
+                    <TextCircular centerX="195" centerY="-105" width="420" height="420"
+                                  startAngle="172" endAngle="115" direction="COUNTER_CLOCKWISE" align="START">
+                        <Font family="manufacturing_consent" size="34" color="#ffd0d0d0">
+                            <OutGlow color="#ff000000" radius="3" />
                             <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template>
                         </Font>
                     </TextCircular>

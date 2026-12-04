@@ -97,7 +97,8 @@ class PlanetaryComplicationService : SuspendingTimelineComplicationDataSourceSer
 
     private fun createRangedValueDataForHour(hour: PlanetaryHour, startInst: Instant, endInst: Instant): RangedValueComplicationData {
         val displayIndex = ((hour.index - 1) % 12) + 1
-        val text = PlanetaryHourCalculator.romanNumerals[displayIndex] ?: "N/A"
+        // Lowercase medieval numeral (ix, xij), following the Kalendar's final-j setting.
+        val text = MedievalCalendar.numeral(displayIndex, KalendarSettings.finalJ(this))
         val planetColor = hour.planet.color.toInt()
 
         val intent = Intent(this, SettingsActivity::class.java)
@@ -132,7 +133,7 @@ class PlanetaryComplicationService : SuspendingTimelineComplicationDataSourceSer
         val now = ZonedDateTime.now()
         val hour = PlanetaryHour(Planet.SUN, now, now.plusHours(1), 1)
         val displayIndex = ((hour.index - 1) % 12) + 1
-        val text = PlanetaryHourCalculator.romanNumerals[displayIndex] ?: "N/A"
+        val text = MedievalCalendar.numeral(displayIndex, KalendarSettings.finalJ(this))
         val planetColor = hour.planet.color.toInt()
 
         return RangedValueComplicationData.Builder(

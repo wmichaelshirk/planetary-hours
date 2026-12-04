@@ -53,8 +53,11 @@ class MedievalCalendarTest {
 
     @Test
     fun numerals() {
-        assertEquals("j", MedievalCalendar.numeral(1))
+        assertEquals("i", MedievalCalendar.numeral(1))
+        assertEquals("ij", MedievalCalendar.numeral(2))
         assertEquals("iiij", MedievalCalendar.numeral(4))
+        assertEquals("vj", MedievalCalendar.numeral(6))
+        assertEquals("xj", MedievalCalendar.numeral(11))
         assertEquals("ix", MedievalCalendar.numeral(9))
         assertEquals("xiiij", MedievalCalendar.numeral(14))
         assertEquals("xix", MedievalCalendar.numeral(19))

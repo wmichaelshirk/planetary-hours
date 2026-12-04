@@ -14,3 +14,11 @@
 4. **Arrange the complications and the date** so they don't hide too much of the astrolabe or look busy. The
    Planetary Hour ring and the Kalendar already cover the lower plate; the Moon can sit under the centre slot
    when far south, and reaches past Cancer into the civil ring when far north.
+
+## Kalendar
+
+1. **(Last) The liturgical day.** Show the day's feast or observance in the Kalendar. This means intersecting
+   three cycles and deciding which one wins on a given day: the Easter (Paschal) cycle of movable feasts, Lent,
+   Septuagesima, Ascension, Pentecost and Corpus Christi; the Christmas cycle of Advent, Christmas and Epiphany;
+   and the fixed sanctoral cycle of saints' days. It needs a precedence order so a movable feast or Sunday can
+   outrank a saint, plus the date of Easter (computus) and the Sundays after Epiphany and Pentecost.
