@@ -692,15 +692,16 @@
 
         <!-- Hour hand, reading civil time T on the civil ring: angle 15(T - 12) + delta + E clockwise from 12
              (E from the enclosing group), which is also the true Sun's hour angle. Drawn pointing up, from a boss at the
-             centre; the shaft ends at r = 193 (black cap tip r = 196), just shy of the Tropic of Cancer at r = 200.
+             centre; the shaft runs to r = 179, into the tail of the arrowhead glyph, whose point lands near
+             r 205, just past the Tropic of Cancer at r = 200.
              Black rims are drawn under the gold so it stays legible over the gold plate.
              HOUR_0_23/MINUTE: re-evaluates once a minute (0.25deg steps). -->
         <Group name="hourHand" x="0" y="0" width="450" height="450">
             <Transform target="angle" value="15 * [HOUR_0_23] + [MINUTE] / 4 - 180 + ((([COMPLICATION.RANGED_VALUE_MIN] &gt; -390.5 &amp;&amp; [COMPLICATION.RANGED_VALUE_MIN] &lt; -209.5) || [COMPLICATION.RANGED_VALUE_MIN] &lt; -999.5) &amp;&amp; abs([COMPLICATION.RANGED_VALUE_VALUE]) &lt;= 180 ? [COMPLICATION.RANGED_VALUE_VALUE] : [TIMEZONE_OFFSET_MINUTES] / 4) - [TIMEZONE_OFFSET_MINUTES_DST] / 4" />
             <PartDraw x="0" y="0" width="450" height="450">
                 <!-- Shaft, with a short tail past the centre -->
-                <Line startX="225" startY="246" endX="225" endY="32"><Stroke color="#FF000000" thickness="6" cap="ROUND" /></Line>
-                <Line startX="225" startY="246" endX="225" endY="32"><Stroke color="#FFC9A24A" thickness="3" cap="ROUND" /></Line>
+                <Line startX="225" startY="246" endX="225" endY="46"><Stroke color="#FF000000" thickness="6" cap="ROUND" /></Line>
+                <Line startX="225" startY="246" endX="225" endY="46"><Stroke color="#FFC9A24A" thickness="3" cap="ROUND" /></Line>
                 <!-- Tail ball and centre boss with pin -->
                 <Ellipse x="219" y="242" width="12" height="12"><Fill color="#FF000000" /></Ellipse>
                 <Ellipse x="220.5" y="243.5" width="9" height="9"><Fill color="#FFC9A24A" /></Ellipse>
@@ -708,6 +709,16 @@
                 <Ellipse x="217.5" y="217.5" width="15" height="15"><Fill color="#FFC9A24A" /></Ellipse>
                 <Ellipse x="222.5" y="222.5" width="5" height="5"><Fill color="#FF000000" /></Ellipse>
             </PartDraw>
+            <!-- Arrowhead: U+27BB (heavy wedge-tailed rightwards arrow) in the system font, turned -90 to point
+                 up. The box is centred on the hand at y 34 (r 191); the point lands near r 205, just past the
+                 Tropic of Cancer (r 200). Chosen over U+27BA (teardrop-barbed) on 2026-12-04.
+                 x is 197, not 199 (centred): the glyph sits low in its line box, which after the -90 turn puts it
+                 ~2.5 px to the hand's right; measured on the watch. -->
+            <Group name="handTip" x="197" y="8" width="52" height="52" angle="-90">
+                <PartText x="0" y="0" width="52" height="52">
+                    <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="36" color="#FFC9A24A"><OutGlow color="#ff000000" radius="2" /><Template>&#x27BB;</Template></Font></Text>
+                </PartText>
+            </Group>
 
             <!-- Sun, where the hand crosses the ecliptic (the zodiac ring's outer edge, R = 143.08, centre at
                  c = 56.92 from the dial centre toward the zodiac group's angle Z). Along a ray at angle A the
