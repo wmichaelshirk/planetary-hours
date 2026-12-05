@@ -499,6 +499,33 @@
             </Ellipse>
         </PartDraw>
 
+        <!-- Globe emoji at the dial centre, on the Earth disc and under the zodiac ring and all the hands.
+             Fixed size (2026-12-05): size 80 in a 110 px box at 170, 170, which gives a disc of r 42.7. (It was
+             first scaled by latitude to reach the horizon's top, R_eq tan(LAT/2), ~r 45.5 at the user's latitude;
+             the user preferred a fixed, slightly smaller globe.) Measured on the watch against a debug circle: the
+             globe sits 3 px left of the box centre at this size, hence the texts' x = 3.
+             The face shows the third of the world holding the longitude LON (same rule as the hands):
+               Europe-Africa U+1F30D  -45 <= LON < 75
+               Asia-Australia U+1F30F  LON >= 75 or LON < -165
+               Americas U+1F30E        otherwise (-165 <= LON < -45)
+             Font colour isn't pure white, which would flatten the colour emoji (see the Moon). -->
+        <Group name="globe" x="170" y="170" width="110" height="110">
+            <!-- Full colour was far too bright in ambient: dimmed to ~30%. -->
+            <Variant mode="AMBIENT" target="alpha" value="75" />
+            <PartText x="3" y="0" width="110" height="110" alpha="0">
+                <Transform target="alpha" value="((([COMPLICATION.RANGED_VALUE_MIN] &gt; -390.5 &amp;&amp; [COMPLICATION.RANGED_VALUE_MIN] &lt; -209.5) || [COMPLICATION.RANGED_VALUE_MIN] &lt; -999.5) &amp;&amp; abs([COMPLICATION.RANGED_VALUE_VALUE]) &lt;= 180 ? [COMPLICATION.RANGED_VALUE_VALUE] : [TIMEZONE_OFFSET_MINUTES] / 4) &gt;= -45 &amp;&amp; ((([COMPLICATION.RANGED_VALUE_MIN] &gt; -390.5 &amp;&amp; [COMPLICATION.RANGED_VALUE_MIN] &lt; -209.5) || [COMPLICATION.RANGED_VALUE_MIN] &lt; -999.5) &amp;&amp; abs([COMPLICATION.RANGED_VALUE_VALUE]) &lt;= 180 ? [COMPLICATION.RANGED_VALUE_VALUE] : [TIMEZONE_OFFSET_MINUTES] / 4) &lt; 75 ? 255 : 0" />
+                <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="80" color="#FFC8CDD2"><Template>&#x1F30D;</Template></Font></Text>
+            </PartText>
+            <PartText x="3" y="0" width="110" height="110" alpha="0">
+                <Transform target="alpha" value="((([COMPLICATION.RANGED_VALUE_MIN] &gt; -390.5 &amp;&amp; [COMPLICATION.RANGED_VALUE_MIN] &lt; -209.5) || [COMPLICATION.RANGED_VALUE_MIN] &lt; -999.5) &amp;&amp; abs([COMPLICATION.RANGED_VALUE_VALUE]) &lt;= 180 ? [COMPLICATION.RANGED_VALUE_VALUE] : [TIMEZONE_OFFSET_MINUTES] / 4) &gt;= 75 || ((([COMPLICATION.RANGED_VALUE_MIN] &gt; -390.5 &amp;&amp; [COMPLICATION.RANGED_VALUE_MIN] &lt; -209.5) || [COMPLICATION.RANGED_VALUE_MIN] &lt; -999.5) &amp;&amp; abs([COMPLICATION.RANGED_VALUE_VALUE]) &lt;= 180 ? [COMPLICATION.RANGED_VALUE_VALUE] : [TIMEZONE_OFFSET_MINUTES] / 4) &lt; -165 ? 255 : 0" />
+                <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="80" color="#FFC8CDD2"><Template>&#x1F30F;</Template></Font></Text>
+            </PartText>
+            <PartText x="3" y="0" width="110" height="110" alpha="0">
+                <Transform target="alpha" value="((([COMPLICATION.RANGED_VALUE_MIN] &gt; -390.5 &amp;&amp; [COMPLICATION.RANGED_VALUE_MIN] &lt; -209.5) || [COMPLICATION.RANGED_VALUE_MIN] &lt; -999.5) &amp;&amp; abs([COMPLICATION.RANGED_VALUE_VALUE]) &lt;= 180 ? [COMPLICATION.RANGED_VALUE_VALUE] : [TIMEZONE_OFFSET_MINUTES] / 4) &gt;= -165 &amp;&amp; ((([COMPLICATION.RANGED_VALUE_MIN] &gt; -390.5 &amp;&amp; [COMPLICATION.RANGED_VALUE_MIN] &lt; -209.5) || [COMPLICATION.RANGED_VALUE_MIN] &lt; -999.5) &amp;&amp; abs([COMPLICATION.RANGED_VALUE_VALUE]) &lt;= 180 ? [COMPLICATION.RANGED_VALUE_VALUE] : [TIMEZONE_OFFSET_MINUTES] / 4) &lt; -45 ? 255 : 0" />
+                <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="80" color="#FFC8CDD2"><Template>&#x1F30E;</Template></Font></Text>
+            </PartText>
+        </Group>
+
         <!-- Zodiac ring. The projected ecliptic is a circle touching Cancer at the summer solstice and
              Capricorn at the winter solstice: radius (200 + 86.17)/2 = 143.08, centre offset
              (200 - 86.17)/2 = 56.92 from the dial centre. It is the ring's outer edge (the only edge that
@@ -525,6 +552,9 @@
             <Transform
                 target="angle"
                 value="(100.46061837 + 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5) + (60 * [HOUR_0_23] + [MINUTE] - [TIMEZONE_OFFSET_MINUTES_DST]) / 4 + ((([COMPLICATION.RANGED_VALUE_MIN] &gt; -390.5 &amp;&amp; [COMPLICATION.RANGED_VALUE_MIN] &lt; -209.5) || [COMPLICATION.RANGED_VALUE_MIN] &lt; -999.5) &amp;&amp; abs([COMPLICATION.RANGED_VALUE_VALUE]) &lt;= 180 ? [COMPLICATION.RANGED_VALUE_VALUE] : [TIMEZONE_OFFSET_MINUTES] / 4) - 90) % 360" />
+            <!-- Exposes the ring's turn to the centre slot (slotId 0), whose dial sits on the Tropic of Capricorn
+                 in the direction of the ring's offset (straight up here, before this angle turns it). -->
+            <Reference name="zodiacAngle" source="angle" defaultValue="0" />
             <!-- Band fill: a thick stroke along the band's mid-circle (r = 128.08). Translucent blue when
                  interactive; in ambient it swaps to translucent black, dimming the plate lines beneath. -->
             <PartDraw x="0" y="0" width="450" height="450">
@@ -770,38 +800,48 @@
             </Complication>
         </ComplicationSlot>
 
-        <!-- Black disc behind the centre slot (r 43, just past the track's outer edge at 42.5), at the scaled
-             dial centre (225, 212). Drawn after the astrolabe slot, so it also hides the inner ends of the hand
-             shafts. A scene-level drawing, not a slot, so it doesn't shift the slots' document-order numbering. -->
-        <PartDraw x="182" y="169" width="86" height="86">
-            <Ellipse x="0" y="0" width="86" height="86">
-                <Fill color="#ff000000" />
-            </Ellipse>
-        </PartDraw>
-
         <!-- Centre slot: defaults to the Planetary Hour complication if installed, else sunrise/sunset.
-             At the scaled dial centre (225, 212), on the black disc above. The track (r 40, 5 px stroke; at r 35
-             Mars's arrow touched it) sits inside the Earth disc (r 85.2). The slot (also the tap area) is 104 px
-             (local centre 52,52): the visible ring including the progress star, whose tips reach ~r 51. Its
-             bounding oval clips its drawing, so it can't be smaller. Drawing inside is offset by 7 to keep the
-             90 px geometry centred.
+             The dial (104 px, local centre 52,52: the visible ring including the progress star, whose tips reach
+             ~r 51) sits on the Tropic of Capricorn (r 86.17, the Earth disc's edge), in the direction of the zodiac
+             ring's offset (toward the ring's own centre and the summer solstice point), and travels with the ring as
+             it turns with sidereal time. (2026-12-05: first at the ring's centre, 56.92 out; moved out to the
+             tropic to leave room round the pivot.) The direction is the zodiac group's angle Z
+             ([REFERENCE.zodiacAngle], from the astrolabe slot, the only slot that can read the longitude it needs).
+             After the 0.9422 face scale it circles the screen dial centre (225, 212) at r 86.17 * 0.9422 = 81.19:
+             screen centre (225 + 81.19 sin Z, 212 - 81.19 cos Z).
+             A slot can't move, and its bounding area also clips its drawing, so the slot is the whole path: a
+             circle about (225, 212) of r 81.19 + 52 = 133.2 (266 px box at 92, 79; local centre 133, 133). That
+             circle is also the tap area; its bottom (y 345) overlaps the Kalendar slot's top (y 330) a little.
+             The dial group is placed at (81 + 81.19 sin Z, 81 - 81.19 cos Z), rounded (text inside a group with a
+             decimal position doesn't render). Drawing inside the dial is offset by 7 to keep the 90 px geometry
+             centred.
              (slotId 0 kept so saved provider bindings stay.) -->
         <ComplicationSlot
             slotId="0"
             displayName="Center"
-            x="173" y="160" width="104" height="104"
+            x="92" y="79" width="266" height="266"
             supportedTypes="RANGED_VALUE SHORT_TEXT EMPTY">
             <DefaultProviderPolicy
                 primaryProvider="dev.shirk.planetaryhours/dev.shirk.planetaryhours.PlanetaryComplicationService"
                 primaryProviderType="RANGED_VALUE"
                 defaultSystemProvider="SUNRISE_SUNSET"
                 defaultSystemProviderType="SHORT_TEXT" />
-            <BoundingOval x="0" y="0" width="104" height="104" />
+            <BoundingOval x="0" y="0" width="266" height="266" />
 
             <Complication type="RANGED_VALUE">
-                <!-- Track -->
+              <Group name="planetaryDial" x="81" y="0" width="104" height="104">
+                <Transform target="x" value="round(81 + 81.19 * sin(rad([REFERENCE.zodiacAngle])))" />
+                <Transform target="y" value="round(81 - 81.19 * cos(rad([REFERENCE.zodiacAngle])))" />
+                <!-- Black disc at 50% (r 39, just past the track's outer edge at 38.5): mostly hides the plate, ring
+                     and hand shafts under the dial. -->
+                <PartDraw x="13" y="13" width="78" height="78">
+                    <Ellipse x="0" y="0" width="78" height="78">
+                        <Fill color="#80000000" />
+                    </Ellipse>
+                </PartDraw>
+                <!-- Track, r 36 (was 40 before the symbol and numeral were drawn closer together) -->
                 <PartDraw x="7" y="7" width="90" height="90">
-                    <Arc centerX="45" centerY="45" width="80" height="80" startAngle="0" endAngle="360">
+                    <Arc centerX="45" centerY="45" width="72" height="72" startAngle="0" endAngle="360">
                         <Stroke color="#40ffffff" thickness="5" />
                     </Arc>
                 </PartDraw>
@@ -812,8 +852,18 @@
                     <Transform
                         target="angle"
                         value="360 * ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN])" />
-                    <!-- Box centred on the track at the top: y = 52 - 40 - 11 = 1. -->
-                    <PartText x="41" y="1" width="22" height="22">
+                    <!-- Box centred on the track at the top: y = 52 - 36 - 15 = 1. 30 px (not 22) so the glow
+                         isn't clipped at the box edges.
+                         Glow: a soft disc under the star, a radial gradient from translucent white to clear. (OutGlow
+                         on the star's Font showed nothing on the watch, in its own Font or on a fixed-colour copy.) -->
+                    <PartDraw x="37" y="1" width="30" height="30">
+                        <Ellipse x="0" y="0" width="30" height="30">
+                            <Fill color="#ffffffff">
+                                <RadialGradient centerX="15" centerY="15" radius="15" colors="#90ffffff #00ffffff" positions="0 1" />
+                            </Fill>
+                        </Ellipse>
+                    </PartDraw>
+                    <PartText x="37" y="1" width="30" height="30">
                         <Transform
                             target="angle"
                             value="-360 * ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN])" />
@@ -827,31 +877,39 @@
                         </Text>
                     </PartText>
                 </Group>
-                <!-- Planet symbol (56 px, centred) in the planet's colour (the provider's ramp colour) at 60%
-                     opacity (alpha 153), so the numeral on top stands out while dim planet colours (Saturn's grey)
-                     still show. -->
-                <PartImage x="24" y="24" width="56" height="56" tintColor="#ffffffff" alpha="153">
+                <!-- Symbol above, numeral below, not overlapping (2026-12-05). Overlapping them, with either one in
+                     front, at any opacity and with or without a glow, never left both clearly readable.
+                     The track's inner edge is at r 33.5 (local y 18.5..85.5). -->
+                <!-- Planet symbol: 30 px, opaque, no glow, in the planet's colour (the provider's ramp colour),
+                     centred at y 37 (lowered 2 px so tall symbols, Mercury's horns, clear the track and the star at the
+                     top). -->
+                <PartImage x="37" y="22" width="30" height="30" tintColor="#ffffffff">
                     <Transform
                         target="tintColor"
                         value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE], 0)" />
                     <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
                 </PartImage>
-                <!-- Hour numeral ("ix", "xij"; lowercased by the app) in blackletter, as in the Kalendar, centred on
-                     top of the symbol with a black glow so it stays legible over it. 90% opacity (alpha 230) so the
-                     symbol shows through a little (a grey Saturn was lost behind "xj"). -->
-                <!-- Size 38, centred on the symbol (box centre y 46). Lowering it 8 px was tried; centred hides less
-                     of the symbol overall. -->
-                <PartText x="8" y="26" width="88" height="50" alpha="230">
+                <!-- Hour numeral ("ix", "xij"; lowercased by the app) in blackletter, as in the Kalendar, below the
+                     symbol: size 30, box y 46..82. -->
+                <PartText x="8" y="46" width="88" height="36">
                     <Text align="CENTER">
-                        <Font family="manufacturing_consent" size="38" color="#ffffffff">
-                            <OutGlow color="#ff000000" radius="5" />
+                        <Font family="manufacturing_consent" size="30" color="#ffffffff">
                             <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
                         </Font>
                     </Text>
                 </PartText>
+              </Group>
             </Complication>
 
             <Complication type="SHORT_TEXT">
+              <Group name="shortTextDial" x="81" y="0" width="104" height="104">
+                <Transform target="x" value="round(81 + 81.19 * sin(rad([REFERENCE.zodiacAngle])))" />
+                <Transform target="y" value="round(81 - 81.19 * cos(rad([REFERENCE.zodiacAngle])))" />
+                <PartDraw x="13" y="13" width="78" height="78">
+                    <Ellipse x="0" y="0" width="78" height="78">
+                        <Fill color="#80000000" />
+                    </Ellipse>
+                </PartDraw>
                 <PartText x="15" y="29" width="74" height="28">
                     <Text align="CENTER">
                         <Font family="SYNC_TO_DEVICE" size="22" color="#ffffffff">
@@ -866,6 +924,7 @@
                         </Font>
                     </Text>
                 </PartText>
+              </Group>
             </Complication>
         </ComplicationSlot>
 
