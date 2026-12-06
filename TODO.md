@@ -20,6 +20,21 @@
    - Other data available if wanted: hourly forecast `WEATHER.HOURS.<n>.*` (~8 h: condition, temperature, UV),
      daily `WEATHER.DAYS.<n>.*` (~5 days: day/night conditions, low/high, precipitation chance, UV), `UV_INDEX`.
      One idea: the next hours' condition emoji beside their hours on the civil 24 h ring.
+   - **Built 2026-12-05** (being watched for a few days): meter always runs day's low (8 o'clock) to high
+     (4 o'clock) with absolute colours (0F slate blue .. 100F brick); condition emoji in the opening; raindrop or
+     snowflake whose opacity is the current hour's chance of precipitation. To check: the zodiac ring passing the
+     emoji near midnight; whether to use the day's chance of rain instead of the hour's.
+   - **Follow-up: the four elements.** Show the weather as the medieval qualities Hot/Cold and Wet/Dry and their
+     element: Fire (hot, dry), Air (hot, wet), Water (cold, wet), Earth (cold, dry).
+     - Hot/Cold from the temperature: above the midpoint of the day's low..high (simplest), an absolute line, or
+       relative to the season (most medieval, but needs a seasonal norm the face doesn't have).
+     - Wet/Dry from the condition and chance of rain (WFF has no humidity): rain, snow, fog, mist, sleet or a high
+       chance = Wet; clear, sunny, windy = Dry; cloudy probably Wet.
+     - Show it as the element's triangle in the meter's opening beside the condition emoji, probably replacing the
+       raindrop. Draw the triangles as shapes (Fire up, Water down, Air/Earth with a crossbar) in case the Wear OS
+       font lacks the alchemical symbols U+1F701..1F704.
+     - Maybe later: compare it with the Planetary Hour's planet (Saturn cold/dry, Jupiter hot/moist, Mars and Sun
+       hot/dry, Venus and Moon cold/moist, Mercury changeable).
 3. **Arrange the complications and the date** so they don't hide too much of the astrolabe or look busy. The
    Planetary Hour ring and the Kalendar already cover the lower plate; the Moon can sit under the centre slot
    when far south, and reaches past Cancer into the civil ring when far north.

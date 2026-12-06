@@ -721,6 +721,140 @@
             <PartText x="309" y="234" width="30" height="30" angle="129"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="22" weight="BOLD" color="#FFC9A24A"><Template>&#x2653;&#xFE0E;</Template></Font></Text></PartText>
         </Group>
 
+        <!-- Weather, from WFF's built-in WEATHER.* sources (watch's own weather, location from the phone or
+             network; not the astrolabe's complication). No numbers or degrees anywhere.
+             Temperature meter round the globe (r 49: globe r 42.7, zodiac band's inner edge >= r 56.2), a
+             240deg gauge open at the bottom, always running from the day's low at 8 o'clock to the day's high
+             at 4 o'clock; a dot marks the current temperature on that scale (clamped to the ends).
+             Colours are absolute: a temperature always has the same colour, whatever the day's range. The
+             ramp (slate blue 0F, teal 32F, sage 59F, gold 77F, brick 100F) is resampled every 10F into an
+             evenly spaced list for extractColorFromColors (value = F / 100, clamped). The literal list must be
+             quoted WITH '#' on each colour ("#FF0000 #00FF00"); the docs' "FF0000 00FF00" draws black (tested). The arc is 24 segments
+             of 10deg (overlapping 0.5deg to hide seams), each coloured for the temperature at its middle,
+             low + (high - low)(k + 0.5)/24. (A SweepGradient can't do this: its colours aren't transformable.)
+             Temperatures are in F: F = UNIT == 1 (C) ? T * 1.8 + 32 : T. Helper groups hold F + 200 in their
+             angle (kept positive in case the runtime normalises angles) as [REFERENCE.wxLo/wxHi/wxNow].
+             Today's low/high are WEATHER.DAYS.0.TEMPERATURE_LOW/_HIGH (the validator rejects the documented
+             WEATHER.DAY_TEMPERATURE_*). The validator also wants a ternary's first branch in brackets.
+             The condition emoji sits in the gauge's opening; beside it a raindrop (snowflake for snowy
+             conditions) whose opacity is the chance of precipitation. Hidden while weather is unavailable. -->
+        <Group name="weather" x="0" y="0" width="450" height="450" alpha="0">
+            <Transform target="alpha" value="[WEATHER.IS_AVAILABLE] ? 255 : 0" />
+            <Variant mode="AMBIENT" target="alpha" value="110" />
+            <Group name="wxLo" x="0" y="0" width="450" height="450">
+                <Transform target="angle" value="200 + ([WEATHER.TEMPERATURE_UNIT] == 1 ? ([WEATHER.DAYS.0.TEMPERATURE_LOW] * 1.8 + 32) : [WEATHER.DAYS.0.TEMPERATURE_LOW])" />
+                <Reference name="wxLo" source="angle" defaultValue="250" />
+                <PartDraw x="0" y="0" width="1" height="1"><Ellipse x="0" y="0" width="1" height="1"><Fill color="#00000000" /></Ellipse></PartDraw>
+            </Group>
+            <Group name="wxHi" x="0" y="0" width="450" height="450">
+                <Transform target="angle" value="200 + ([WEATHER.TEMPERATURE_UNIT] == 1 ? ([WEATHER.DAYS.0.TEMPERATURE_HIGH] * 1.8 + 32) : [WEATHER.DAYS.0.TEMPERATURE_HIGH])" />
+                <Reference name="wxHi" source="angle" defaultValue="270" />
+                <PartDraw x="0" y="0" width="1" height="1"><Ellipse x="0" y="0" width="1" height="1"><Fill color="#00000000" /></Ellipse></PartDraw>
+            </Group>
+            <Group name="wxNow" x="0" y="0" width="450" height="450">
+                <Transform target="angle" value="200 + ([WEATHER.TEMPERATURE_UNIT] == 1 ? ([WEATHER.TEMPERATURE] * 1.8 + 32) : [WEATHER.TEMPERATURE])" />
+                <Reference name="wxNow" source="angle" defaultValue="260" />
+                <PartDraw x="0" y="0" width="1" height="1"><Ellipse x="0" y="0" width="1" height="1"><Fill color="#00000000" /></Ellipse></PartDraw>
+            </Group>
+            <!-- Low (8 o'clock) .. high (4 o'clock), segment k at 240 + 10k .. 250.5 + 10k -->
+            <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="98" height="98" startAngle="240" endAngle="250.5"><Stroke color="#FFFFFFFF" thickness="5" cap="ROUND"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.0208) / 100, 0, 1))" /></Stroke></Arc>
+                <Arc centerX="225" centerY="225" width="98" height="98" startAngle="250" endAngle="260.5"><Stroke color="#FFFFFFFF" thickness="5"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.0625) / 100, 0, 1))" /></Stroke></Arc>
+                <Arc centerX="225" centerY="225" width="98" height="98" startAngle="260" endAngle="270.5"><Stroke color="#FFFFFFFF" thickness="5"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.1042) / 100, 0, 1))" /></Stroke></Arc>
+                <Arc centerX="225" centerY="225" width="98" height="98" startAngle="270" endAngle="280.5"><Stroke color="#FFFFFFFF" thickness="5"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.1458) / 100, 0, 1))" /></Stroke></Arc>
+                <Arc centerX="225" centerY="225" width="98" height="98" startAngle="280" endAngle="290.5"><Stroke color="#FFFFFFFF" thickness="5"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.1875) / 100, 0, 1))" /></Stroke></Arc>
+                <Arc centerX="225" centerY="225" width="98" height="98" startAngle="290" endAngle="300.5"><Stroke color="#FFFFFFFF" thickness="5"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.2292) / 100, 0, 1))" /></Stroke></Arc>
+                <Arc centerX="225" centerY="225" width="98" height="98" startAngle="300" endAngle="310.5"><Stroke color="#FFFFFFFF" thickness="5"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.2708) / 100, 0, 1))" /></Stroke></Arc>
+                <Arc centerX="225" centerY="225" width="98" height="98" startAngle="310" endAngle="320.5"><Stroke color="#FFFFFFFF" thickness="5"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.3125) / 100, 0, 1))" /></Stroke></Arc>
+                <Arc centerX="225" centerY="225" width="98" height="98" startAngle="320" endAngle="330.5"><Stroke color="#FFFFFFFF" thickness="5"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.3542) / 100, 0, 1))" /></Stroke></Arc>
+                <Arc centerX="225" centerY="225" width="98" height="98" startAngle="330" endAngle="340.5"><Stroke color="#FFFFFFFF" thickness="5"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.3958) / 100, 0, 1))" /></Stroke></Arc>
+                <Arc centerX="225" centerY="225" width="98" height="98" startAngle="340" endAngle="350.5"><Stroke color="#FFFFFFFF" thickness="5"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.4375) / 100, 0, 1))" /></Stroke></Arc>
+                <Arc centerX="225" centerY="225" width="98" height="98" startAngle="350" endAngle="360.5"><Stroke color="#FFFFFFFF" thickness="5"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.4792) / 100, 0, 1))" /></Stroke></Arc>
+                <Arc centerX="225" centerY="225" width="98" height="98" startAngle="360" endAngle="370.5"><Stroke color="#FFFFFFFF" thickness="5"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.5208) / 100, 0, 1))" /></Stroke></Arc>
+                <Arc centerX="225" centerY="225" width="98" height="98" startAngle="370" endAngle="380.5"><Stroke color="#FFFFFFFF" thickness="5"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.5625) / 100, 0, 1))" /></Stroke></Arc>
+                <Arc centerX="225" centerY="225" width="98" height="98" startAngle="380" endAngle="390.5"><Stroke color="#FFFFFFFF" thickness="5"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.6042) / 100, 0, 1))" /></Stroke></Arc>
+                <Arc centerX="225" centerY="225" width="98" height="98" startAngle="390" endAngle="400.5"><Stroke color="#FFFFFFFF" thickness="5"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.6458) / 100, 0, 1))" /></Stroke></Arc>
+                <Arc centerX="225" centerY="225" width="98" height="98" startAngle="400" endAngle="410.5"><Stroke color="#FFFFFFFF" thickness="5"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.6875) / 100, 0, 1))" /></Stroke></Arc>
+                <Arc centerX="225" centerY="225" width="98" height="98" startAngle="410" endAngle="420.5"><Stroke color="#FFFFFFFF" thickness="5"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.7292) / 100, 0, 1))" /></Stroke></Arc>
+                <Arc centerX="225" centerY="225" width="98" height="98" startAngle="420" endAngle="430.5"><Stroke color="#FFFFFFFF" thickness="5"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.7708) / 100, 0, 1))" /></Stroke></Arc>
+                <Arc centerX="225" centerY="225" width="98" height="98" startAngle="430" endAngle="440.5"><Stroke color="#FFFFFFFF" thickness="5"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.8125) / 100, 0, 1))" /></Stroke></Arc>
+                <Arc centerX="225" centerY="225" width="98" height="98" startAngle="440" endAngle="450.5"><Stroke color="#FFFFFFFF" thickness="5"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.8542) / 100, 0, 1))" /></Stroke></Arc>
+                <Arc centerX="225" centerY="225" width="98" height="98" startAngle="450" endAngle="460.5"><Stroke color="#FFFFFFFF" thickness="5"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.8958) / 100, 0, 1))" /></Stroke></Arc>
+                <Arc centerX="225" centerY="225" width="98" height="98" startAngle="460" endAngle="470.5"><Stroke color="#FFFFFFFF" thickness="5"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.9375) / 100, 0, 1))" /></Stroke></Arc>
+                <Arc centerX="225" centerY="225" width="98" height="98" startAngle="470" endAngle="480"><Stroke color="#FFFFFFFF" thickness="5" cap="ROUND"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.9792) / 100, 0, 1))" /></Stroke></Arc>
+            </PartDraw>
+            <!-- Current temperature: low..high mapped onto 8 o'clock..4 o'clock (middle if low = high) -->
+            <Group name="tempNow" x="0" y="0" width="450" height="450">
+                <Transform target="angle" value="[REFERENCE.wxHi] - [REFERENCE.wxLo] &gt; 0.5 ? (240 * clamp(([REFERENCE.wxNow] - [REFERENCE.wxLo]) / ([REFERENCE.wxHi] - [REFERENCE.wxLo]), 0, 1) - 120) : 0" />
+                <PartDraw x="0" y="0" width="450" height="450">
+                    <Ellipse x="220.5" y="171.5" width="9" height="9">
+                        <Fill color="#FFE8E4DA" />
+                    </Ellipse>
+                    <Ellipse x="220.5" y="171.5" width="9" height="9">
+                        <Stroke color="#FF000000" thickness="1.5" />
+                    </Ellipse>
+                </PartDraw>
+            </Group>
+            <!-- Condition (all 16 values; 0 = unknown shows nothing). Font colour not pure white (see the Moon). -->
+            <Group name="condition" x="205" y="254" width="40" height="40">
+                <PartText x="0" y="0" width="40" height="40" alpha="0">
+                    <Transform target="alpha" value="([WEATHER.CONDITION] == 1 || [WEATHER.CONDITION] == 8) &amp;&amp; [WEATHER.IS_DAY] ? 255 : 0" />
+                    <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFC8CDD2"><Template>&#x2600;&#xFE0F;</Template></Font></Text>
+                </PartText>
+                <PartText x="0" y="0" width="40" height="40" alpha="0">
+                    <Transform target="alpha" value="([WEATHER.CONDITION] == 1 || [WEATHER.CONDITION] == 8) &amp;&amp; ![WEATHER.IS_DAY] ? 255 : 0" />
+                    <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFC8CDD2"><Template>&#x1F319;</Template></Font></Text>
+                </PartText>
+                <PartText x="0" y="0" width="40" height="40" alpha="0">
+                    <Transform target="alpha" value="[WEATHER.CONDITION] == 2 || ([WEATHER.CONDITION] == 14 &amp;&amp; ![WEATHER.IS_DAY]) ? 255 : 0" />
+                    <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFC8CDD2"><Template>&#x2601;&#xFE0F;</Template></Font></Text>
+                </PartText>
+                <PartText x="0" y="0" width="40" height="40" alpha="0">
+                    <Transform target="alpha" value="[WEATHER.CONDITION] == 14 &amp;&amp; [WEATHER.IS_DAY] ? 255 : 0" />
+                    <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFC8CDD2"><Template>&#x26C5;</Template></Font></Text>
+                </PartText>
+                <PartText x="0" y="0" width="40" height="40" alpha="0">
+                    <Transform target="alpha" value="[WEATHER.CONDITION] == 3 || [WEATHER.CONDITION] == 13 ? 255 : 0" />
+                    <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFC8CDD2"><Template>&#x1F32B;&#xFE0F;</Template></Font></Text>
+                </PartText>
+                <PartText x="0" y="0" width="40" height="40" alpha="0">
+                    <Transform target="alpha" value="[WEATHER.CONDITION] == 4 || [WEATHER.CONDITION] == 6 || ([WEATHER.CONDITION] == 12 &amp;&amp; ![WEATHER.IS_DAY]) ? 255 : 0" />
+                    <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFC8CDD2"><Template>&#x1F327;&#xFE0F;</Template></Font></Text>
+                </PartText>
+                <PartText x="0" y="0" width="40" height="40" alpha="0">
+                    <Transform target="alpha" value="[WEATHER.CONDITION] == 12 &amp;&amp; [WEATHER.IS_DAY] ? 255 : 0" />
+                    <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFC8CDD2"><Template>&#x1F326;&#xFE0F;</Template></Font></Text>
+                </PartText>
+                <PartText x="0" y="0" width="40" height="40" alpha="0">
+                    <Transform target="alpha" value="[WEATHER.CONDITION] == 5 || [WEATHER.CONDITION] == 7 || [WEATHER.CONDITION] == 10 ? 255 : 0" />
+                    <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFC8CDD2"><Template>&#x1F328;&#xFE0F;</Template></Font></Text>
+                </PartText>
+                <PartText x="0" y="0" width="40" height="40" alpha="0">
+                    <Transform target="alpha" value="[WEATHER.CONDITION] == 11 ? 255 : 0" />
+                    <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFC8CDD2"><Template>&#x2744;&#xFE0F;</Template></Font></Text>
+                </PartText>
+                <PartText x="0" y="0" width="40" height="40" alpha="0">
+                    <Transform target="alpha" value="[WEATHER.CONDITION] == 9 ? 255 : 0" />
+                    <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFC8CDD2"><Template>&#x26C8;&#xFE0F;</Template></Font></Text>
+                </PartText>
+                <PartText x="0" y="0" width="40" height="40" alpha="0">
+                    <Transform target="alpha" value="[WEATHER.CONDITION] == 15 ? 255 : 0" />
+                    <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFC8CDD2"><Template>&#x1F32C;&#xFE0F;</Template></Font></Text>
+                </PartText>
+            </Group>
+            <!-- Chance of precipitation: opacity 0..100 %; snowflake for snow, heavy snow, sleet, light snow. -->
+            <Group name="precipitation" x="243" y="262" width="24" height="24">
+                <PartText x="0" y="0" width="24" height="24" alpha="0">
+                    <Transform target="alpha" value="[WEATHER.CONDITION] == 5 || [WEATHER.CONDITION] == 7 || [WEATHER.CONDITION] == 10 || [WEATHER.CONDITION] == 11 ? 0 : clamp([WEATHER.CHANCE_OF_PRECIPITATION], 0, 100) * 2.55" />
+                    <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="14" color="#FFC8CDD2"><Template>&#x1F4A7;</Template></Font></Text>
+                </PartText>
+                <PartText x="0" y="0" width="24" height="24" alpha="0">
+                    <Transform target="alpha" value="[WEATHER.CONDITION] == 5 || [WEATHER.CONDITION] == 7 || [WEATHER.CONDITION] == 10 || [WEATHER.CONDITION] == 11 ? clamp([WEATHER.CHANCE_OF_PRECIPITATION], 0, 100) * 2.55 : 0" />
+                    <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="14" color="#FFC8CDD2"><Template>&#x2744;&#xFE0F;</Template></Font></Text>
+                </PartText>
+            </Group>
+        </Group>
+
         <!-- Moon. Computed here every minute rather than sent by the app: it moves its own diameter along
              the zodiac each hour, faster than the complication refreshes. Placed exactly like a star on the
              plate: the hand at the Moon's hour angle LST - RA (clockwise from 12, same frame as the zodiac
@@ -916,33 +1050,34 @@
              ~r 51) sits on the Tropic of Capricorn (r 86.17, the Earth disc's edge), in the direction of the zodiac
              ring's offset (toward the ring's own centre and the summer solstice point), and travels with the ring as
              it turns with sidereal time. (2026-12-05: first at the ring's centre, 56.92 out; moved out to the
-             tropic to leave room round the pivot.) The direction is the zodiac group's angle Z
+             tropic to leave room round the pivot; then 6 px further out, to clear the weather meter round the globe.)
+             The direction is the zodiac group's angle Z
              ([REFERENCE.zodiacAngle], from the astrolabe slot, the only slot that can read the longitude it needs).
-             After the 0.9422 face scale it circles the screen dial centre (225, 212) at r 86.17 * 0.9422 = 81.19:
-             screen centre (225 + 81.19 sin Z, 212 - 81.19 cos Z).
+             After the 0.9422 face scale the tropic is at r 86.17 * 0.9422 = 81.19 about the screen dial centre
+             (225, 212); the dial's centre is at r 87.19: (225 + 87.19 sin Z, 212 - 87.19 cos Z).
              A slot can't move, and its bounding area also clips its drawing, so the slot is the whole path: a
-             circle about (225, 212) of r 81.19 + 52 = 133.2 (266 px box at 92, 79; local centre 133, 133). That
-             circle is also the tap area; its bottom (y 345) overlaps the Kalendar slot's top (y 330) a little.
-             The dial group is placed at (81 + 81.19 sin Z, 81 - 81.19 cos Z), rounded (text inside a group with a
+             circle about (225, 212) of r 87.19 + 52 = 139.2 (278 px box at 86, 73; local centre 139, 139). That
+             circle is also the tap area; its bottom (y 351) overlaps the Kalendar slot's top (y 330) a little.
+             The dial group is placed at (87 + 87.19 sin Z, 87 - 87.19 cos Z), rounded (text inside a group with a
              decimal position doesn't render). Drawing inside the dial is offset by 7 to keep the 90 px geometry
              centred.
              (slotId 0 kept so saved provider bindings stay.) -->
         <ComplicationSlot
             slotId="0"
             displayName="Center"
-            x="92" y="79" width="266" height="266"
+            x="86" y="73" width="278" height="278"
             supportedTypes="RANGED_VALUE SHORT_TEXT EMPTY">
             <DefaultProviderPolicy
                 primaryProvider="dev.shirk.planetaryhours/dev.shirk.planetaryhours.PlanetaryComplicationService"
                 primaryProviderType="RANGED_VALUE"
                 defaultSystemProvider="SUNRISE_SUNSET"
                 defaultSystemProviderType="SHORT_TEXT" />
-            <BoundingOval x="0" y="0" width="266" height="266" />
+            <BoundingOval x="0" y="0" width="278" height="278" />
 
             <Complication type="RANGED_VALUE">
               <Group name="planetaryDial" x="81" y="0" width="104" height="104">
-                <Transform target="x" value="round(81 + 81.19 * sin(rad([REFERENCE.zodiacAngle])))" />
-                <Transform target="y" value="round(81 - 81.19 * cos(rad([REFERENCE.zodiacAngle])))" />
+                <Transform target="x" value="round(87 + 87.19 * sin(rad([REFERENCE.zodiacAngle])))" />
+                <Transform target="y" value="round(87 - 87.19 * cos(rad([REFERENCE.zodiacAngle])))" />
                 <!-- Black disc at 50% (r 39, just past the track's outer edge at 38.5): mostly hides the plate, ring
                      and hand shafts under the dial. -->
                 <PartDraw x="13" y="13" width="78" height="78">
@@ -1014,8 +1149,8 @@
 
             <Complication type="SHORT_TEXT">
               <Group name="shortTextDial" x="81" y="0" width="104" height="104">
-                <Transform target="x" value="round(81 + 81.19 * sin(rad([REFERENCE.zodiacAngle])))" />
-                <Transform target="y" value="round(81 - 81.19 * cos(rad([REFERENCE.zodiacAngle])))" />
+                <Transform target="x" value="round(87 + 87.19 * sin(rad([REFERENCE.zodiacAngle])))" />
+                <Transform target="y" value="round(87 - 87.19 * cos(rad([REFERENCE.zodiacAngle])))" />
                 <PartDraw x="13" y="13" width="78" height="78">
                     <Ellipse x="0" y="0" width="78" height="78">
                         <Fill color="#80000000" />
