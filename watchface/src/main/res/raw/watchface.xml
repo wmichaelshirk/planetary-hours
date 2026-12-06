@@ -963,6 +963,33 @@
             <Group name="ch9" x="0" y="0" width="450" height="450" angle="315"><PartText x="199" y="0" width="52" height="26"><Text align="CENTER"><Font family="im_fell_english" size="19" color="#FFD0D0D0"><Template>IX</Template></Font></Text></PartText></Group>
             <Group name="ch10" x="0" y="0" width="450" height="450" angle="330"><PartText x="199" y="0" width="52" height="26"><Text align="CENTER"><Font family="im_fell_english" size="19" color="#FFD0D0D0"><Template>&#x2022;</Template></Font></Text></PartText></Group>
             <Group name="ch11" x="0" y="0" width="450" height="450" angle="345"><PartText x="199" y="0" width="52" height="26"><Text align="CENTER"><Font family="im_fell_english" size="19" color="#FFD0D0D0"><Template>&#x2022;</Template></Font></Text></PartText></Group>
+
+            <!-- Minute star: the Planetary Hour dial's ✶ with the same glow, going round the civil ring once an
+                 hour on the labels' circle (r 212, box centre (225, 13)). It rides in this group, so it turns with
+                 the ring (delta + E): minute 0 at the noon XII, wherever that is, and minute 30 at the midnight XII.
+                 Drawn over the labels, under the hands and the Moon. Steps 1deg every 10 s (user's choice over
+                 once a minute or every second): 6 MINUTE + floor(SECOND / 10). Only these two expressions use
+                 SECOND; in ambient the face redraws once a minute anyway. The runtime redraws only when a value
+                 changes (emulator, 30 s awake: 4 frames with this, 31 with SECOND / 10 unfloored). The glyph turns back by the whole
+                 rotation (star angle + delta + E) to stay upright; delta is this group's angle, [REFERENCE.civilDelta].
+                 White: the Planetary Hour colour is only readable in its own slot. -->
+            <Reference name="civilDelta" source="angle" defaultValue="0" />
+            <Group name="minuteStar" x="0" y="0" width="450" height="450">
+                <Transform target="angle" value="6 * [MINUTE] + floor([SECOND] / 10)" />
+                <PartDraw x="210" y="-2" width="30" height="30">
+                    <Ellipse x="0" y="0" width="30" height="30">
+                        <Fill color="#ffffffff">
+                            <RadialGradient centerX="15" centerY="15" radius="15" colors="#90ffffff #00ffffff" positions="0 1" />
+                        </Fill>
+                    </Ellipse>
+                </PartDraw>
+                <PartText x="210" y="-2" width="30" height="30">
+                    <Transform target="angle" value="-(6 * [MINUTE] + floor([SECOND] / 10) + [REFERENCE.civilDelta] + [REFERENCE.eot])" />
+                    <Text align="CENTER">
+                        <Font family="SYNC_TO_DEVICE" size="18" color="#ffffffff"><Template>&#x2736;</Template></Font>
+                    </Text>
+                </PartText>
+            </Group>
         </Group>
 
         <!-- Hour hand, reading civil time T on the civil ring: angle 15(T - 12) + delta + E clockwise from 12
