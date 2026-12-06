@@ -130,6 +130,117 @@
                     </Ellipse>
                 </PartDraw>
 
+                <!-- Ortus / Occasus and Aurora / Crepusculum, as on the Prague Orloj, in blackletter. Ortus
+                     (rising, east = left) and Occasus (setting, right) stand just ABOVE the horizon; Aurora (left)
+                     and Crepusculum (right) run along the middle of the twilight band. Each is centred on the part
+                     of its curve between the tropics (the arc where the Sun can actually be): at the mean of the
+                     curve's angles where it crosses Capricorn (r 86.17) and Cancer (r 200).
+                     TextCircular's width/height can't be transformed, only its centre and angles, so each label
+                     runs on a FIXED-radius circle moved to touch its target curve at the label's centre (text
+                     circle tangent to it). The text circles' radii match their curves at the user's latitude (~38N)
+                     so the words don't sag at their ends (r 150 on the twilight midline, R ~174, dropped the inner
+                     end of Aurora/Crepusculum ~2 px); elsewhere the mismatch is a px or two.
+                     Measured on the watch: CLOCKWISE glyphs stand on their circle, feet at its edge, ~16 px tall
+                     at size 22, ~19 px at size 26 (so their middle is ~9 px outside it). Offsets below were then
+                     nudged by eye on the watch (2026-12-05: the user wanted all four raised a little).
+                     A curve centred (225, 225 + c) with radius R crosses the plate circle r at angle th from
+                     12 o'clock (about the curve's centre) with cos th = (R^2 + c^2 - r^2) / (2 R c); the label sits
+                     at th_m = (th(86.17) + th(200)) / 2, left at -th_m, right at +th_m.
+                     Horizon: c = R_eq cot LAT, R = R_eq / sin LAT, so cos th = (1 + cos^2 - (r/R_eq)^2 sin^2) / (2 cos),
+                     (r/R_eq)^2 = 0.430842 (Capricorn), 2.32094 (Cancer). Text circle r 210, edge 10 px outside the
+                     horizon, so its centre is R - 200 from the horizon's centre along the th_m direction.
+                     Twilight midline: the circle averaging the horizon and the -18 circle (up18 = R_eq tan((LAT-18)/2),
+                     low18 = R_eq cot((LAT+18)/2)): c = (2 R_eq cot LAT + low18 - up18) / 4,
+                     R = (2 R_eq / sin LAT + low18 + up18) / 4. Exactly halfway at the top and bottom, within a few
+                     px of it elsewhere. Text circle r 175. The word's middle P is 3 px inside the midline along
+                     the th_m direction u (glyphs about centred 2 px above the midline): P = M + (R - 3) u(th_m).
+                     By eye the inner (upper) ends still sat low while the outer ends were right, so each word is
+                     also tilted 1.8 deg about P, its inner end rising ~4 px: the text circle's centre is
+                     P - 175 u(th_m + 1.8) (Crepusculum; mirrored for Aurora) and the text is centred on that angle.
+                     Intermediates are helper-group angles exposed as References (hzTheta, twTheta in degrees;
+                     twC, twR divided by 10 so they stay in 0..360 in case the runtime normalises angles).
+                     Angles go through % 360 since the text may straddle 12 o'clock. Colours well below the civil
+                     ring (#D0D0D0), greyed: a slate blue for the horizon, a dull gold for twilight. -->
+                <Group name="riseSetLabels" x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="150" />
+                    <Group name="hzTheta" x="0" y="0" width="450" height="450">
+                        <Transform target="angle" value="28.64789 * (acos(clamp((1 + cos(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)) * cos(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)) - 0.430842 * sin(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)) * sin(rad([COMPLICATION.RANGED_VALUE_MIN] + 300))) / (2 * cos(rad([COMPLICATION.RANGED_VALUE_MIN] + 300))), -1, 1)) + acos(clamp((1 + cos(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)) * cos(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)) - 2.32094 * sin(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)) * sin(rad([COMPLICATION.RANGED_VALUE_MIN] + 300))) / (2 * cos(rad([COMPLICATION.RANGED_VALUE_MIN] + 300))), -1, 1)))" />
+                        <Reference name="hzTheta" source="angle" defaultValue="42" />
+                        <PartDraw x="0" y="0" width="1" height="1"><Ellipse x="0" y="0" width="1" height="1"><Fill color="#00000000" /></Ellipse></PartDraw>
+                    </Group>
+                    <Group name="twC" x="0" y="0" width="450" height="450">
+                        <Transform target="angle" value="(262.56 * cos(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)) / sin(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)) + 131.28 / tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 318) / 2) - 131.28 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 282) / 2)) / 40" />
+                        <Reference name="twC" source="angle" defaultValue="14" />
+                        <PartDraw x="0" y="0" width="1" height="1"><Ellipse x="0" y="0" width="1" height="1"><Fill color="#00000000" /></Ellipse></PartDraw>
+                    </Group>
+                    <Group name="twR" x="0" y="0" width="450" height="450">
+                        <Transform target="angle" value="(262.56 / sin(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)) + 131.28 / tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 318) / 2) + 131.28 * tan(rad([COMPLICATION.RANGED_VALUE_MIN] + 282) / 2)) / 40" />
+                        <Reference name="twR" source="angle" defaultValue="17.4" />
+                        <PartDraw x="0" y="0" width="1" height="1"><Ellipse x="0" y="0" width="1" height="1"><Fill color="#00000000" /></Ellipse></PartDraw>
+                    </Group>
+                    <Group name="twTheta" x="0" y="0" width="450" height="450">
+                        <Transform target="angle" value="28.64789 * (acos(clamp((100 * ([REFERENCE.twR] * [REFERENCE.twR] + [REFERENCE.twC] * [REFERENCE.twC]) - 7425.27) / (200 * [REFERENCE.twR] * [REFERENCE.twC]), -1, 1)) + acos(clamp((100 * ([REFERENCE.twR] * [REFERENCE.twR] + [REFERENCE.twC] * [REFERENCE.twC]) - 40000) / (200 * [REFERENCE.twR] * [REFERENCE.twC]), -1, 1)))" />
+                        <Reference name="twTheta" source="angle" defaultValue="54" />
+                        <PartDraw x="0" y="0" width="1" height="1"><Ellipse x="0" y="0" width="1" height="1"><Fill color="#00000000" /></Ellipse></PartDraw>
+                    </Group>
+                    <!-- Ortus -->
+                    <PartText x="0" y="0" width="450" height="450">
+                        <TextCircular centerX="240.8" centerY="348.4" width="420" height="420"
+                                      startAngle="280" endAngle="340" direction="CLOCKWISE" align="CENTER">
+                            <Transform target="centerX" value="225 - (131.28 / sin(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)) - 200) * sin(rad([REFERENCE.hzTheta]))" />
+                            <Transform target="centerY" value="225 + 131.28 * cos(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)) / sin(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)) - (131.28 / sin(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)) - 200) * cos(rad([REFERENCE.hzTheta]))" />
+                            <Transform target="startAngle" value="(690 - [REFERENCE.hzTheta]) % 360" />
+                            <Transform target="endAngle" value="(750 - [REFERENCE.hzTheta]) % 360" />
+                            <Font family="manufacturing_consent" size="26" color="#FF768395">
+                                <OutGlow color="#ff000000" radius="2" />
+                                <Template>Ortus</Template>
+                            </Font>
+                        </TextCircular>
+                    </PartText>
+                    <!-- Occasus -->
+                    <PartText x="0" y="0" width="450" height="450">
+                        <TextCircular centerX="209.2" centerY="348.4" width="420" height="420"
+                                      startAngle="20" endAngle="80" direction="CLOCKWISE" align="CENTER">
+                            <Transform target="centerX" value="225 + (131.28 / sin(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)) - 200) * sin(rad([REFERENCE.hzTheta]))" />
+                            <Transform target="centerY" value="225 + 131.28 * cos(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)) / sin(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)) - (131.28 / sin(rad([COMPLICATION.RANGED_VALUE_MIN] + 300)) - 200) * cos(rad([REFERENCE.hzTheta]))" />
+                            <Transform target="startAngle" value="([REFERENCE.hzTheta] + 330) % 360" />
+                            <Transform target="endAngle" value="([REFERENCE.hzTheta] + 390) % 360" />
+                            <Font family="manufacturing_consent" size="26" color="#FF768395">
+                                <OutGlow color="#ff000000" radius="2" />
+                                <Template>Occasus</Template>
+                            </Font>
+                        </TextCircular>
+                    </PartText>
+                    <!-- Aurora -->
+                    <PartText x="0" y="0" width="450" height="450">
+                        <TextCircular centerX="246.8" centerY="301.8" width="350" height="350"
+                                      startAngle="225.6" endAngle="305.6" direction="CLOCKWISE" align="CENTER">
+                            <Transform target="centerX" value="225 - (10 * [REFERENCE.twR] - 3) * sin(rad([REFERENCE.twTheta])) + 175 * sin(rad([REFERENCE.twTheta] + 1.8))" />
+                            <Transform target="centerY" value="225 + 10 * [REFERENCE.twC] - (10 * [REFERENCE.twR] - 3) * cos(rad([REFERENCE.twTheta])) + 175 * cos(rad([REFERENCE.twTheta] + 1.8))" />
+                            <Transform target="startAngle" value="(678.2 - [REFERENCE.twTheta]) % 360" />
+                            <Transform target="endAngle" value="(758.2 - [REFERENCE.twTheta]) % 360" />
+                            <Font family="manufacturing_consent" size="26" color="#FF897A58">
+                                <OutGlow color="#ff000000" radius="2" />
+                                <Template>Aurora</Template>
+                            </Font>
+                        </TextCircular>
+                    </PartText>
+                    <!-- Crepusculum -->
+                    <PartText x="0" y="0" width="450" height="450">
+                        <TextCircular centerX="203.2" centerY="301.8" width="350" height="350"
+                                      startAngle="54.4" endAngle="134.4" direction="CLOCKWISE" align="CENTER">
+                            <Transform target="centerX" value="225 + (10 * [REFERENCE.twR] - 3) * sin(rad([REFERENCE.twTheta])) - 175 * sin(rad([REFERENCE.twTheta] + 1.8))" />
+                            <Transform target="centerY" value="225 + 10 * [REFERENCE.twC] - (10 * [REFERENCE.twR] - 3) * cos(rad([REFERENCE.twTheta])) + 175 * cos(rad([REFERENCE.twTheta] + 1.8))" />
+                            <Transform target="startAngle" value="([REFERENCE.twTheta] + 321.8) % 360" />
+                            <Transform target="endAngle" value="([REFERENCE.twTheta] + 401.8) % 360" />
+                            <Font family="manufacturing_consent" size="26" color="#FF897A58">
+                                <OutGlow color="#ff000000" radius="2" />
+                                <Template>Crepusculum</Template>
+                            </Font>
+                        </TextCircular>
+                    </PartText>
+                </Group>
+
                 <PartDraw x="0" y="0" width="450" height="450">
                     <!-- Unequal (planetary) hour lines k = 1..11 between sunrise (k = 0) and sunset (k = 12), each a
                          polyline through 5 day circles: Cancer (r 200, tan d +0.43357), d = +11.72 (r 161.30,
