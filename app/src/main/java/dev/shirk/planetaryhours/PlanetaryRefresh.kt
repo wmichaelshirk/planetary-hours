@@ -44,6 +44,7 @@ object PlanetaryRefresh {
         for (service in listOf(
             PlanetaryComplicationService::class.java,
             KalendarComplicationService::class.java,
+            LiturgicalDayComplicationService::class.java,
             LocationComplicationService::class.java
         )) {
             try {

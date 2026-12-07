@@ -2,6 +2,7 @@
     <string name="app_name">Planetary Hours</string>
     <string name="complication_kalendar">Kalendar</string>
     <string name="complication_astrolabe_location">Astrolabe location</string>
+    <string name="complication_liturgical_day">Liturgical day</string>
 
     <!-- Settings screen -->
     <string name="settings_section_location">Location</string>
@@ -46,5 +47,11 @@
     <string name="settings_final_j_title">Final j in numerals</string>
     <string name="settings_final_j_on">%1$s · Turn off if your watch face shows capitals</string>
     <string name="settings_final_j_off">%1$s · Plain i, correct in capitals</string>
+    <string name="settings_rite_title">Liturgical day</string>
+    <string name="settings_rite_sarum">Sarum</string>
+    <string name="settings_rite_prayer_book">Prayer Book (1928)</string>
+    <string name="settings_rite_summary">%1$s · Today: %2$s</string>
+    <string name="settings_rite_feria">feria (luna shown)</string>
+    <string name="settings_rite_off">Off · The face shows luna every day</string>
     <string name="settings_version">Version %1$s</string>
 </resources>

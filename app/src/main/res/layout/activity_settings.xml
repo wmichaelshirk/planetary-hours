@@ -143,6 +143,19 @@
                 android:focusable="false" />
         </LinearLayout>
 
+        <LinearLayout
+            android:id="@+id/row_rite"
+            style="@style/SettingsRow">
+
+            <TextView
+                style="@style/SettingsRowTitle"
+                android:text="@string/settings_rite_title" />
+
+            <TextView
+                android:id="@+id/rite_summary"
+                style="@style/SettingsRowSummary" />
+        </LinearLayout>
+
         <!-- Location -->
         <TextView
             style="@style/SettingsSection"

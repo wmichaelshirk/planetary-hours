@@ -38,6 +38,8 @@
 3. **Arrange the complications and the date** so they don't hide too much of the astrolabe or look busy. The
    Planetary Hour ring and the Kalendar already cover the lower plate; the Moon can sit under the centre slot
    when far south, and reaches past Cancer into the civil ring when far north.
+4. **Fixed stars** on the rete, as the pointers of a real astrolabe. Possibly the four Royal Stars (Aldebaran,
+   Regulus, Antares, Fomalhaut); possibly the fifteen Behenian stars of the medieval magical tradition.
 
 ## Kalendar
 

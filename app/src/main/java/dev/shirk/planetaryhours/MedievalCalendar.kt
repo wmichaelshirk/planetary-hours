@@ -124,6 +124,18 @@ object MedievalCalendar {
         error("No new moon found before $date")
     }
 
+    /**
+     * Easter Day as the kalendar finds it: the Sunday after the first luna xiv (the Paschal full moon)
+     * on or after March 21. Uses the same epact tables as [lunarDay], so the two always agree.
+     */
+    fun easter(year: Int): LocalDate {
+        var d = LocalDate.of(year, 3, 21)
+        while (lunarDay(d) != 14) d = d.plusDays(1)
+        d = d.plusDays(1)
+        while (d.dayOfWeek != java.time.DayOfWeek.SUNDAY) d = d.plusDays(1)
+        return d
+    }
+
     private fun isNewMoon(date: LocalDate): Boolean {
         val year = date.year
         val e = epact(year)

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Astrolabe face (Prague Orloj style): an hour hand with the Sun reads civil time on the outer ring; two complication slots below. -->
+<!-- Astrolabe face (Prague Orloj style): an hour hand with the Sun reads civil time on the outer ring; the liturgical day
+     along the top edge, the Kalendar along the bottom, the Planetary Hour dial inside. -->
 <WatchFace width="450" height="450">
     <Metadata key="CLOCK_TYPE" value="ANALOG" />
     <Metadata key="PREVIEW_TIME" value="10:08:32" />
@@ -42,12 +43,13 @@
             <BoundingBox x="0" y="0" width="450" height="450" />
 
             <Complication type="RANGED_VALUE">
-            <!-- Whole astrolabe scaled to 424/450 (0.9422) about the top centre: the top rim still touches the top
-                 of the screen, the centre moves up to (225, 212), and a 26 px crescent opens along the bottom for
-                 the Kalendar. Everything inside keeps its 450 px local coordinates (centre 225, 225). The centre
-                 slot and its black disc are outside this slot, so they're placed at (225, 212) by hand. -->
+            <!-- Whole astrolabe scaled to 398/450 (0.8844) about the screen centre: a 26 px black border all the way
+                 round, for the liturgical day along the top and the Kalendar along the bottom. (2026-12-07; before
+                 that 0.9422 about the top centre, with the border along the bottom only.) Everything inside keeps
+                 its 450 px local coordinates (centre 225, 225). The centre slot is outside this slot, so its
+                 geometry carries the scale by hand. -->
             <Group name="faceScale" x="0" y="0" width="450" height="450"
-                   pivotX="0.5" pivotY="0" scaleX="0.9422" scaleY="0.9422">
+                   pivotX="0.5" pivotY="0.5" scaleX="0.8844" scaleY="0.8844">
             <!-- "LOCATION?" hint (in the tap area) while latitude is unknown. -->
             <Group name="locationHint" x="175" y="112" width="100" height="40" alpha="0">
                 <Transform target="alpha" value="[COMPLICATION.RANGED_VALUE_MIN] > -299.5 ? 0 : 255" />
@@ -896,22 +898,6 @@
             <PartDraw x="0" y="0" width="1" height="1"><Ellipse x="0" y="0" width="1" height="1"><Fill color="#00000000" /></Ellipse></PartDraw>
         </Group>
 
-        <!-- Moon hand (silver): angle LST - RA, LST as in the zodiac group. Under the Sun hand (drawn before
-             apparentSolarTime), so at new Moon the gold hand covers it and the gold boss covers its centre.
-             Thinner than the hour hand, with a hollow tail ring instead of a ball. The shaft ends at the
-             Moon's centre, r = 131.28 tan(45 + dec/2) (same as moonGlyph), so it never reaches past the Moon.
-             The Moon itself is drawn in moonDisc, after the Sun hand. -->
-        <Group name="moonHand" x="0" y="0" width="450" height="450">
-            <Transform target="angle" value="(100.46061837 + 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5) + (60 * [HOUR_0_23] + [MINUTE] - [TIMEZONE_OFFSET_MINUTES_DST]) / 4 + ((([COMPLICATION.RANGED_VALUE_MIN] &gt; -390.5 &amp;&amp; [COMPLICATION.RANGED_VALUE_MIN] &lt; -209.5) || [COMPLICATION.RANGED_VALUE_MIN] &lt; -999.5) &amp;&amp; abs([COMPLICATION.RANGED_VALUE_VALUE]) &lt;= 180 ? [COMPLICATION.RANGED_VALUE_VALUE] : [TIMEZONE_OFFSET_MINUTES] / 4) - [REFERENCE.moonRA]) % 360" />
-            <Reference name="moonHand" source="angle" defaultValue="0" />
-            <PartDraw x="0" y="0" width="450" height="450">
-                <Line startX="225" startY="244" endX="225" endY="94"><Transform target="endY" value="225 - 131.28 * tan(rad(45 + [REFERENCE.moonDec] / 2))" /><Stroke color="#FF000000" thickness="5" cap="ROUND" /></Line>
-                <Line startX="225" startY="244" endX="225" endY="94"><Transform target="endY" value="225 - 131.28 * tan(rad(45 + [REFERENCE.moonDec] / 2))" /><Stroke color="#FFC8CDD2" thickness="2" cap="ROUND" /></Line>
-                <Ellipse x="219" y="244" width="12" height="12"><Stroke color="#FF000000" thickness="4" /></Ellipse>
-                <Ellipse x="219" y="244" width="12" height="12"><Stroke color="#FFC8CDD2" thickness="2" /></Ellipse>
-            </PartDraw>
-        </Group>
-
         <!-- Apparent solar time: the civil ring and the hour hand (with the Sun) ride in this group, which
              turns them both by E, the equation of time in degrees (apparent - mean solar time; minutes =
              4 E, -14..+16.5 min). The hand then sits at the true Sun's hour angle (local apparent solar
@@ -1004,12 +990,9 @@
                 <!-- Shaft, with a short tail past the centre -->
                 <Line startX="225" startY="246" endX="225" endY="46"><Stroke color="#FF000000" thickness="6" cap="ROUND" /></Line>
                 <Line startX="225" startY="246" endX="225" endY="46"><Stroke color="#FFC9A24A" thickness="3" cap="ROUND" /></Line>
-                <!-- Tail ball and centre boss with pin -->
+                <!-- Tail ball. The centre boss is drawn separately, after the moon hand, so it sits over both. -->
                 <Ellipse x="219" y="242" width="12" height="12"><Fill color="#FF000000" /></Ellipse>
                 <Ellipse x="220.5" y="243.5" width="9" height="9"><Fill color="#FFC9A24A" /></Ellipse>
-                <Ellipse x="216" y="216" width="18" height="18"><Fill color="#FF000000" /></Ellipse>
-                <Ellipse x="217.5" y="217.5" width="15" height="15"><Fill color="#FFC9A24A" /></Ellipse>
-                <Ellipse x="222.5" y="222.5" width="5" height="5"><Fill color="#FF000000" /></Ellipse>
             </PartDraw>
             <!-- Arrowhead: U+27BB (heavy wedge-tailed rightwards arrow) in the system font, turned -90 to point
                  up. The box is centred on the hand at y 34 (r 191); the point lands near r 205, just past the
@@ -1039,6 +1022,30 @@
             </PartText>
         </Group>
         </Group>
+
+        <!-- Moon hand (silver): angle LST - RA, LST as in the zodiac group. Stacking, bottom to top: Sun hand,
+             Sun, moon hand, centre boss, Moon, so the moon hand is drawn here, after apparentSolarTime and before
+             moonDisc (which reads its [REFERENCE.moonHand]); at new Moon it lies on the gold hand.
+             Thinner than the hour hand, with a hollow tail ring instead of a ball. The shaft ends at the
+             Moon's centre, r = 131.28 tan(45 + dec/2) (same as moonGlyph), so it never reaches past the Moon. -->
+        <Group name="moonHand" x="0" y="0" width="450" height="450">
+            <Transform target="angle" value="(100.46061837 + 0.98564736629 * ([HOURS_SINCE_EPOCH] / 24 - 10957.5) + (60 * [HOUR_0_23] + [MINUTE] - [TIMEZONE_OFFSET_MINUTES_DST]) / 4 + ((([COMPLICATION.RANGED_VALUE_MIN] &gt; -390.5 &amp;&amp; [COMPLICATION.RANGED_VALUE_MIN] &lt; -209.5) || [COMPLICATION.RANGED_VALUE_MIN] &lt; -999.5) &amp;&amp; abs([COMPLICATION.RANGED_VALUE_VALUE]) &lt;= 180 ? [COMPLICATION.RANGED_VALUE_VALUE] : [TIMEZONE_OFFSET_MINUTES] / 4) - [REFERENCE.moonRA]) % 360" />
+            <Reference name="moonHand" source="angle" defaultValue="0" />
+            <PartDraw x="0" y="0" width="450" height="450">
+                <Line startX="225" startY="244" endX="225" endY="94"><Transform target="endY" value="225 - 131.28 * tan(rad(45 + [REFERENCE.moonDec] / 2))" /><Stroke color="#FF000000" thickness="5" cap="ROUND" /></Line>
+                <Line startX="225" startY="244" endX="225" endY="94"><Transform target="endY" value="225 - 131.28 * tan(rad(45 + [REFERENCE.moonDec] / 2))" /><Stroke color="#FFC8CDD2" thickness="2" cap="ROUND" /></Line>
+                <Ellipse x="219" y="244" width="12" height="12"><Stroke color="#FF000000" thickness="4" /></Ellipse>
+                <Ellipse x="219" y="244" width="12" height="12"><Stroke color="#FFC8CDD2" thickness="2" /></Ellipse>
+            </PartDraw>
+        </Group>
+
+        <!-- Centre boss with pin (the nut holding both hands on), over the Sun hand and the moon hand. Round
+             and centred, so it needn't turn with either. -->
+        <PartDraw x="0" y="0" width="450" height="450">
+            <Ellipse x="216" y="216" width="18" height="18"><Fill color="#FF000000" /></Ellipse>
+            <Ellipse x="217.5" y="217.5" width="15" height="15"><Fill color="#FFC9A24A" /></Ellipse>
+            <Ellipse x="222.5" y="222.5" width="5" height="5"><Fill color="#FF000000" /></Ellipse>
+        </PartDraw>
 
         <!-- The Moon, on top of the Sun hand and the civil ring (near a major standstill it reaches r 221).
              Turns with the moon hand ([REFERENCE.moonHand]); centre at r = 131.28 tan(45 + dec/2) up the hand,
@@ -1080,31 +1087,31 @@
              tropic to leave room round the pivot; then 6 px further out, to clear the weather meter round the globe.)
              The direction is the zodiac group's angle Z
              ([REFERENCE.zodiacAngle], from the astrolabe slot, the only slot that can read the longitude it needs).
-             After the 0.9422 face scale the tropic is at r 86.17 * 0.9422 = 81.19 about the screen dial centre
-             (225, 212); the dial's centre is at r 87.19: (225 + 87.19 sin Z, 212 - 87.19 cos Z).
+             After the 0.8844 face scale the tropic is at r 86.17 * 0.8844 = 76.21 about the screen centre
+             (225, 225); the dial's centre is 6 px further out, r 82.21: (225 + 82.21 sin Z, 225 - 82.21 cos Z).
              A slot can't move, and its bounding area also clips its drawing, so the slot is the whole path: a
-             circle about (225, 212) of r 87.19 + 52 = 139.2 (278 px box at 86, 73; local centre 139, 139). That
-             circle is also the tap area; its bottom (y 351) overlaps the Kalendar slot's top (y 330) a little.
-             The dial group is placed at (87 + 87.19 sin Z, 87 - 87.19 cos Z), rounded (text inside a group with a
+             circle about (225, 225) of r 82.21 + 52 = 134.2 (268 px box at 91, 91; local centre 134, 134). That
+             circle is also the tap area; it overlaps the top and Kalendar slots (y 0..120, 330..450) a little.
+             The dial group is placed at (82 + 82.21 sin Z, 82 - 82.21 cos Z), rounded (text inside a group with a
              decimal position doesn't render). Drawing inside the dial is offset by 7 to keep the 90 px geometry
              centred.
              (slotId 0 kept so saved provider bindings stay.) -->
         <ComplicationSlot
             slotId="0"
             displayName="Center"
-            x="86" y="73" width="278" height="278"
+            x="91" y="91" width="268" height="268"
             supportedTypes="RANGED_VALUE SHORT_TEXT EMPTY">
             <DefaultProviderPolicy
                 primaryProvider="dev.shirk.planetaryhours/dev.shirk.planetaryhours.PlanetaryComplicationService"
                 primaryProviderType="RANGED_VALUE"
                 defaultSystemProvider="SUNRISE_SUNSET"
                 defaultSystemProviderType="SHORT_TEXT" />
-            <BoundingOval x="0" y="0" width="278" height="278" />
+            <BoundingOval x="0" y="0" width="268" height="268" />
 
             <Complication type="RANGED_VALUE">
-              <Group name="planetaryDial" x="81" y="0" width="104" height="104">
-                <Transform target="x" value="round(87 + 87.19 * sin(rad([REFERENCE.zodiacAngle])))" />
-                <Transform target="y" value="round(87 - 87.19 * cos(rad([REFERENCE.zodiacAngle])))" />
+              <Group name="planetaryDial" x="82" y="0" width="104" height="104">
+                <Transform target="x" value="round(82 + 82.21 * sin(rad([REFERENCE.zodiacAngle])))" />
+                <Transform target="y" value="round(82 - 82.21 * cos(rad([REFERENCE.zodiacAngle])))" />
                 <!-- Black disc at 50% (r 39, just past the track's outer edge at 38.5): mostly hides the plate, ring
                      and hand shafts under the dial. -->
                 <PartDraw x="13" y="13" width="78" height="78">
@@ -1175,9 +1182,9 @@
             </Complication>
 
             <Complication type="SHORT_TEXT">
-              <Group name="shortTextDial" x="81" y="0" width="104" height="104">
-                <Transform target="x" value="round(87 + 87.19 * sin(rad([REFERENCE.zodiacAngle])))" />
-                <Transform target="y" value="round(87 - 87.19 * cos(rad([REFERENCE.zodiacAngle])))" />
+              <Group name="shortTextDial" x="82" y="0" width="104" height="104">
+                <Transform target="x" value="round(82 + 82.21 * sin(rad([REFERENCE.zodiacAngle])))" />
+                <Transform target="y" value="round(82 - 82.21 * cos(rad([REFERENCE.zodiacAngle])))" />
                 <PartDraw x="13" y="13" width="78" height="78">
                     <Ellipse x="0" y="0" width="78" height="78">
                         <Fill color="#80000000" />
@@ -1248,6 +1255,81 @@
                         </Font>
                     </TextCircular>
                 </PartText>
+            </Complication>
+        </ComplicationSlot>
+
+        <!-- Top slot (liturgical day), mirroring the Kalendar: two arcs along the top edge either side of the civil
+             ring's noon XII. The text (the day: "Advent ij", "Monday") on the left, ending near the XII; the title
+             (a weekday's week: "Advent ij") on the right, starting near it. Circles about the screen centre
+             (local (195, 225)), CLOCKWISE (upright along the top), r 208. (First tried r 192, assuming the glyphs'
+             feet sit on the circle: on the emulator the text then sat ~15 px further in than the Kalendar's, so the
+             glyph box straddles the circle.) The XII spans about +/-5 deg about 0: day 295 -> 355 (align END), week 5 -> 65
+             (align START).
+             RANGED_VALUE only: the Planetary Hours "Liturgical day" provider sends the day's rank as the value
+             (0 feria, 1 observance, 2 Sunday, 3 principal), and principal days are drawn in red. Two copies of the
+             text, grey and red, switched by group alpha (a Transform on alpha in the same element as the ambient
+             Variant would fight it). Last in the document so the existing slots keep their numbering. -->
+        <ComplicationSlot
+            slotId="3"
+            displayName="Top"
+            x="30" y="0" width="390" height="120"
+            supportedTypes="RANGED_VALUE EMPTY">
+            <DefaultProviderPolicy
+                primaryProvider="dev.shirk.planetaryhours/dev.shirk.planetaryhours.LiturgicalDayComplicationService"
+                primaryProviderType="RANGED_VALUE"
+                defaultSystemProvider="EMPTY"
+                defaultSystemProviderType="EMPTY" />
+            <BoundingBox x="0" y="0" width="390" height="120" />
+
+            <Complication type="RANGED_VALUE">
+                <!-- Every day but the principal ones: light grey like the civil ring. -->
+                <Group name="liturgyPlain" x="0" y="0" width="390" height="120">
+                    <Transform target="alpha" value="[COMPLICATION.RANGED_VALUE_VALUE] &gt; 2.5 ? 0 : 255" />
+                    <PartText x="0" y="0" width="390" height="120">
+                        <Variant mode="AMBIENT" target="alpha" value="150" />
+                        <TextCircular centerX="195" centerY="225" width="416" height="416"
+                                      startAngle="295" endAngle="355" direction="CLOCKWISE" align="END">
+                            <Font family="manufacturing_consent" size="34" color="#ffd0d0d0">
+                                <OutGlow color="#ff000000" radius="3" />
+                                <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                            </Font>
+                        </TextCircular>
+                    </PartText>
+                    <PartText x="0" y="0" width="390" height="120">
+                        <Variant mode="AMBIENT" target="alpha" value="150" />
+                        <TextCircular centerX="195" centerY="225" width="416" height="416"
+                                      startAngle="5" endAngle="65" direction="CLOCKWISE" align="START">
+                            <Font family="manufacturing_consent" size="34" color="#ffd0d0d0">
+                                <OutGlow color="#ff000000" radius="3" />
+                                <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template>
+                            </Font>
+                        </TextCircular>
+                    </PartText>
+                </Group>
+                <!-- Principal days (Christmas, Easter, Whitsunday...): rubric red. -->
+                <Group name="liturgyPrincipal" x="0" y="0" width="390" height="120" alpha="0">
+                    <Transform target="alpha" value="[COMPLICATION.RANGED_VALUE_VALUE] &gt; 2.5 ? 255 : 0" />
+                    <PartText x="0" y="0" width="390" height="120">
+                        <Variant mode="AMBIENT" target="alpha" value="150" />
+                        <TextCircular centerX="195" centerY="225" width="416" height="416"
+                                      startAngle="295" endAngle="355" direction="CLOCKWISE" align="END">
+                            <Font family="manufacturing_consent" size="34" color="#ffe04a3a">
+                                <OutGlow color="#ff000000" radius="3" />
+                                <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                            </Font>
+                        </TextCircular>
+                    </PartText>
+                    <PartText x="0" y="0" width="390" height="120">
+                        <Variant mode="AMBIENT" target="alpha" value="150" />
+                        <TextCircular centerX="195" centerY="225" width="416" height="416"
+                                      startAngle="5" endAngle="65" direction="CLOCKWISE" align="START">
+                            <Font family="manufacturing_consent" size="34" color="#ffe04a3a">
+                                <OutGlow color="#ff000000" radius="3" />
+                                <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template>
+                            </Font>
+                        </TextCircular>
+                    </PartText>
+                </Group>
             </Complication>
         </ComplicationSlot>
     </Scene>

@@ -85,6 +85,26 @@
                 android:value="3600" />
         </service>
 
+        <!-- Liturgical day: the day of the temporale. LONG_TEXT for any face; RANGED_VALUE adds the day's rank
+             as the value, for the watch face's top slot. Date math only, two weeks of timeline. -->
+        <service
+            android:name=".LiturgicalDayComplicationService"
+            android:exported="true"
+            android:label="@string/complication_liturgical_day"
+            android:icon="@mipmap/ic_launcher"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="RANGED_VALUE,LONG_TEXT" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="3600" />
+        </service>
+
         <!-- Astrolabe location: latitude/longitude for the watch face's hidden astrolabe slot (WFF can't read
              location). Cached location only; location moves and time zone changes push updates via
              PlanetaryRefresh, so the hourly request is just a safety net. -->

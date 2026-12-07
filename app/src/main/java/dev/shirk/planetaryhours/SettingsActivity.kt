@@ -38,6 +38,7 @@ class SettingsActivity : ComponentActivity() {
     private val backgroundSummary: TextView by lazy { findViewById(R.id.background_summary) }
     private val finalJSwitch: Switch by lazy { findViewById(R.id.final_j_switch) }
     private val finalJSummary: TextView by lazy { findViewById(R.id.final_j_summary) }
+    private val riteSummary: TextView by lazy { findViewById(R.id.rite_summary) }
 
     private val locationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -73,6 +74,10 @@ class SettingsActivity : ComponentActivity() {
         }
         findViewById<View>(R.id.row_final_j).setOnClickListener {
             KalendarSettings.setFinalJ(this, !KalendarSettings.finalJ(this))
+            updateUi()
+        }
+        findViewById<View>(R.id.row_rite).setOnClickListener {
+            KalendarSettings.cycleRite(this)
             updateUi()
         }
         findViewById<View>(R.id.row_location).setOnClickListener {
@@ -133,6 +138,14 @@ class SettingsActivity : ComponentActivity() {
         finalJSummary.text = getString(
             if (finalJ) R.string.settings_final_j_on else R.string.settings_final_j_off, example
         )
+        riteSummary.text = KalendarSettings.rite(this)?.let { rite ->
+            val label = getString(
+                if (rite == Liturgy.Rite.SARUM) R.string.settings_rite_sarum else R.string.settings_rite_prayer_book
+            )
+            val today = Liturgy.day(LocalDate.now(), rite, finalJ).observance?.name
+                ?: getString(R.string.settings_rite_feria)
+            getString(R.string.settings_rite_summary, label, today)
+        } ?: getString(R.string.settings_rite_off)
 
         locationSummary.text = PlanetaryLocation.getCached(this)
             ?.let { (lat, lon) -> getString(R.string.settings_location_set, lat, lon) }

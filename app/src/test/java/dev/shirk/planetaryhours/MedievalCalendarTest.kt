@@ -2,7 +2,6 @@ package dev.shirk.planetaryhours
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.DayOfWeek
 import java.time.LocalDate
 
 class MedievalCalendarTest {
@@ -140,11 +139,7 @@ class MedievalCalendarTest {
     @Test
     fun lunarDay_reproducesGregorianEaster() {
         for (year in 1900..2299) {
-            var d = LocalDate.of(year, 3, 21)
-            while (MedievalCalendar.lunarDay(d) != 14) d = d.plusDays(1)
-            var easter = d.plusDays(1)
-            while (easter.dayOfWeek != DayOfWeek.SUNDAY) easter = easter.plusDays(1)
-            assertEquals("Easter $year", gregorianEaster(year), easter)
+            assertEquals("Easter $year", gregorianEaster(year), MedievalCalendar.easter(year))
         }
     }
 
