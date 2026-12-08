@@ -33,7 +33,11 @@ class KalendarFile private constructor(
     private val temporaleLines: List<TemporaleLine>,
     private val weekdayLines: List<WeekdayLine>,
 ) {
-    class Feast(val date: DateExpr, val rank: Liturgy.Rank, val short: String, val name: String, val line: Int)
+    /** A saint's day; [face] is its phrase on the watch face, if not [short]. */
+    class Feast(
+        val date: DateExpr, val rank: Liturgy.Rank, val short: String, val name: String, val line: Int,
+        val face: String? = null,
+    )
 
     // --- The temporale ----------------------------------------------------------------------------
 
@@ -394,12 +398,17 @@ class KalendarFile private constructor(
 
             val feasts = sections["sanctorale"].orEmpty().map { line ->
                 val f = line.text.split('|').map { it.trim() }
-                if (f.size != 4) fail(line, "expected 'when | rank | short | name'")
+                if (f.size !in 4..5) fail(line, "expected 'when | rank | short | name [| face=...]'")
                 val date = runCatching { date(f[0]) }.getOrElse { fail(line, it.message ?: "bad date") }
                     ?: fail(line, "not a date: '${f[0]}'")
                 val rank = RANKS[f[1]] ?: fail(line, "unknown rank '${f[1]}' (${RANKS.keys.joinToString()})")
                 if (f[2].length > Liturgy.SHORT_MAX) fail(line, "short '${f[2]}' is over ${Liturgy.SHORT_MAX} letters")
-                Feast(date, rank, f[2], f[3], line.n)
+                val face = f.getOrNull(4)?.takeIf { it.isNotEmpty() }?.let { a ->
+                    val (k, v) = (a.split('=', limit = 2).map { it.trim() } + "").take(2)
+                    if (k != "face" || v.isEmpty()) fail(line, "a feast takes only 'face=...'")
+                    v
+                }
+                Feast(date, rank, f[2], f[3], line.n, face)
             }
             val shorts = feasts.map { it.short }.toSet()
             val dayNames = mutableSetOf<String>()

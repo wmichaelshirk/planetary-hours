@@ -20,7 +20,7 @@ object PrayerBookKalendar {
     fun year(year: Int): Map<LocalDate, Liturgy.Observance> = years.getOrPut(year) {
         file.feasts.associate { f ->
             val date = f.date.on(year)
-            date to Liturgy.Observance(f.name, f.short, f.rank, Liturgy.Kind.SANCTORAL, MonthDay.from(date))
+            date to Liturgy.Observance(f.name, f.short, f.rank, Liturgy.Kind.SANCTORAL, MonthDay.from(date), f.face)
         }
     }
 

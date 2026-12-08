@@ -415,6 +415,51 @@ class LiturgyTest {
     }
 
     @Test
+    fun theFaceShowsTheDayKept() {
+        fun face(rite: Liturgy.Rite, y: Int, m: Int, d: Int) = Liturgy.forFace(LocalDate.of(y, m, d), rite)
+        // St Andrew, moved from Advent Sunday 2025 to the Tuesday: a greater feast, in red.
+        face(PRAYER_BOOK, 2025, 12, 2).let {
+            assertEquals("St Andrew", it.short)
+            assertEquals("St" to "Andrew", it.halves)
+            assertEquals("St Mary" to "Magdalen", Liturgy.halve("St Mary Magdalen"))
+            assertEquals(Liturgy.Degree.PRINCIPAL, it.degree)
+        }
+        // St Ninian on Ember Wednesday 2026: a lesser feast, not red.
+        face(PRAYER_BOOK, 2026, 9, 16).let {
+            assertEquals("St Ninian", it.short)
+            assertEquals(Liturgy.Degree.OBSERVANCE, it.degree)
+        }
+        // St Nicolas gives way to Advent ij (December 6, 2026); a plain weekday keeps the temporale.
+        assertEquals("The ij Sunday" to "in Advent", face(PRAYER_BOOK, 2026, 12, 6).halves)
+        assertEquals("Monday after" to "Advent ij", face(PRAYER_BOOK, 2026, 12, 7).halves)
+        // Sarum shows the temporale alone, for now.
+        assertEquals(Liturgy.temporale(LocalDate.of(2026, 9, 16), SARUM), face(SARUM, 2026, 9, 16))
+        // Everything fits the arc.
+        var d = LocalDate.of(2020, 1, 1)
+        while (d.year <= 2040) {
+            val (a, b) = Liturgy.forFace(d, PRAYER_BOOK).halves
+            assertTrue("$d '$a | $b'", a.length <= Liturgy.SHORT_MAX && b.length <= Liturgy.SHORT_MAX)
+            d = d.plusDays(1)
+        }
+    }
+
+    /** Writes what the top of the face shows, Prayer Book, 2026-2027, to build/liturgy/face-prayer_book.txt. */
+    @Test
+    fun dumpFace() {
+        val out = StringBuilder()
+        var d = LocalDate.of(2026, 1, 1)
+        while (d.year <= 2027) {
+            val f = Liturgy.forFace(d, PRAYER_BOOK)
+            out.append(d).append(' ').append(d.dayOfWeek.name.take(3)).append("  ").append(f.halves.first)
+                .append(" | ").append(f.halves.second).append(if (f.degree == Liturgy.Degree.PRINCIPAL) "  (red)" else "")
+                .append('\n')
+            d = d.plusDays(1)
+        }
+        java.io.File("build/liturgy").mkdirs()
+        java.io.File("build/liturgy/face-prayer_book.txt").writeText(out.toString())
+    }
+
+    @Test
     fun prayerBookCorpusChristiIsALesserFeast() {
         // May 27, 2027 is Corpus Christi and the Venerable Bede: Corpus Christi is kept, Bede left out.
         // It is not one of the principal days (red) in the Prayer Book, as it is in Sarum.

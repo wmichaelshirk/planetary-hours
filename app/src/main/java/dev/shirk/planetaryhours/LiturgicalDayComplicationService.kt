@@ -17,7 +17,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * "Liturgical day": the day of the temporale ([Liturgy.temporale]; the sanctorale isn't consulted yet).
+ * "Liturgical day": the day kept ([Liturgy.forFace]: in the Prayer Book a saint's day that wins its date,
+ * else the temporale; Sarum shows the temporale alone for now).
  * The day's phrase for the face ([Liturgy.TemporalDay.face]) split at its middlemost space: text = the
  * first half ("Monday after"), title = the second ("Advent ij", omitted for a single word), content
  * description = the full name ("Monday after the Second Sunday in Advent").
@@ -60,9 +61,8 @@ class LiturgicalDayComplicationService : SuspendingTimelineComplicationDataSourc
         }
 
     private fun createData(type: ComplicationType, date: LocalDate, tapAction: PendingIntent?): ComplicationData {
-        // Temporale names are the same in both rites; the rite only matters once the sanctorale comes in.
         val rite = KalendarSettings.rite(this) ?: Liturgy.Rite.SARUM
-        val day = Liturgy.temporale(date, rite, KalendarSettings.finalJ(this))
+        val day = Liturgy.forFace(date, rite, KalendarSettings.finalJ(this))
         val description = text(day.name)
         val (first, second) = day.halves
 

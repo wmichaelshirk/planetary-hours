@@ -65,7 +65,8 @@ object Liturgy {
 
     /**
      * A named day. [name] is the full English name; [short] is the form for the watch face's
-     * curved Kalendar line (at most [SHORT_MAX] characters). [origin] is a fixed feast's own date.
+     * curved Kalendar line (at most [SHORT_MAX] characters). [origin] is a fixed feast's own date; [face] a
+     * feast's phrase for the top of the watch face, if not [short].
      */
     data class Observance(
         val name: String,
@@ -73,6 +74,7 @@ object Liturgy {
         val rank: Rank?,
         val kind: Kind,
         val origin: MonthDay? = null,
+        val face: String? = null,
     )
 
     /**
@@ -159,6 +161,20 @@ object Liturgy {
             return TemporalDay("$wd after ${anchor.ref}", wd, "$wd ${anchor.weekdays}", Degree.FERIA)
         }
         error("No Sunday in the week before $date")
+    }
+
+    /**
+     * The day as the top of the watch face shows it. In the Prayer Book, the day actually kept: a saint's
+     * day that wins its date (or one moved to it) by its `face`, else its short ("St Andrew"), red if it is a
+     * greater feast; otherwise the temporale, as [temporale]. A fast kept with the feast isn't shown. Sarum
+     * (for now) shows the temporale alone.
+     */
+    fun forFace(date: LocalDate, rite: Rite, finalJ: Boolean = true): TemporalDay {
+        val t = temporale(date, rite, finalJ)
+        if (rite != Rite.PRAYER_BOOK) return t
+        val o = day(date, rite, finalJ).observance?.takeIf { it.kind == Kind.SANCTORAL } ?: return t
+        val degree = if (o.rank == Rank.GREATER_FEAST || o.rank == Rank.PRINCIPAL_FEAST) Degree.PRINCIPAL else Degree.OBSERVANCE
+        return TemporalDay(o.name, o.short, o.face ?: o.short, degree)
     }
 
     // --- Resolution -----------------------------------------------------------------------------
