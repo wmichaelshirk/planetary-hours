@@ -721,6 +721,126 @@
             <PartText x="230" y="280" width="30" height="30" angle="171"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="22" weight="BOLD" color="#FFC9A24A"><Template>&#x2651;&#xFE0E;</Template></Font></Text></PartText>
             <PartText x="271" y="266" width="30" height="30" angle="152"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="22" weight="BOLD" color="#FFC9A24A"><Template>&#x2652;&#xFE0E;</Template></Font></Text></PartText>
             <PartText x="309" y="234" width="30" height="30" angle="129"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="22" weight="BOLD" color="#FFC9A24A"><Template>&#x2653;&#xFE0E;</Template></Font></Text></PartText>
+
+            <!-- Fixed stars on the rete: the fifteen Behenian stars and the four Royal Stars (Aldebaran, Regulus and
+                 Antares are Behenian too; Fomalhaut is the extra one). Each is drawn like the minute star (a U+2736
+                 glyph over a RadialGradient glow), in its own colour, size and brightness.
+                 Position: the same projection as the mater, r = 131.28 tan(45deg + dec/2), at angle RA anticlockwise
+                 from 3 o'clock (like the sign boundaries), so each star's Group turns clockwise by 90 - RA about the
+                 dial centre and its box is centred at (225, 225 - r), rounded to whole px (PartText needs integers).
+                 RA/dec: J2000 from Wikipedia's infoboxes, precessed to 2027.0 (the ring is of date): +0.35..0.50deg RA,
+                 within 0.15deg dec, about 1 px. The glyph turns back by (zodiacAngle + group angle) to stay upright.
+                 Size = round(16 - 2 V) (Sirius 19 .. V 2.9 stars 10; the minute star is 18); box ~1.67 x size, even.
+                 Glyph alpha = 255 - 35 (V - 0.5), 255 at V <= 0.5; glow alpha = 128 - 25 V, clamped 0x38..0xA0.
+                 Colours from B-V / spectral type (approximate star colours as seen, Mitchell Charity's table):
+                   B1 #A2B9FF, B7-B8 #B0C3FF/#B5C7FF, A0 #C3D2FF, A1 #CAD8FF, A4 #D5E0FF, A7m #F0F0FF, F5 #FFF4EA,
+                   K1.5 #FFD2A1, K5 #FFBE7A, M1.5 #FF9A5C.
+                 Star          Bayer   RA(2027)  dec(2027)   V     B-V    r      size
+                 Alcyone       eta Tau  57.273   +24.187    2.87  -0.09  202.9  10
+                 Aldebaran *   alp Tau  69.368   +16.563    0.85  +1.44  176.0  14
+                 Sirius        alp CMa 101.589   -16.746   -1.46   0.00   97.6  19
+                 Procyon       alp CMi 115.183    +5.162    0.34  +0.42  143.7  15
+                 Regulus *     alp Leo 152.454   +11.834    1.40  -0.11  161.6  13
+                 Algorab       del Crv 187.818   -16.664    2.96  -0.05   97.8  10
+                 Spica         alp Vir 201.655   -11.301    0.97  -0.23  107.7  14
+                 Arcturus      alp Boo 214.232   +19.058   -0.05  +1.23  184.3  16
+                 Alphecca      alp CrB 233.957   +26.626    2.24  -0.02  212.7  12
+                 Antares *     alp Sco 247.767   -26.490    1.06  +1.83   81.3  14
+                 Deneb Algedi  del Cap 327.130   -16.002    2.81  +0.31   98.9  10
+                 Fomalhaut *   alp PsA 344.782   -29.477    1.16  +0.09   76.6  14
+                 (* Royal Stars.) Not drawn: four Behenian stars lie too far north for this north-pole projection,
+                 beyond the edge of the screen (r > ~225 upward, ~250 downward):
+                 Algol         bet Per  47.484   +41.058    2.12  -0.05  288    B8  #B5C7FF
+                 Capella       alp Aur  79.671   +46.026    0.08  +0.80  325    G3  #FFF4E0
+                 Alkaid        eta UMa 207.152   +49.179    1.86  -0.19  353    B3  #A7BCFF
+                 Vega          alp Lyr 279.462   +38.808    0.03   0.00  274    A0  #CAD8FF -->
+            <Group name="fixedStars" x="0" y="0" width="450" height="450">
+                <Variant mode="AMBIENT" target="alpha" value="170" />
+                <Group name="starAlcyone" x="0" y="0" width="450" height="450" angle="32.73">
+                    <PartDraw x="216" y="13" width="18" height="18"><Ellipse x="0" y="0" width="18" height="18"><Fill color="#ffffffff"><RadialGradient centerX="9" centerY="9" radius="9" colors="#38B0C3FF #00B0C3FF" positions="0 1" /></Fill></Ellipse></PartDraw>
+                    <PartText x="216" y="13" width="18" height="18" alpha="172">
+                        <Transform target="angle" value="-([REFERENCE.zodiacAngle] + 32.73)" />
+                        <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="10" color="#FFB0C3FF"><Template>&#x2736;</Template></Font></Text>
+                    </PartText>
+                </Group>
+                <Group name="starAldebaran" x="0" y="0" width="450" height="450" angle="20.63">
+                    <PartDraw x="213" y="37" width="24" height="24"><Ellipse x="0" y="0" width="24" height="24"><Fill color="#ffffffff"><RadialGradient centerX="12" centerY="12" radius="12" colors="#6BFFBE7A #00FFBE7A" positions="0 1" /></Fill></Ellipse></PartDraw>
+                    <PartText x="213" y="37" width="24" height="24" alpha="243">
+                        <Transform target="angle" value="-([REFERENCE.zodiacAngle] + 20.63)" />
+                        <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="14" color="#FFFFBE7A"><Template>&#x2736;</Template></Font></Text>
+                    </PartText>
+                </Group>
+                <Group name="starSirius" x="0" y="0" width="450" height="450" angle="-11.59">
+                    <PartDraw x="209" y="111" width="32" height="32"><Ellipse x="0" y="0" width="32" height="32"><Fill color="#ffffffff"><RadialGradient centerX="16" centerY="16" radius="16" colors="#A0CAD8FF #00CAD8FF" positions="0 1" /></Fill></Ellipse></PartDraw>
+                    <PartText x="209" y="111" width="32" height="32" alpha="255">
+                        <Transform target="angle" value="-([REFERENCE.zodiacAngle] - 11.59)" />
+                        <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="19" color="#FFCAD8FF"><Template>&#x2736;</Template></Font></Text>
+                    </PartText>
+                </Group>
+                <Group name="starProcyon" x="0" y="0" width="450" height="450" angle="-25.18">
+                    <PartDraw x="212" y="68" width="26" height="26"><Ellipse x="0" y="0" width="26" height="26"><Fill color="#ffffffff"><RadialGradient centerX="13" centerY="13" radius="13" colors="#78FFF4EA #00FFF4EA" positions="0 1" /></Fill></Ellipse></PartDraw>
+                    <PartText x="212" y="68" width="26" height="26" alpha="255">
+                        <Transform target="angle" value="-([REFERENCE.zodiacAngle] - 25.18)" />
+                        <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="15" color="#FFFFF4EA"><Template>&#x2736;</Template></Font></Text>
+                    </PartText>
+                </Group>
+                <Group name="starRegulus" x="0" y="0" width="450" height="450" angle="-62.45">
+                    <PartDraw x="214" y="52" width="22" height="22"><Ellipse x="0" y="0" width="22" height="22"><Fill color="#ffffffff"><RadialGradient centerX="11" centerY="11" radius="11" colors="#5DB5C7FF #00B5C7FF" positions="0 1" /></Fill></Ellipse></PartDraw>
+                    <PartText x="214" y="52" width="22" height="22" alpha="224">
+                        <Transform target="angle" value="-([REFERENCE.zodiacAngle] - 62.45)" />
+                        <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="13" color="#FFB5C7FF"><Template>&#x2736;</Template></Font></Text>
+                    </PartText>
+                </Group>
+                <Group name="starAlgorab" x="0" y="0" width="450" height="450" angle="-97.82">
+                    <PartDraw x="216" y="118" width="18" height="18"><Ellipse x="0" y="0" width="18" height="18"><Fill color="#ffffffff"><RadialGradient centerX="9" centerY="9" radius="9" colors="#38C3D2FF #00C3D2FF" positions="0 1" /></Fill></Ellipse></PartDraw>
+                    <PartText x="216" y="118" width="18" height="18" alpha="169">
+                        <Transform target="angle" value="-([REFERENCE.zodiacAngle] - 97.82)" />
+                        <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="10" color="#FFC3D2FF"><Template>&#x2736;</Template></Font></Text>
+                    </PartText>
+                </Group>
+                <Group name="starSpica" x="0" y="0" width="450" height="450" angle="-111.66">
+                    <PartDraw x="213" y="105" width="24" height="24"><Ellipse x="0" y="0" width="24" height="24"><Fill color="#ffffffff"><RadialGradient centerX="12" centerY="12" radius="12" colors="#68A2B9FF #00A2B9FF" positions="0 1" /></Fill></Ellipse></PartDraw>
+                    <PartText x="213" y="105" width="24" height="24" alpha="239">
+                        <Transform target="angle" value="-([REFERENCE.zodiacAngle] - 111.66)" />
+                        <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="14" color="#FFA2B9FF"><Template>&#x2736;</Template></Font></Text>
+                    </PartText>
+                </Group>
+                <Group name="starArcturus" x="0" y="0" width="450" height="450" angle="-124.23">
+                    <PartDraw x="211" y="27" width="28" height="28"><Ellipse x="0" y="0" width="28" height="28"><Fill color="#ffffffff"><RadialGradient centerX="14" centerY="14" radius="14" colors="#81FFD2A1 #00FFD2A1" positions="0 1" /></Fill></Ellipse></PartDraw>
+                    <PartText x="211" y="27" width="28" height="28" alpha="255">
+                        <Transform target="angle" value="-([REFERENCE.zodiacAngle] - 124.23)" />
+                        <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FFFFD2A1"><Template>&#x2736;</Template></Font></Text>
+                    </PartText>
+                </Group>
+                <Group name="starAlphecca" x="0" y="0" width="450" height="450" angle="-143.96">
+                    <PartDraw x="215" y="2" width="20" height="20"><Ellipse x="0" y="0" width="20" height="20"><Fill color="#ffffffff"><RadialGradient centerX="10" centerY="10" radius="10" colors="#48C6D4FF #00C6D4FF" positions="0 1" /></Fill></Ellipse></PartDraw>
+                    <PartText x="215" y="2" width="20" height="20" alpha="194">
+                        <Transform target="angle" value="-([REFERENCE.zodiacAngle] - 143.96)" />
+                        <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="12" color="#FFC6D4FF"><Template>&#x2736;</Template></Font></Text>
+                    </PartText>
+                </Group>
+                <Group name="starAntares" x="0" y="0" width="450" height="450" angle="-157.77">
+                    <PartDraw x="213" y="132" width="24" height="24"><Ellipse x="0" y="0" width="24" height="24"><Fill color="#ffffffff"><RadialGradient centerX="12" centerY="12" radius="12" colors="#66FF9A5C #00FF9A5C" positions="0 1" /></Fill></Ellipse></PartDraw>
+                    <PartText x="213" y="132" width="24" height="24" alpha="235">
+                        <Transform target="angle" value="-([REFERENCE.zodiacAngle] - 157.77)" />
+                        <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="14" color="#FFFF9A5C"><Template>&#x2736;</Template></Font></Text>
+                    </PartText>
+                </Group>
+                <Group name="starDenebAlgedi" x="0" y="0" width="450" height="450" angle="122.87">
+                    <PartDraw x="216" y="117" width="18" height="18"><Ellipse x="0" y="0" width="18" height="18"><Fill color="#ffffffff"><RadialGradient centerX="9" centerY="9" radius="9" colors="#3AF0F0FF #00F0F0FF" positions="0 1" /></Fill></Ellipse></PartDraw>
+                    <PartText x="216" y="117" width="18" height="18" alpha="173">
+                        <Transform target="angle" value="-([REFERENCE.zodiacAngle] + 122.87)" />
+                        <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="10" color="#FFF0F0FF"><Template>&#x2736;</Template></Font></Text>
+                    </PartText>
+                </Group>
+                <Group name="starFomalhaut" x="0" y="0" width="450" height="450" angle="105.22">
+                    <PartDraw x="213" y="136" width="24" height="24"><Ellipse x="0" y="0" width="24" height="24"><Fill color="#ffffffff"><RadialGradient centerX="12" centerY="12" radius="12" colors="#63D5E0FF #00D5E0FF" positions="0 1" /></Fill></Ellipse></PartDraw>
+                    <PartText x="213" y="136" width="24" height="24" alpha="232">
+                        <Transform target="angle" value="-([REFERENCE.zodiacAngle] + 105.22)" />
+                        <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="14" color="#FFD5E0FF"><Template>&#x2736;</Template></Font></Text>
+                    </PartText>
+                </Group>
+            </Group>
         </Group>
 
         <!-- Weather, from WFF's built-in WEATHER.* sources (watch's own weather, location from the phone or

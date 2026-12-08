@@ -38,8 +38,10 @@
 3. **Arrange the complications and the date** so they don't hide too much of the astrolabe or look busy. The
    Planetary Hour ring and the Kalendar already cover the lower plate; the Moon can sit under the centre slot
    when far south, and reaches past Cancer into the civil ring when far north.
-4. **Fixed stars** on the rete, as the pointers of a real astrolabe. Possibly the four Royal Stars (Aldebaran,
-   Regulus, Antares, Fomalhaut); possibly the fifteen Behenian stars of the medieval magical tradition.
+4. **Fixed stars** on the rete: done 2026-12-08 for the four Royal Stars and 11 of the 15 Behenian stars (group
+   `fixedStars` in the zodiac ring; data in its comment). **Left off:** Algol, Capella, Alkaid and Vega. This
+   face projects from the north pole, so they fall at r 274-353, beyond the screen. If wanted later: pin them
+   to the rim at their true RA (right rising/culmination, wrong distance), or mark and name them at the rim.
 
 ## Kalendar
 
