@@ -42,6 +42,8 @@
    `fixedStars` in the zodiac ring; data in its comment). **Left off:** Algol, Capella, Alkaid and Vega. This
    face projects from the north pole, so they fall at r 274-353, beyond the screen. If wanted later: pin them
    to the rim at their true RA (right rising/culmination, wrong distance), or mark and name them at the rim.
+5. **(Last) Southern hemisphere.** Wanted, but the lowest priority. The face projects from the north pole only;
+   south of the equator the plate, rete and stars need the south-pole projection.
 
 ## Kalendar
 
