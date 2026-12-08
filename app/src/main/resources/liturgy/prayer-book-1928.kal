@@ -55,6 +55,13 @@
 #   Names for weekdays with no line of their own. Any other weekday is named after the Sunday before it:
 #   "Monday after the Second Sunday in Advent", on the face "Monday after Advent ij".
 #
+# [fasts]       when | rank | short | name
+#   Days of fasting or abstinence with no line of their own in the temporale, kept beside whatever the day
+#   keeps; the first line that covers a day names it. Besides the forms above, when may be
+#           Fri                             every Friday of the year
+#           A..B except Sun                 the days of one, less those of another
+#           Fri except Dec 25..Jan 6        (a span may run over New Year)
+#
 # [sanctorale]  when | rank | short | name
 #   short   for the watch face: at most 16 letters
 #
@@ -148,6 +155,12 @@ Jan 7..Jan 12                            | {Wd}             | {Wd} in the Octave
 Jan 13                                   | 8ve of Epiphany  | The Octave of the Epiphany              | The Octave of the Epiphany
 Ascension Day+1..Ascension Day+6         | {Wd}             | {Wd} in the Octave of the Ascension     | {Wd} in the 8ve of Ascension
 Ascension Day+7                          | 8ve of Ascension | The Octave of the Ascension             | The Octave of the Ascension
+
+[fasts]
+# The rest of the Table of Fasts: Ash Wednesday, Holy Week, the Ember and Rogation days are in the temporale.
+# when                                   | rank | short            | name
+Ash Wednesday..Easter Even except Sun    | fast | Lent             | A Day of Abstinence in Lent
+Fri except Dec 25..Jan 6                 | fast | Friday           | Friday, a Day of Abstinence
 
 [sanctorale]
 # when       | rank    | short            | name

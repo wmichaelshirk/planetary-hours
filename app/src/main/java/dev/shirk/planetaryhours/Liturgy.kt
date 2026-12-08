@@ -79,7 +79,8 @@ object Liturgy {
 
     /**
      * What [date] keeps: [observance] (null on a plain feria) plus anything commemorated, and the [fast]
-     * kept with a feast (an Ember day on a saint's day). [decidedBy] traces a clash of feast and day to the
+     * kept beside it: an Ember day on a saint's day, or in the Prayer Book a day of abstinence from the
+     * Table of Fasts (a weekday in Lent, a Friday). Null when the day kept is itself the fast. [decidedBy] traces a clash of feast and day to the
      * line of the kalendar file that settled it ("prayer-book-1928.kal:212"); null for Sarum, still in code.
      */
     data class LiturgicalDay(
@@ -106,11 +107,17 @@ object Liturgy {
     /**
      * A day of the temporale alone. [short] is the Kalendar's form ("Advent ij", "Ember Friday", "Monday");
      * [face] is the phrase for the top of the watch face ("Monday after Advent ij"), which the face draws
-     * as two [halves] either side of the XII.
+     * as two [halves] either side of the XII. On a [fast] day the face also shows the word [FAST], on its own
+     * at the far end of the left arc.
      */
-    data class TemporalDay(val name: String, val short: String, val face: String, val degree: Degree) {
+    data class TemporalDay(
+        val name: String, val short: String, val face: String, val degree: Degree, val fast: Boolean = false,
+    ) {
         val halves: Pair<String, String> get() = halve(face)
     }
+
+    /** The word the watch face writes before a fast day's left half. */
+    const val FAST = "fast"
 
     /**
      * Splits [phrase] at its middlemost space ("Monday after | Advent ij"), ties to the longer left half,
@@ -166,15 +173,18 @@ object Liturgy {
     /**
      * The day as the top of the watch face shows it. In the Prayer Book, the day actually kept: a saint's
      * day that wins its date (or one moved to it) by its `face`, else its short ("St Andrew"), red if it is a
-     * greater feast; otherwise the temporale, as [temporale]. A fast kept with the feast isn't shown. Sarum
-     * (for now) shows the temporale alone.
+     * greater feast; otherwise the temporale, as [temporale]. A day of fasting or abstinence, whether the fast
+     * is the day itself (Ember Friday) or kept beside it (a Friday, St Clement on a Friday), is marked [TemporalDay.fast].
+     * Sarum (for now) shows the temporale alone.
      */
     fun forFace(date: LocalDate, rite: Rite, finalJ: Boolean = true): TemporalDay {
         val t = temporale(date, rite, finalJ)
         if (rite != Rite.PRAYER_BOOK) return t
-        val o = day(date, rite, finalJ).observance?.takeIf { it.kind == Kind.SANCTORAL } ?: return t
+        val day = day(date, rite, finalJ)
+        val fast = day.fast != null || day.observance?.rank == Rank.FAST || day.observance?.rank == Rank.GREATER_FAST
+        val o = day.observance?.takeIf { it.kind == Kind.SANCTORAL } ?: return t.copy(fast = fast)
         val degree = if (o.rank == Rank.GREATER_FEAST || o.rank == Rank.PRINCIPAL_FEAST) Degree.PRINCIPAL else Degree.OBSERVANCE
-        return TemporalDay(o.name, o.short, o.face ?: o.short, degree)
+        return TemporalDay(o.name, o.short, o.face ?: o.short, degree, fast)
     }
 
     // --- Resolution -----------------------------------------------------------------------------
@@ -298,6 +308,10 @@ object Liturgy {
                         t.observance
                     }
                 }
+            }
+            // The Table of Fasts: a day of abstinence is kept beside whatever the day keeps, unless that is a fast.
+            if (rite == Rite.PRAYER_BOOK && fast == null && winner?.rank != Rank.FAST && winner?.rank != Rank.GREATER_FAST) {
+                fast = PrayerBookKalendar.file.fast(d)?.let { Observance(it.name, it.short, it.rank, Kind.TEMPORAL) }
             }
             out[d] = LiturgicalDay(d, winner, comm, fast, by)
             d = d.plusDays(1)

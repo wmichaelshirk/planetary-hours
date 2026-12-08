@@ -3,6 +3,7 @@ package dev.shirk.planetaryhours
 import dev.shirk.planetaryhours.Liturgy.Rite.PRAYER_BOOK
 import dev.shirk.planetaryhours.Liturgy.Rite.SARUM
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -415,6 +416,31 @@ class LiturgyTest {
     }
 
     @Test
+    fun prayerBookTableOfFasts() {
+        fun fast(y: Int, m: Int, d: Int) = Liturgy.day(LocalDate.of(y, m, d), PRAYER_BOOK).fast?.short
+        // Lent 2026 (Ash Wednesday February 18): its weekdays, not its Sundays; a Friday in Lent is Lent.
+        assertEquals("Lent", fast(2026, 2, 19))
+        assertEquals("Lent", fast(2026, 2, 20))
+        assertNull(fast(2026, 2, 22))
+        // Ash Wednesday and the Ember days are fasts of their own, not beside one.
+        assertNull(fast(2026, 2, 18))
+        assertEquals("Ember Friday", Liturgy.day(LocalDate.of(2026, 12, 18), PRAYER_BOOK).observance?.short)
+        assertNull(fast(2026, 12, 18))
+        // Every Friday, with a feast too, except from Christmas to the Epiphany.
+        assertEquals("St Clement Alex.", Liturgy.day(LocalDate.of(2026, 12, 4), PRAYER_BOOK).observance?.short)
+        assertEquals("Friday", fast(2026, 12, 4))
+        assertNull(fast(2026, 12, 25))
+        assertNull(fast(2027, 1, 1))
+        assertEquals("Friday", fast(2027, 1, 8))
+        // A span over New Year, and except.
+        val w = KalendarFile.whens("Fri except Dec 25..Jan 6").single()
+        val days = w.days(2026).map { it.first }
+        assertTrue(LocalDate.of(2026, 1, 9) in days && LocalDate.of(2026, 1, 2) !in days && LocalDate.of(2026, 12, 25) !in days)
+        // Sarum has no Table of Fasts yet.
+        assertNull(Liturgy.day(LocalDate.of(2026, 12, 4), SARUM).fast)
+    }
+
+    @Test
     fun theFaceShowsTheDayKept() {
         fun face(rite: Liturgy.Rite, y: Int, m: Int, d: Int) = Liturgy.forFace(LocalDate.of(y, m, d), rite)
         // St Andrew, moved from Advent Sunday 2025 to the Tuesday: a greater feast, in red.
@@ -434,13 +460,23 @@ class LiturgyTest {
         assertEquals("Monday after" to "Advent ij", face(PRAYER_BOOK, 2026, 12, 7).halves)
         // Sarum shows the temporale alone, for now.
         assertEquals(Liturgy.temporale(LocalDate.of(2026, 9, 16), SARUM), face(SARUM, 2026, 9, 16))
+        // Fasts: beside a feast, beside a weekday, the day itself. The halves are as they would be without.
+        assertEquals("Thursday after" to "Ash Wednesday", face(PRAYER_BOOK, 2026, 2, 19).halves)
+        assertTrue(face(PRAYER_BOOK, 2026, 12, 4).fast) // St Clement Alex., a Friday
+        assertTrue(face(PRAYER_BOOK, 2026, 12, 18).fast) // Ember Friday
+        assertTrue(face(PRAYER_BOOK, 2026, 2, 18).fast) // Ash Wednesday
+        assertFalse(face(PRAYER_BOOK, 2026, 12, 7).fast)
+        assertFalse(face(PRAYER_BOOK, 2026, 12, 25).fast)
         // Everything fits the arc.
+        val tooLong = sortedSetOf<String>()
         var d = LocalDate.of(2020, 1, 1)
         while (d.year <= 2040) {
-            val (a, b) = Liturgy.forFace(d, PRAYER_BOOK).halves
-            assertTrue("$d '$a | $b'", a.length <= Liturgy.SHORT_MAX && b.length <= Liturgy.SHORT_MAX)
+            val f = Liturgy.forFace(d, PRAYER_BOOK)
+            val (a, b) = f.halves
+            if (a.length > Liturgy.SHORT_MAX || b.length > Liturgy.SHORT_MAX) tooLong += "'$a | $b'"
             d = d.plusDays(1)
         }
+        assertEquals(emptySet<String>(), tooLong)
     }
 
     /** Writes what the top of the face shows, Prayer Book, 2026-2027, to build/liturgy/face-prayer_book.txt. */
@@ -450,7 +486,8 @@ class LiturgyTest {
         var d = LocalDate.of(2026, 1, 1)
         while (d.year <= 2027) {
             val f = Liturgy.forFace(d, PRAYER_BOOK)
-            out.append(d).append(' ').append(d.dayOfWeek.name.take(3)).append("  ").append(f.halves.first)
+            out.append(d).append(' ').append(d.dayOfWeek.name.take(3)).append("  ")
+                .append(if (f.fast) "${Liturgy.FAST} " else "").append(f.halves.first)
                 .append(" | ").append(f.halves.second).append(if (f.degree == Liturgy.Degree.PRINCIPAL) "  (red)" else "")
                 .append('\n')
             d = d.plusDays(1)

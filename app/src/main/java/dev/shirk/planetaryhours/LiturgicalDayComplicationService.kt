@@ -24,8 +24,9 @@ import java.time.ZoneId
  * description = the full name ("Monday after the Second Sunday in Advent").
  *
  * Two types. LONG_TEXT is for any watch face. RANGED_VALUE carries the same text and title plus the
- * day's [Liturgy.Degree] as the value (min 0, max 3: feria, observance, Sunday, principal), so our
- * watch face can style the day by rank (WFF can't read colours or spans from the provider).
+ * day's [Liturgy.Degree] as the value (0 feria, 1 observance, 2 Sunday, 3 principal), plus 4 on a fast
+ * day (min 0, max 7), so our watch face can style the day by rank and write "fast" before it (WFF can't
+ * read colours or spans from the provider).
  * One timeline entry per local day, like the Kalendar.
  */
 class LiturgicalDayComplicationService : SuspendingTimelineComplicationDataSourceService() {
@@ -69,9 +70,9 @@ class LiturgicalDayComplicationService : SuspendingTimelineComplicationDataSourc
         return when (type) {
             ComplicationType.RANGED_VALUE ->
                 RangedValueComplicationData.Builder(
-                    value = day.degree.ordinal.toFloat(),
+                    value = (day.degree.ordinal + if (day.fast) FAST_OFFSET else 0).toFloat(),
                     min = 0f,
-                    max = (Liturgy.Degree.entries.size - 1).toFloat(),
+                    max = (FAST_OFFSET + Liturgy.Degree.entries.size - 1).toFloat(),
                     contentDescription = description
                 )
                     .setText(text(first))
@@ -95,5 +96,8 @@ class LiturgicalDayComplicationService : SuspendingTimelineComplicationDataSourc
 
     private companion object {
         const val TIMELINE_DAYS = 14L
+
+        /** Added to the value on a fast day; the watch face reads the degree as the value modulo this. */
+        const val FAST_OFFSET = 4
     }
 }

@@ -18,6 +18,8 @@ import java.util.concurrent.ConcurrentHashMap
  * - `[weekdays]` `when | short | name | face`: names for weekdays without a day of their own
  *   ("Monday in the Octave of the Epiphany"). Others are named after the Sunday before them.
  * - `[sanctorale]` `when | rank | short | name`, one feast per line.
+ * - `[fasts]` `when | rank | short | name`: days of fasting or abstinence with no line of their own in the
+ *   temporale (`Fri except Dec 25..Jan 6`), kept beside whatever the day keeps.
  * - `[groups]` `name = day, day, ...`, names for sets of days used in the precedence table.
  * - `[precedence]` `the day | the feast | then`, read top to bottom, the first fitting line deciding.
  *
@@ -32,6 +34,7 @@ class KalendarFile private constructor(
     val rules: List<Rule>,
     private val temporaleLines: List<TemporaleLine>,
     private val weekdayLines: List<WeekdayLine>,
+    private val fastLines: List<FastLine>,
 ) {
     /** A saint's day; [face] is its phrase on the watch face, if not [short]. */
     class Feast(
@@ -49,12 +52,32 @@ class KalendarFile private constructor(
             override fun days(year: Int) = listOf(date.on(year) to null)
         }
 
-        /** Every day from [from] to [to]. */
+        /**
+         * Every day from [from] to [to]. A span that runs past the end of the year (`Dec 25..Jan 6`) gives,
+         * within a year, its beginning to Jan 1 and its end from Dec 31.
+         */
         data class Span(val from: DateExpr, val to: DateExpr) : When {
             override fun days(year: Int): List<Pair<LocalDate, Int?>> {
+                fun run(a: LocalDate, b: LocalDate) =
+                    generateSequence(a) { it.plusDays(1) }.takeWhile { !it.isAfter(b) }.map { it to null }.toList()
+                val start = from.on(year)
                 val end = to.on(year)
-                return generateSequence(from.on(year)) { it.plusDays(1) }.takeWhile { !it.isAfter(end) }
-                    .map { it to null }.toList()
+                if (!end.isBefore(start)) return run(start, end)
+                return run(LocalDate.of(year, 1, 1), end) + run(start, LocalDate.of(year, 12, 31))
+            }
+        }
+
+        /** Every [dow] of the year: "Fri". */
+        data class Every(val dow: DayOfWeek) : When {
+            override fun days(year: Int) = Span(DateExpr.Fixed(1, 1), DateExpr.Fixed(12, 31)).days(year)
+                .filter { it.first.dayOfWeek == dow }
+        }
+
+        /** The days of [include] that aren't days of [exclude]: "Ash Wednesday..Easter Even except Sun". */
+        data class Except(val include: List<When>, val exclude: List<When>) : When {
+            override fun days(year: Int): List<Pair<LocalDate, Int?>> {
+                val out = exclude.flatMap { w -> w.days(year).map { it.first } }.toSet()
+                return include.flatMap { it.days(year) }.filter { it.first !in out }
             }
         }
 
@@ -83,6 +106,11 @@ class KalendarFile private constructor(
 
     private class WeekdayLine(val dates: List<When>, val short: String, val name: String, val face: String, val line: Int)
 
+    private class FastLine(val dates: List<When>, val rank: Liturgy.Rank, val short: String, val name: String, val line: Int)
+
+    /** A day of fasting or abstinence from `[fasts]`. */
+    class FastDay(val rank: Liturgy.Rank, val short: String, val name: String, val line: Int)
+
     /**
      * A day of the temporale in a given year, its templates filled in. [face] is the phrase for the watch
      * face if not [short] (it may still hold `{week}`, the week of the Sunday before); [week] is how the
@@ -101,6 +129,17 @@ class KalendarFile private constructor(
 
     private val temporaleYears = ConcurrentHashMap<Pair<Int, Boolean>, Map<LocalDate, TemporalEntry>>()
     private val weekdayYears = ConcurrentHashMap<Pair<Int, Boolean>, Map<LocalDate, WeekdayName>>()
+    private val fastYears = ConcurrentHashMap<Int, Map<LocalDate, FastDay>>()
+
+    /** The fast `[fasts]` gives [date], if any (the first line that covers it). */
+    fun fast(date: LocalDate): FastDay? = fastYears.getOrPut(date.year) {
+        val out = HashMap<LocalDate, FastDay>()
+        for (l in fastLines) for (w in l.dates) for ((d, _) in w.days(date.year)) {
+            if (d.year != date.year || d in out) continue
+            out[d] = FastDay(l.rank, fill(l.short, d, null, true, l.line), fill(l.name, d, null, true, l.line), l.line)
+        }
+        out
+    }[date]
 
     /** The temporale of [year]: each date with a day of its own. */
     fun temporale(year: Int, finalJ: Boolean): Map<LocalDate, TemporalEntry> = temporaleYears.getOrPut(year to finalJ) {
@@ -292,7 +331,15 @@ class KalendarFile private constructor(
          * The days of a temporale line: comma-separated, each a date, a span (`Easter-6..Easter-4`), a
          * weekday in a span (`Sun in Jan 2..Jan 5`) or a series (`Sun 2..4 from Advent Sunday`).
          */
-        fun whens(s: String): List<When> = s.split(',').map { it.trim() }.map { item ->
+        fun whens(s: String): List<When> {
+            val parts = s.split(Regex("""\s+except\s+"""))
+            if (parts.size > 2) throw IllegalArgumentException("more than one 'except'")
+            if (parts.size == 2) return listOf(When.Except(whens(parts[0]), whens(parts[1])))
+            return items(s)
+        }
+
+        private fun items(s: String): List<When> = s.split(',').map { it.trim() }.map { item ->
+            WEEKDAYS[item.lowercase()]?.let { return@map When.Every(it) }
             Regex("""^(\w+)\s+(\d+)\.\.(\d+)\s+(after|from)\s+(.+)$""").matchEntire(item)?.let { m ->
                 val dow = WEEKDAYS[m.groupValues[1].lowercase().take(3)] ?: throw IllegalArgumentException("not a weekday: '${m.groupValues[1]}'")
                 val base = date(m.groupValues[5]) ?: throw IllegalArgumentException("not a date: '${m.groupValues[5]}'")
@@ -361,7 +408,7 @@ class KalendarFile private constructor(
                 sections.getOrPut(name) { mutableListOf() } += Line(i + 1, s)
             }
             fun fail(line: Line, msg: String): Nothing = throw IllegalArgumentException("$source:${line.n}: $msg")
-            sections.keys.firstOrNull { it !in setOf("temporale", "weekdays", "sanctorale", "groups", "precedence") }?.let {
+            sections.keys.firstOrNull { it !in setOf("temporale", "weekdays", "fasts", "sanctorale", "groups", "precedence") }?.let {
                 throw IllegalArgumentException("$source: unknown section [$it]")
             }
             fun whensOf(cell: String, line: Line) = runCatching { whens(cell) }.getOrElse { fail(line, it.message ?: "bad date") }
@@ -394,6 +441,15 @@ class KalendarFile private constructor(
                 val dates = whensOf(f[0], line)
                 templates(f.drop(1), dates.any { it is When.Series }, line)
                 WeekdayLine(dates, f[1], f[2], f[3], line.n)
+            }
+            val fasts = sections["fasts"].orEmpty().map { line ->
+                val f = line.text.split('|').map { it.trim() }
+                if (f.size != 4) fail(line, "expected 'when | rank | short | name'")
+                val dates = whensOf(f[0], line)
+                val rank = RANKS[f[1]] ?: fail(line, "unknown rank '${f[1]}' (${RANKS.keys.joinToString()})")
+                if (rank != Liturgy.Rank.FAST && rank != Liturgy.Rank.GREATER_FAST) fail(line, "a fast is 'fast' or 'greater-fast'")
+                templates(f.drop(2), series = false, line)
+                FastLine(dates, rank, f[2], f[3], line.n)
             }
 
             val feasts = sections["sanctorale"].orEmpty().map { line ->
@@ -490,7 +546,7 @@ class KalendarFile private constructor(
             }
             if (rules.isEmpty()) throw IllegalArgumentException("$source: no [precedence]")
 
-            return KalendarFile(source, feasts, rules, temporale, weekdays).also { it.dayNames = dayNames }
+            return KalendarFile(source, feasts, rules, temporale, weekdays, fasts).also { it.dayNames = dayNames }
         }
     }
 }
