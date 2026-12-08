@@ -48,3 +48,12 @@
    Septuagesima, Ascension, Pentecost and Corpus Christi; the Christmas cycle of Advent, Christmas and Epiphany;
    and the fixed sanctoral cycle of saints' days. It needs a precedence order so a movable feast or Sunday can
    outrank a saint, plus the date of Easter (computus) and the Sundays after Epiphany and Pentecost.
+
+   **Progress (2026-12-08).** The Prayer Book (1928) is in `app/src/main/resources/liturgy/prayer-book-1928.kal`:
+   temporale, sanctorale, Table V precedence and the Table of Fasts. The top of the face shows the day kept
+   (greater feasts in red) and a dark-grey "fast" on fast days. Still to do, one step at a time:
+   - Check "fast" on the watch on a Friday (not clipped, clear of long left halves).
+   - Rubrics (O Sapientia, Lammas) as notes that don't take the day; O Sapientia now hides Ember Wednesday.
+   - Loose ends: are Ash Wednesday and Good Friday red? The six `# check` entries in the file. Christmas Eve
+     and Whitsun Eve are still fasts though 1928 drops the vigils. Verify the Table of Fasts wording.
+   - Later: a Sarum kalendar file (on hold); a `:liturgy` module and a printed LaTeX kalendar.
