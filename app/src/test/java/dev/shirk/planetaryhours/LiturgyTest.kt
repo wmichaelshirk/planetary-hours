@@ -197,12 +197,13 @@ class LiturgyTest {
 
     @Test
     fun stMatthiasInLeapYear() {
-        // 2028 is bissextile. Sarum: Feb 24 is the inserted day and St Matthias is kept on the 25th.
-        // The Prayer Book keeps him on the 24th.
-        assertEquals("St Matthias", short(SARUM, 2028, 2, 25))
-        assertNull(short(SARUM, 2028, 2, 24))
-        assertEquals("St Matthias", short(PRAYER_BOOK, 2028, 2, 24))
-        assertEquals("St Matthias", short(SARUM, 2027, 2, 24))
+        // 2028 is bissextile: Feb 24 is the inserted day and St Matthias (vj Kal Mar) is kept on the 25th,
+        // in both rites.
+        for (rite in Liturgy.Rite.entries) {
+            assertEquals("St Matthias", short(rite, 2028, 2, 25))
+            assertNull(short(rite, 2028, 2, 24))
+            assertEquals("St Matthias", short(rite, 2027, 2, 24))
+        }
     }
 
     @Test
@@ -242,6 +243,51 @@ class LiturgyTest {
         file.writeText(out.toString())
     }
 
+    /**
+     * Writes every resolved day of 2020-2040, both rites, to build/liturgy/resolved-<rite>.txt: the day's
+     * observance, then anything kept with it. For comparing before and after a change to the rules.
+     */
+    @Test
+    fun dumpResolved() {
+        for (rite in Liturgy.Rite.entries) {
+            val out = StringBuilder()
+            var d = LocalDate.of(2020, 1, 1)
+            while (d.year <= 2040) {
+                val day = Liturgy.day(d, rite)
+                out.append(d).append(' ').append(day.observance?.short ?: "-")
+                day.commemorations.forEach { out.append(" +comm ").append(it.short) }
+                day.fast?.let { out.append(" +fast ").append(it.short) }
+                day.decidedBy?.let { out.append("  @ ").append(it) }
+                out.append('\n')
+                d = d.plusDays(1)
+            }
+            val file = java.io.File("build/liturgy/resolved-${rite.name.lowercase()}.txt")
+            file.parentFile?.mkdirs()
+            file.writeText(out.toString())
+        }
+    }
+
+    /** Writes the temporale's naming for 2020-2040, both rites and both numeral styles, to build/liturgy/temporale-<rite>.txt. */
+    @Test
+    fun dumpTemporale() {
+        for (rite in Liturgy.Rite.entries) {
+            val out = StringBuilder()
+            for (finalJ in listOf(true, false)) {
+                var d = LocalDate.of(2020, 1, 1)
+                while (d.year <= 2040) {
+                    val t = Liturgy.temporale(d, rite, finalJ)
+                    out.append(d).append(if (finalJ) " j " else " i ").append(t.name).append(" [").append(t.short)
+                        .append("] ").append(t.halves.first).append(" | ").append(t.halves.second).append(' ')
+                        .append(t.degree).append('\n')
+                    d = d.plusDays(1)
+                }
+            }
+            val file = java.io.File("build/liturgy/temporale-${rite.name.lowercase()}.txt")
+            file.parentFile?.mkdirs()
+            file.writeText(out.toString())
+        }
+    }
+
     // --- Whole range ---------------------------------------------------------------------------
 
     @Test
@@ -260,20 +306,120 @@ class LiturgyTest {
 
     @Test
     fun tablesAreWellFormed() {
-        for ((table, entries) in listOf("Sarum" to SarumKalendar.entries, "Prayer Book" to PrayerBookKalendar.entries)) {
-            val keys = entries.map { it.first }
-            assertEquals("$table has duplicate dates: ${keys.groupBy { it }.filter { it.value.size > 1 }.keys}",
-                keys.size, keys.toSet().size)
-            for ((md, obs) in entries) {
-                assertTrue("$table $md short '${obs.short}'", obs.short.length <= Liturgy.SHORT_MAX)
-                assertTrue("$table $md has a name", obs.name.isNotBlank())
-            }
+        val keys = SarumKalendar.entries.map { it.first }
+        assertEquals("Sarum has duplicate dates: ${keys.groupBy { it }.filter { it.value.size > 1 }.keys}",
+            keys.size, keys.toSet().size)
+        for ((md, obs) in SarumKalendar.entries) {
+            assertTrue("Sarum $md short '${obs.short}'", obs.short.length <= Liturgy.SHORT_MAX)
+            assertTrue("Sarum $md has a name", obs.name.isNotBlank())
         }
-        assertTrue(PrayerBookKalendar.entries.all {
-            it.second.rank == Liturgy.Rank.RED_LETTER || it.second.rank == Liturgy.Rank.BLACK_LETTER
-        })
-        assertTrue(SarumKalendar.entries.none {
-            it.second.rank == Liturgy.Rank.RED_LETTER || it.second.rank == Liturgy.Rank.BLACK_LETTER
-        })
+        val bookRanks = KalendarFile.RANKS.values.toSet()
+        assertTrue(SarumKalendar.entries.none { it.second.rank in bookRanks })
+    }
+
+    // --- The Prayer Book's kalendar file ------------------------------------------------------
+
+    @Test
+    fun prayerBookFileIsWellFormed() {
+        val file = PrayerBookKalendar.file
+        assertTrue(file.feasts.size > 90)
+        assertTrue(file.temporale(2026, true).size > 85) // the Sundays, and the named weekdays
+        for (year in 2020..2040) {
+            val dates = file.feasts.map { it.date.on(year) }
+            assertEquals("$year: two feasts on one day: ${dates.groupBy { it }.filter { it.value.size > 1 }.keys}",
+                dates.size, dates.toSet().size)
+            assertTrue(dates.all { it.year == year })
+        }
+        // Every day named in [precedence] is a day of the temporale.
+        val shorts = mutableSetOf<String>()
+        var d = LocalDate.of(2020, 1, 1)
+        while (d.year <= 2040) {
+            Liturgy.temporale(d, PRAYER_BOOK).let { shorts += it.short }
+            d = d.plusDays(1)
+        }
+        assertEquals(emptySet<String>(), file.dayNames - shorts)
+    }
+
+    @Test
+    fun romanDates() {
+        fun on(s: String, y: Int) = KalendarFile.date(s)!!.on(y)
+        assertEquals(LocalDate.of(2027, 2, 24), on("vj Kal Mar", 2027))
+        assertEquals(LocalDate.of(2028, 2, 25), on("vj Kal Mar", 2028))
+        assertEquals(LocalDate.of(2028, 2, 23), on("vij Kal Mar", 2028)) // before the bissextile day
+        assertEquals(LocalDate.of(2028, 2, 29), on("prid Kal Mar", 2028))
+        assertEquals(LocalDate.of(2027, 2, 14), on("xvj Kal Mar", 2027))
+        assertEquals(LocalDate.of(2028, 2, 14), on("xvj Kal Mar", 2028))
+        assertEquals(LocalDate.of(2026, 3, 15), on("Id Mar", 2026))
+        assertEquals(LocalDate.of(2026, 2, 5), on("Non Feb", 2026))
+        assertEquals(LocalDate.of(2026, 12, 29), on("iiij Kal Jan", 2026)) // in the December before
+        assertEquals(LocalDate.of(2026, 1, 1), on("Kal Jan", 2026))
+        assertEquals(LocalDate.of(2026, 12, 13), on("Id Dec", 2026))
+    }
+
+    @Test
+    fun relativeDates() {
+        fun on(s: String, y: Int) = KalendarFile.date(s)!!.on(y)
+        assertEquals(LocalDate.of(2026, 9, 16), on("Wed after Sep 14", 2026))
+        assertEquals(LocalDate.of(2026, 6, 4), on("Easter+60", 2026))
+        assertEquals(LocalDate.of(2026, 2, 18), on("Easter-46", 2026))
+        assertEquals(LocalDate.of(2027, 4, 6), on("Tue after Low Sunday", 2027))
+        assertEquals(LocalDate.of(2025, 12, 2), on("Tue after Advent Sunday", 2025))
+        assertEquals(LocalDate.of(2026, 7, 12), on("Sun after Jul 7", 2026))
+        assertNull(KalendarFile.date("St Andrew"))
+    }
+
+    @Test
+    fun badLinesSayWhere() {
+        fun error(text: String) = runCatching { KalendarFile.parse(text, "test.kal") }.exceptionOrNull()?.message
+        assertEquals("test.kal:2: unknown rank 'scarlet' (${KalendarFile.RANKS.keys.joinToString()})",
+            error("[sanctorale]\nJan 25 | scarlet | St Paul | Conversion of St Paul"))
+        assertEquals("test.kal:2: not a date: 'Jan 32x'", error("[sanctorale]\nJan 32x | greater | St Paul | Conversion"))
+        assertEquals("test.kal:4: no feast or rank 'St Pual' in [sanctorale]",
+            error("[sanctorale]\nJan 25 | greater | St Paul | Conversion\n[precedence]\n* | St Pual | feast"))
+        assertEquals("test.kal:2: {n} needs a series (Sun 2..4 after ...)",
+            error("[temporale]\nEaster | principal | Easter {n} | Easter Day"))
+        assertEquals("test.kal:2: unknown template {m}", error("[temporale]\nSun 1..2 after Easter | sunday | Easter {m} | x"))
+        assertEquals("test.kal:2: unknown attribute 'colour' (face, week, weekdays, ref, before, octave)",
+            error("[temporale]\nEaster | principal | Easter Day | Easter Day | colour=red"))
+    }
+
+    @Test
+    fun temporaleSeriesAndPrecedence() {
+        val file = KalendarFile.parse(
+            """
+            [temporale]
+            Sun 1..3 after Easter | sunday  | Easter {n} | The {Nth} Sunday after Easter | before=Easter+20
+            Easter+14             | feria   | Mid       | Midweek, as it were
+            Easter+7              | sunday  | Low       | Low Sunday, second
+            Easter                | principal | Easter Day | Easter Day
+            Easter+1..Easter+2    | greater | Easter {Wd} | {Wd} in Easter Week
+            [precedence]
+            * | * | feast
+            """.trimIndent(), "test.kal",
+        )
+        val y = file.temporale(2026, finalJ = true) // Easter April 5
+        assertEquals("Easter i", y.getValue(LocalDate.of(2026, 4, 12)).short) // the earlier line, of equal rank
+        assertEquals("The Second Sunday after Easter", y.getValue(LocalDate.of(2026, 4, 19)).name) // beats the feria
+        assertNull(y[LocalDate.of(2026, 4, 26)]) // not before Easter+20
+        assertEquals("Easter Tuesday", y.getValue(LocalDate.of(2026, 4, 7)).short)
+        assertEquals("Easter ii", file.temporale(2026, finalJ = false).getValue(LocalDate.of(2026, 4, 19)).short)
+    }
+
+    @Test
+    fun prayerBookFastIsKeptWithTheFeast() {
+        // Ember Wednesday, September 16, 2026, is St Ninian: the feast is kept, and the fast with it.
+        val day = Liturgy.day(LocalDate.of(2026, 9, 16), PRAYER_BOOK)
+        assertEquals("St Ninian", day.observance?.short)
+        assertEquals("Ember Wednesday", day.fast?.short)
+        assertTrue(day.decidedBy!!.startsWith("prayer-book-1928.kal:"))
+    }
+
+    @Test
+    fun prayerBookCorpusChristiIsALesserFeast() {
+        // May 27, 2027 is Corpus Christi and the Venerable Bede: Corpus Christi is kept, Bede left out.
+        // It is not one of the principal days (red) in the Prayer Book, as it is in Sarum.
+        assertEquals("Corpus Christi", short(PRAYER_BOOK, 2027, 5, 27))
+        assertEquals(Liturgy.Degree.OBSERVANCE, Liturgy.temporale(LocalDate.of(2027, 5, 27), PRAYER_BOOK).degree)
+        assertEquals(Liturgy.Degree.PRINCIPAL, Liturgy.temporale(LocalDate.of(2027, 5, 27), SARUM).degree)
     }
 }

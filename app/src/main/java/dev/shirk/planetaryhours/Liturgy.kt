@@ -13,19 +13,19 @@ import java.time.temporal.TemporalAdjusters
  *
  * A day is the meeting of two cycles. The **temporale** is reckoned from Easter and Advent Sunday
  * (Sundays, the movable feasts, Holy Week, Rogation and Ember days); the **sanctorale** is the fixed
- * table of saints' days ([SarumKalendar], [PrayerBookKalendar]). Both rites share one temporale, named
- * as in the 1928 Prayer Book: the Sundays run "after the Epiphany" and "after Easter" from the first
- * Sunday following (not Sarum's "after the Octave"), and the Ember, Rogation and fast days are the
- * same. Only which feasts a day admits differs by rite. Corpus Christi is the 1928 book's
- * "Thanksgiving for the Institution of Holy Communion" (p. 678). Christmas Day, St Stephen, St John,
- * the Innocents, the Circumcision and the Epiphany are fixed but belong to the temporale: each takes
- * its whole day, and a Sunday falling on one is not kept or commemorated.
- * Each temporal day says which feasts
- * it admits. A feast it doesn't admit is transferred to the next free weekday if its rank is high
- * enough ([Rank.transferable]: Sarum feasts of nine lessons and above, Prayer Book red-letter days);
- * otherwise it is only commemorated (Sarum) or outranked (Prayer Book).
+ * table of saints' days ([SarumKalendar], [PrayerBookKalendar]). Both rites share one temporale, the
+ * `[temporale]` of `liturgy/prayer-book-1928.kal`, named as in the 1928 Prayer Book: the Sundays run
+ * "after the Epiphany" and "after Easter" from the first Sunday following (not Sarum's "after the
+ * Octave"), and the Ember, Rogation and fast days are the same. Only which feasts a day admits differs
+ * by rite (and Corpus Christi is a principal feast in Sarum, a lesser one in the Prayer Book).
+ * Christmas Day, St Stephen, St John, the Innocents, the Circumcision and the Epiphany are fixed but
+ * belong to the temporale: each takes its whole day, and a Sunday falling on one is not kept.
+ * A feast a day doesn't admit is transferred to the next free weekday if its rank is high enough
+ * ([Rank.transferable]: Sarum feasts of nine lessons and above, Prayer Book greater feasts);
+ * otherwise it is only commemorated (Sarum) or left out (Prayer Book).
  *
- * **Sarum**, after the General Rubrics in Pearson's *Sarum Missal in English* (1868):
+ * **Sarum**, after the General Rubrics in Pearson's *Sarum Missal in English* (1868), still in code
+ * ([sarumRubric]) until Sarum has a kalendar file of its own:
  * - No feast at all on Advent Sunday, Christmas Eve, the Epiphany octave, Septuagesima, Ash
  *   Wednesday, the Sundays in Lent, Passion and Palm Sundays, Maundy Thursday to Low Sunday,
  *   Ascension Day, Whitsun Eve to Trinity Sunday and Corpus Christi.
@@ -36,13 +36,9 @@ import java.time.temporal.TemporalAdjusters
  * - Weekdays in Lent have no three-lesson feasts; from Passion Sunday to Wednesday in Holy Week
  *   only doubles are kept. Nothing is transferred into the Ascension octave.
  *
- * **Prayer Book**, after Table V of the 1928 book ("When two Holy-days fall upon the same day"):
- * red-letter days are kept on any Sunday except those of Advent and Lent, Septuagesima to
- * Quinquagesima (where only the Purification wins), Palm Sunday to Low Sunday, Whitsunday and
- * Trinity Sunday. A displaced red-letter day goes to the next free weekday, except St Andrew on
- * Advent Sunday (to the Tuesday), anything between Palm Sunday and Low Sunday (to the Tuesday after
- * Low Sunday) and St Barnabas between Whitsunday and Trinity (to the Tuesday after Trinity).
- * Black-letter days give way to every Sunday and holy day.
+ * **Prayer Book**: the Kalendar and Table V of the 1928 book ("When two Holy-days fall upon the same
+ * day") are data, in `liturgy/prayer-book-1928.kal` ([PrayerBookKalendar]): greater feasts are moved
+ * when impeded, lesser feasts left out, and a fast is kept with any feast.
  *
  * This is a simplified form of the Sarum *Pica*, not the whole of it: concurrence (first and
  * second vespers) and the finer distinctions between doubles of equal rank are not modelled.
@@ -51,11 +47,15 @@ object Liturgy {
 
     enum class Rite { SARUM, PRAYER_BOOK }
 
-    /** Rank of a fixed feast. Sarum ranks first, then the Prayer Book's two. */
+    /**
+     * Rank of a day. Sarum's feasts first, then the kalendar file's ([KalendarFile.RANKS]): within the
+     * temporale the higher weight wins a date.
+     */
     enum class Rank(val weight: Int) {
         PRINCIPAL_DOUBLE(70), GREATER_DOUBLE(60), LESSER_DOUBLE(50), INFERIOR_DOUBLE(40),
         SIMPLE_IX(30), SIMPLE_III(20), COMMEMORATION(10),
-        RED_LETTER(60), BLACK_LETTER(20);
+        PRINCIPAL_FEAST(80), GREATER_FEAST(60), SUNDAY(50), GREATER_FAST(45), LESSER_FEAST(20), FAST(15),
+        RUBRIC(10), FERIA(5);
 
         /** Moved to another day when impeded, rather than only commemorated. */
         val transferable: Boolean get() = weight >= SIMPLE_IX.weight
@@ -75,11 +75,17 @@ object Liturgy {
         val origin: MonthDay? = null,
     )
 
-    /** What [date] keeps: [observance] (null on a plain feria) plus anything commemorated. */
+    /**
+     * What [date] keeps: [observance] (null on a plain feria) plus anything commemorated, and the [fast]
+     * kept with a feast (an Ember day on a saint's day). [decidedBy] traces a clash of feast and day to the
+     * line of the kalendar file that settled it ("prayer-book-1928.kal:212"); null for Sarum, still in code.
+     */
     data class LiturgicalDay(
         val date: LocalDate,
         val observance: Observance?,
         val commemorations: List<Observance> = emptyList(),
+        val fast: Observance? = null,
+        val decidedBy: String? = null,
     )
 
     /** Longest [Observance.short] that fits the Kalendar arc on the watch face. */
@@ -121,54 +127,36 @@ object Liturgy {
     private fun fits(phrase: String) = halve(phrase).let { (a, b) -> a.length <= SHORT_MAX && b.length <= SHORT_MAX }
 
     /**
-     * The temporale alone for [date], ignoring the sanctorale. Every day has a name: a plain weekday is
-     * named after the Sunday (or Ash Wednesday, Trinity Sunday) before it, "Monday after the Second Sunday
-     * in Advent", and those in the octaves of Christmas, the Epiphany and the Ascension by the octave, which
-     * outranks the Sunday within it (the Prayer Book's proper prefaces run "seven days after" too): "Monday
-     * in the Octave of the Epiphany". January 2-5 keep the Second Sunday after Christmas: "Monday in
-     * Christmas ij".
+     * The temporale alone for [date], ignoring the sanctorale. Every day has a name: its own line of the
+     * `[temporale]`, else a line of `[weekdays]` ("Monday in the Octave of the Epiphany", "Monday in
+     * Christmas ij"), else after the Sunday (or Ash Wednesday) before it: "Monday after the Second Sunday
+     * in Advent", on the face "Monday after Advent ij".
      */
     fun temporale(date: LocalDate, rite: Rite, finalJ: Boolean = true): TemporalDay {
-        val t = temporal(date, rite, finalJ)
-        t.observance?.let { o ->
+        val file = PrayerBookKalendar.file
+        fun entry(d: LocalDate) = file.temporale(d.year, finalJ)[d]
+        entry(date)?.let { t ->
+            // Corpus Christi: a principal feast in Sarum (until Sarum has its own kalendar file).
+            val principal = t.rank == Rank.PRINCIPAL_FEAST || t.rank == Rank.GREATER_FEAST ||
+                (rite == Rite.SARUM && t.short == "Corpus Christi")
             val degree = when {
-                t.principal -> Degree.PRINCIPAL
+                principal -> Degree.PRINCIPAL
                 date.dayOfWeek == DayOfWeek.SUNDAY -> Degree.SUNDAY
                 else -> Degree.OBSERVANCE
             }
-            // Ember days say which week they fall in ("Ember Wednesday in Advent iij"); Whitsun's already do.
-            val face = if (o.name.startsWith("Ember ") && !o.name.endsWith("Whitsun Week")) {
-                val sunday = date.with(TemporalAdjusters.previous(DayOfWeek.SUNDAY))
-                "${o.short} in ${temporal(sunday, rite, finalJ).week!!}"
-            } else {
-                t.face ?: o.short
+            var face = t.face ?: t.short
+            if ("{week}" in face) {
+                val week = entry(date.with(TemporalAdjusters.previous(DayOfWeek.SUNDAY)))?.week.orEmpty()
+                face = face.replace("{week}", week)
             }
-            return TemporalDay(o.name, o.short, face, degree)
+            if (!fits(face) && face.startsWith("The ")) face = face.removePrefix("The ")
+            return TemporalDay(t.name, t.short, face, degree)
         }
+        file.weekday(date, finalJ)?.let { return TemporalDay(it.name, it.short, it.face, Degree.FERIA) }
         val wd = WEEKDAYS[date.dayOfWeek.value % 7]
-        // January 2-5 take the Second Sunday after Christmas, whether or not it falls that year.
-        if (date.monthValue == 1 && date.dayOfMonth in 2..5) {
-            return TemporalDay("$wd in the Second Week after Christmas", wd,
-                "$wd in Christmas ${MedievalCalendar.numeral(2, finalJ)}", Degree.FERIA)
-        }
-        // The octave days themselves (the Circumcision for Christmas) are named above or in [temporal].
-        val octaves = listOf(
-            Triple("Christmas", "Christmas", LocalDate.of(date.year, 12, 25)),
-            Triple("the Epiphany", "Epiphany", LocalDate.of(date.year, 1, 6)),
-            Triple("the Ascension", "Ascension", MedievalCalendar.easter(date.year).plusDays(39)),
-        )
-        for ((feast, faceFeast, day) in octaves) {
-            when (ChronoUnit.DAYS.between(day, date)) {
-                in 1L..6L -> return TemporalDay("$wd in the Octave of $feast", wd,
-                    "$wd in the 8ve of $faceFeast", Degree.FERIA)
-                7L -> return TemporalDay("The Octave of $feast", "8ve of $faceFeast",
-                    "The Octave of $feast", Degree.OBSERVANCE)
-            }
-        }
         for (back in 1L..7L) {
-            val anchor = temporal(date.minusDays(back), rite, finalJ)
-            val ref = anchor.ref ?: continue
-            return TemporalDay("$wd after $ref", wd, "$wd ${anchor.weekdays!!}", Degree.FERIA)
+            val anchor = entry(date.minusDays(back))?.takeIf { it.headsWeek } ?: continue
+            return TemporalDay("$wd after ${anchor.ref}", wd, "$wd ${anchor.weekdays}", Degree.FERIA)
         }
         error("No Sunday in the week before $date")
     }
@@ -193,6 +181,56 @@ object Liturgy {
 
     private class Pending(val feast: Observance, val notBefore: LocalDate)
 
+    /** What becomes of a feast falling on a day of the temporale. */
+    private sealed interface Outcome {
+        /** The feast is kept; the day commemorated. */
+        data object Feast : Outcome
+        /** The feast is kept, and the day's fast with it. */
+        data object Both : Outcome
+        /** The day is kept; the feast left out. */
+        data object Omit : Outcome
+        /** The day is kept; the feast commemorated. */
+        data object Commemorate : Outcome
+        /** The day is kept; the feast waits for the first free day from [notBefore]. */
+        data class Move(val notBefore: LocalDate) : Outcome
+    }
+
+    private class Decision(val outcome: Outcome, val by: String? = null)
+
+    /** [feast] falls on [date], whose temporal day is [t]; [moved] if it has been moved there. */
+    private fun meet(rite: Rite, date: LocalDate, t: Temporal, feast: Observance, moved: Boolean): Decision {
+        if (rite == Rite.PRAYER_BOOK) {
+            val book = PrayerBookKalendar.file
+            val rule = book.rule(date, t.observance, feast, moved)
+            val outcome = when (rule.action) {
+                KalendarFile.Action.FEAST -> Outcome.Feast
+                KalendarFile.Action.BOTH -> Outcome.Both
+                KalendarFile.Action.OMIT -> Outcome.Omit
+                KalendarFile.Action.COMMEMORATE -> Outcome.Commemorate
+                KalendarFile.Action.MOVE ->
+                    Outcome.Move(rule.moveTo?.on(date.year)?.takeIf { it.isAfter(date) } ?: date.plusDays(1))
+            }
+            // A moved feast lands only where it would be kept; otherwise it waits.
+            if (moved && outcome != Outcome.Feast && outcome != Outcome.Both) return Decision(Outcome.Move(date.plusDays(1)))
+            return Decision(outcome, book.where(rule))
+        }
+        if (moved) return Decision(if (t.receives && t.admits(feast)) Outcome.Feast else Outcome.Move(date.plusDays(1)))
+        return Decision(
+            when {
+                t.admits(feast) -> Outcome.Feast
+                feast.rank!!.transferable && t.transfers -> Outcome.Move(date.plusDays(1))
+                else -> Outcome.Commemorate
+            }
+        )
+    }
+
+    /** A day's own [feast], displaced by a higher one moved onto it. */
+    private fun bumped(rite: Rite, date: LocalDate, t: Temporal, feast: Observance): Outcome = when {
+        feast.rank!!.transferable && (rite == Rite.PRAYER_BOOK || t.transfers) -> Outcome.Move(date.plusDays(1))
+        rite == Rite.PRAYER_BOOK -> Outcome.Omit
+        else -> Outcome.Commemorate
+    }
+
     private fun resolve(start: LocalDate, end: LocalDate, rite: Rite, finalJ: Boolean): Map<LocalDate, LiturgicalDay> {
         val out = HashMap<LocalDate, LiturgicalDay>()
         val pending = mutableListOf<Pending>() // impeded feasts waiting for a free day, oldest first
@@ -201,61 +239,65 @@ object Liturgy {
             val t = temporal(d, rite, finalJ)
             var feast = sanctoral(d, rite)
             val comm = mutableListOf<Observance>()
-            fun displace(f: Observance) {
-                if (f.rank!!.transferable && t.transfers) pending += Pending(f, notBefore(f, d, rite)) else comm += f
+            fun setAside(f: Observance, o: Outcome) {
+                when (o) {
+                    is Outcome.Move -> pending += Pending(f, o.notBefore)
+                    Outcome.Commemorate -> comm += f
+                    else -> Unit // left out
+                }
             }
 
-            // A transferred feast takes the first free day whose own feast it outranks; when several
-            // are waiting, the highest rank goes first (then the oldest).
+            // A moved feast takes the first free day whose own feast it outranks; when several are
+            // waiting, the highest rank goes first (then the oldest).
+            var arrived: Decision? = null
             val p = pending.filter { !d.isBefore(it.notBefore) }.maxByOrNull { it.feast.rank!!.weight }
-            if (p != null && t.receives && t.admits(p.feast) &&
-                (feast == null || feast.rank!!.weight < p.feast.rank!!.weight)
-            ) {
-                pending.remove(p)
-                feast?.let(::displace)
-                feast = p.feast
+            if (p != null && (feast == null || feast.rank!!.weight < p.feast.rank!!.weight)) {
+                val decision = meet(rite, d, t, p.feast, moved = true)
+                if (decision.outcome == Outcome.Feast || decision.outcome == Outcome.Both) {
+                    pending.remove(p)
+                    feast?.let { setAside(it, bumped(rite, d, t, it)) }
+                    feast = p.feast
+                    arrived = decision
+                }
             }
 
-            val winner = when {
-                feast == null -> t.observance
-                t.admits(feast) -> {
-                    t.observance?.let { comm += it }
-                    feast
-                }
-                else -> {
-                    displace(feast)
-                    t.observance
+            var fast: Observance? = null
+            var by: String? = null
+            val winner = if (feast == null) {
+                t.observance
+            } else {
+                val decision = arrived ?: meet(rite, d, t, feast, moved = false)
+                by = decision.by
+                when (val o = decision.outcome) {
+                    Outcome.Feast -> {
+                        t.observance?.let { comm += it }
+                        feast
+                    }
+                    Outcome.Both -> {
+                        fast = t.observance
+                        feast
+                    }
+                    else -> {
+                        setAside(feast, o)
+                        t.observance
+                    }
                 }
             }
-            out[d] = LiturgicalDay(d, winner, comm)
+            out[d] = LiturgicalDay(d, winner, comm, fast, by)
             d = d.plusDays(1)
         }
         return out
     }
 
-    /** Earliest day an impeded feast may be kept instead. */
-    private fun notBefore(feast: Observance, date: LocalDate, rite: Rite): LocalDate {
-        if (rite == Rite.PRAYER_BOOK) {
-            val easter = MedievalCalendar.easter(date.year)
-            val e = ChronoUnit.DAYS.between(easter, date)
-            when {
-                feast.origin == MonthDay.of(11, 30) && date == adventSunday(date.year) -> return date.plusDays(2)
-                e in -7..7 -> return easter.plusDays(9)       // Tuesday after Low Sunday
-                feast.origin == MonthDay.of(6, 11) && e in 49..56 -> return easter.plusDays(58) // Tuesday after Trinity
-            }
-        }
-        return date.plusDays(1)
-    }
-
     // --- Sanctorale ------------------------------------------------------------------------------
 
     private val sarumTable by lazy { SarumKalendar.entries.toMap() }
-    private val prayerBookTable by lazy { PrayerBookKalendar.entries.toMap() }
 
     /**
      * The fixed feast written against [date]. In a Sarum leap year February 24 is the inserted day
      * (bissextile) and the feasts from the 24th on move one day later, so St Matthias falls on the
-     * 25th. The Prayer Book keeps St Matthias on the 24th.
+     * 25th. The Prayer Book's dates come from its kalendar file, where St Matthias is "vj Kal Mar"
+     * and so moves the same way.
      */
     internal fun sanctoral(date: LocalDate, rite: Rite): Observance? {
         if (rite == Rite.SARUM) {
@@ -269,235 +311,101 @@ object Liturgy {
             }
             return sarumTable[md]
         }
-        return prayerBookTable[MonthDay.from(date)]
+        return PrayerBookKalendar.feast(date)
     }
 
     // --- Temporale -------------------------------------------------------------------------------
 
     /**
-     * A day of the temporale: its own [observance] (null on a plain weekday), which feasts it
-     * [admits], whether a transferred feast may be [receives]d (never on a Sunday), and whether a
-     * feast it turns away [transfers] (false: passed over, as simple feasts in Passiontide).
+     * A day of the temporale as resolution sees it: its own [observance] (null on a plain weekday) and, for
+     * Sarum, which feasts it [admits], whether a transferred feast may be [receives]d (never on a Sunday),
+     * and whether a feast it turns away [transfers] (false: passed over, as simple feasts in Passiontide).
+     * The Prayer Book's precedence is in its kalendar file instead.
      */
-    private data class Temporal(
+    private class Temporal(
         val observance: Observance?,
-        val admits: (Observance) -> Boolean,
-        val receives: Boolean,
+        val admits: (Observance) -> Boolean = { true },
+        val receives: Boolean = true,
         val transfers: Boolean = true,
-        /** One of the great days (red on the face). */
-        val principal: Boolean = false,
-        /** How the weekdays after it are named: "Monday after [ref]". Sundays and a few great days. */
-        val ref: String? = null,
-        /** The phrase on the face, when not [Observance.short]. */
-        val face: String? = null,
-        /** The week it heads, on the face ("Advent i"), when not [Observance.short]. */
-        val week: String? = observance?.short,
-        /** How its weekdays read on the face, after the weekday: "after Advent ij". */
-        val weekdays: String? = week?.let { "after $it" },
-    ) {
-        fun principal(ref: String? = this.ref) = copy(principal = true, ref = ref)
-        fun ref(ref: String) = copy(ref = ref)
-        fun face(face: String) = copy(face = face)
-        fun week(week: String, weekdays: String = "after $week") = copy(week = week, weekdays = weekdays)
-    }
-
-    private val PLAIN = Temporal(null, { true }, true)
+    )
 
     private fun temporal(date: LocalDate, rite: Rite, finalJ: Boolean): Temporal {
-        val sarum = rite == Rite.SARUM
+        val t = PrayerBookKalendar.file.temporale(date.year, finalJ)[date]
+        val observance = t?.let { Observance(it.name, it.short, it.rank, Kind.TEMPORAL) }
+        return if (rite == Rite.SARUM) sarumRubric(date, observance) else Temporal(observance)
+    }
+
+    /**
+     * Sarum's rubrics for [date] (see the class comment): which feasts the day admits, and whether it
+     * receives or transfers them. Reckoned here until Sarum has a kalendar file of its own.
+     */
+    private fun sarumRubric(date: LocalDate, observance: Observance?): Temporal {
         val y = date.year
-        val easter = MedievalCalendar.easter(y)
-        val e = ChronoUnit.DAYS.between(easter, date).toInt() // days from Easter
+        val e = ChronoUnit.DAYS.between(MedievalCalendar.easter(y), date).toInt() // days from Easter
         val advent = adventSunday(y)
         val sunday = date.dayOfWeek == DayOfWeek.SUNDAY
-        fun n(i: Int) = MedievalCalendar.numeral(i, finalJ)
-        fun obs(name: String, short: String) = Observance(name, short, null, Kind.TEMPORAL)
+        val md = MonthDay.from(date)
+        fun admits(admits: (Observance) -> Boolean, receives: Boolean = !sunday, transfers: Boolean = true) =
+            Temporal(observance, admits, receives, transfers)
+        fun atLeast(rank: Rank, transfers: Boolean = true) =
+            admits({ it.rank!!.weight >= rank.weight }, transfers = transfers)
+        val closed = admits({ false }, receives = false)
+        val plain = admits({ true })
 
-        // Which feasts a day admits.
-        val none: (Observance) -> Boolean = { false }
-        fun atLeast(rank: Rank): (Observance) -> Boolean = { it.rank!!.weight >= rank.weight }
-        val red: (Observance) -> Boolean = { it.rank == Rank.RED_LETTER }
-        val any: (Observance) -> Boolean = { true }
-
-        /** A Sunday: no transferred feast lands on it. Its weekdays are "Monday after [ref]". */
-        fun sun(
-            name: String, short: String, sarumAdmits: (Observance) -> Boolean, bookAdmits: (Observance) -> Boolean,
-            ref: String = name.replaceFirst(Regex("^The "), "the "),
-        ) = Temporal(obs(name, short), if (sarum) sarumAdmits else bookAdmits, false, ref = ref)
-        fun day(
-            name: String?, short: String?, admits: (Observance) -> Boolean,
-            receives: Boolean = true, transfers: Boolean = true,
-        ) = Temporal(name?.let { obs(it, short!!) }, admits, receives, transfers)
-        fun closed(name: String, short: String) = day(name, short, none, receives = false)
-        /** A numbered Sunday on the face: "The First Sunday in Advent", "The ij Sunday in Advent". */
-        fun nth(i: Int, rest: String) = "The ${if (i == 1) "First" else n(i)} Sunday $rest"
-            .let { if (fits(it)) it else it.removePrefix("The ") }
-
-        // The fixed days of Christmastide and the Epiphany, which displace any Sunday entirely.
-        when (MonthDay.from(date)) {
-            MonthDay.of(12, 25) -> return closed(
-                "The Nativity of our Lord, or the Birthday of Christ, commonly called Christmas Day", "Christmas Day")
-                .principal()
-            MonthDay.of(12, 26) -> return closed("Saint Stephen's Day", "St Stephen").principal()
-            MonthDay.of(12, 27) -> return closed("Saint John the Evangelist's Day", "St John Evang.").principal()
-            MonthDay.of(12, 28) -> return closed("The Innocents' Day", "Childermas").principal()
-                .face("The Holy Innocents")
-            MonthDay.of(1, 1) -> return closed("The Circumcision of Christ", "Circumcision").principal()
-                .face("The Circumcision of Christ")
-            MonthDay.of(1, 6) -> return closed("The Epiphany, or the Manifestation of Christ to the Gentiles", "Epiphany")
-                .principal().face("The Epiphany of our Lord")
-        }
-
-        // Advent to Christmas Eve
+        if (md in FIXED_TEMPORALE) return closed
         if (!date.isBefore(advent) && date.isBefore(LocalDate.of(y, 12, 25))) {
-            if (sunday) {
-                val i = (ChronoUnit.DAYS.between(advent, date) / 7 + 1).toInt()
-                return if (i == 1) sun("The First Sunday in Advent", "Advent Sunday", none, none)
-                    .face(nth(1, "in Advent")).week("Advent ${n(1)}")
-                else sun("The ${ORDINALS[i]} Sunday in Advent", "Advent ${n(i)}", atLeast(Rank.GREATER_DOUBLE), none)
-                    .face(nth(i, "in Advent"))
+            return when {
+                sunday -> if (date == advent) closed else atLeast(Rank.GREATER_DOUBLE)
+                md == MonthDay.of(12, 24) -> closed
+                isEmber(date, LocalDate.of(y, 12, 13)) -> atLeast(Rank.SIMPLE_III)
+                else -> plain
             }
-            if (date.monthValue == 12 && date.dayOfMonth == 24) {
-                return if (sarum) closed("The Vigil of Christmas", "Christmas Eve")
-                else day("The Vigil of Christmas", "Christmas Eve", any)
-            }
-            emberDay(date, LocalDate.of(y, 12, 13), "Advent")?.let { return day(it.first, it.second, atLeast(Rank.SIMPLE_III)) }
-            return PLAIN
         }
-
-        // Christmastide Sundays not taken by the fixed days above
-        if (sunday && date.monthValue == 12 && date.dayOfMonth in 29..31) {
-            return sun("The First Sunday after Christmas", "Christmas ${n(1)}", atLeast(Rank.INFERIOR_DOUBLE), red)
-                .face("First Sunday after Christmas")
+        // Christmastide Sundays
+        if (sunday && (date.monthValue == 12 && date.dayOfMonth in 29..31 || date.monthValue == 1 && date.dayOfMonth in 2..5)) {
+            return atLeast(Rank.INFERIOR_DOUBLE)
         }
-        if (sunday && date.monthValue == 1 && date.dayOfMonth in 2..5) {
-            return sun("The Second Sunday after Christmas", "Christmas ${n(2)}", atLeast(Rank.INFERIOR_DOUBLE), red)
-                .face("Second Sunday after Christmas")
-        }
-
-        // Epiphany to Septuagesima
         if (e < -63) {
-            if (date.monthValue == 1 && date.dayOfMonth <= 6) return PLAIN
+            if (date.monthValue == 1 && date.dayOfMonth <= 6) return plain
+            // No feast within the Epiphany octave, its Sunday included.
             if (sunday) {
                 val first = LocalDate.of(y, 1, 6).with(TemporalAdjusters.next(DayOfWeek.SUNDAY))
-                val i = (ChronoUnit.DAYS.between(first, date) / 7 + 1).toInt()
-                // Sarum still keeps no feast within the Epiphany octave, this Sunday included.
-                return sun("The ${ORDINALS[i]} Sunday after the Epiphany", "Epiphany ${n(i)}",
-                    if (i == 1) none else atLeast(Rank.SIMPLE_III), red).face(nth(i, "after Epiphany"))
+                return if (date == first) closed else atLeast(Rank.SIMPLE_III)
             }
-            if (sarum && date.monthValue == 1 && date.dayOfMonth in 7..12) {
-                return day(null, null, none, receives = false)
-            }
-            return PLAIN
+            return if (date.monthValue == 1 && date.dayOfMonth in 7..12) closed else plain
         }
-
-        // Septuagesima to Low Sunday
-        val purificationOnly: (Observance) -> Boolean = { it.origin == MonthDay.of(2, 2) }
         when (e) {
-            -63 -> return sun("The Sunday called Septuagesima, or the Third Sunday before Lent", "Septuagesima",
-                none, purificationOnly, ref = "Septuagesima").face("Sunday called Septuagesima")
-            -56 -> return sun("The Sunday called Sexagesima, or the Second Sunday before Lent", "Sexagesima",
-                atLeast(Rank.GREATER_DOUBLE), purificationOnly, ref = "Sexagesima").face("Sunday called Sexagesima")
-            -49 -> return sun("The Sunday called Quinquagesima, or the Next Sunday before Lent", "Quinquagesima",
-                atLeast(Rank.GREATER_DOUBLE), purificationOnly, ref = "Quinquagesima")
-                .face("Sunday called Quinquagesima")
-            -46 -> return closed("The First Day of Lent, commonly called Ash Wednesday", "Ash Wednesday")
-                .ref("Ash Wednesday")
-            -42, -35, -28, -21 -> {
-                val i = (e + 49) / 7
-                return sun("The ${ORDINALS[i]} Sunday in Lent", "Lent ${n(i)}", none, none).face(nth(i, "in Lent"))
-            }
-            -14 -> return sun("The Fifth Sunday in Lent, commonly called Passion Sunday", "Passion Sunday", none, none,
-                ref = "the Fifth Sunday in Lent")
-            -7 -> return sun("The Sunday next before Easter, commonly called Palm Sunday", "Palm Sunday", none, none)
-            -6, -5, -4 -> {
-                val wd = WEEKDAYS[e + 7]
-                // Sarum greater ferias: doubles are kept, simple feasts passed over.
-                return day("$wd before Easter", "Holy $wd", if (sarum) atLeast(Rank.INFERIOR_DOUBLE) else none,
-                    receives = false, transfers = !sarum)
-            }
-            -3 -> return closed("Thursday before Easter, commonly called Maundy Thursday", "Maundy Thursday")
-            -2 -> return closed("Good Friday", "Good Friday")
-            -1 -> return closed("Easter Even", "Easter Even")
-            0 -> return closed("Easter Day", "Easter Day").principal()
-            1, 2 -> return closed("${WEEKDAYS[e]} in Easter Week", "Easter ${WEEKDAYS[e]}").principal()
-            in 3..6 -> return closed("${WEEKDAYS[e]} in Easter Week", "Easter ${WEEKDAYS[e]}")
-            7 -> return sun("The First Sunday after Easter", "Low Sunday", none, none)
+            // Septuagesima, Ash Wednesday, the Sundays in Lent, Passion and Palm Sundays, Maundy Thursday to Low Sunday
+            -63, -46, -42, -35, -28, -21, -14, -7, in -3..7 -> return closed
+            -56, -49 -> return atLeast(Rank.GREATER_DOUBLE) // Sexagesima, Quinquagesima
+            // Monday to Wednesday in Holy Week, greater ferias: doubles are kept, simple feasts passed over.
+            -6, -5, -4 -> return admits({ it.rank!!.weight >= Rank.INFERIOR_DOUBLE.weight }, receives = false, transfers = false)
         }
-        if (e in -45..-8) {
-            // Weekdays of Lent: Sarum keeps no three-lesson feasts, and from Passion Sunday only doubles;
-            // the feasts turned away are passed over, not transferred.
-            val lent = if (!sarum) any else if (e < -14) atLeast(Rank.SIMPLE_IX) else atLeast(Rank.INFERIOR_DOUBLE)
-            return when (e) {
-                -39 -> day("Ember Wednesday in Lent", "Ember Wednesday", lent, transfers = false)
-                -37 -> day("Ember Friday in Lent", "Ember Friday", lent, transfers = false)
-                -36 -> day("Ember Saturday in Lent", "Ember Saturday", lent, transfers = false)
-                else -> day(null, null, lent, transfers = false)
-            }
-        }
-        if (e < 0) return PLAIN // Monday to Saturday after Septuagesima, Sexagesima and Quinquagesima
-
-        // Eastertide to Trinity
+        // Weekdays of Lent: no three-lesson feasts, and from Passion Sunday only doubles; the feasts
+        // turned away are passed over, not transferred.
+        if (e in -45..-8) return atLeast(if (e < -14) Rank.SIMPLE_IX else Rank.INFERIOR_DOUBLE, transfers = false)
+        if (e < 0) return plain
         when (e) {
-            14, 21, 28 -> {
-                val i = e / 7
-                return sun("The ${ORDINALS[i]} Sunday after Easter", "Easter ${n(i)}", atLeast(Rank.SIMPLE_III), red)
-                    .face(nth(i, "after Easter"))
-            }
-            35 -> return sun("The Fifth Sunday after Easter, commonly called Rogation Sunday", "Rogation Sunday",
-                atLeast(Rank.INFERIOR_DOUBLE), red)
-            36 -> return day("Rogation Monday", "Rogation Monday", atLeast(Rank.SIMPLE_III))
-            37 -> return day("Rogation Tuesday", "Rogation Tuesday", atLeast(Rank.SIMPLE_III))
-            38 -> return day("Rogation Wednesday, the Eve of the Ascension", "Rogation Wed.", atLeast(Rank.SIMPLE_III))
-            39 -> return closed("The Ascension Day", "Ascension Day").principal(ref = "the Ascension Day")
-            42 -> return sun("The Sunday after Ascension Day", "After Ascension", atLeast(Rank.INFERIOR_DOUBLE), red)
-                .face("Sunday after Ascension").week("Ascension Sunday")
-            48 -> return if (sarum) closed("Whitsun Eve", "Whitsun Eve") else day("Whitsun Eve", "Whitsun Eve", any)
-            49 -> return closed("Whitsunday", "Whitsunday").principal()
-            50, 51 -> return closed("${WEEKDAYS[e - 49]} in Whitsun Week", "Whit ${WEEKDAYS[e - 49]}").principal()
-            53 -> return closed("${WEEKDAYS[e - 49]} in Whitsun Week", "Whit ${WEEKDAYS[e - 49]}")
-            52, 54, 55 -> return closed("Ember ${WEEKDAYS[e - 49]} in Whitsun Week", "Whit Ember ${WEEKDAYS[e - 49].take(3)}")
-            56 -> return closed("Trinity Sunday", "Trinity Sunday").principal(ref = "Trinity Sunday")
-            60 -> {
-                val name = "Corpus Christi, Thanksgiving for the Institution of Holy Communion"
-                return (if (sarum) closed(name, "Corpus Christi") else day(name, "Corpus Christi", red)).principal()
-            }
+            14, 21, 28, 36, 37, 38 -> return atLeast(Rank.SIMPLE_III) // Easter ij-iiij, the Rogation days
+            35, 42 -> return atLeast(Rank.INFERIOR_DOUBLE) // Rogation Sunday, the Sunday after Ascension
+            39, 48, in 49..56, 60 -> return closed // Ascension Day, Whitsun Eve to Trinity Sunday, Corpus Christi
+            in 40..45 -> return admits({ true }, receives = false) // nothing transferred into the Ascension octave
         }
-        // Weekdays in the Ascension octave: Sarum transfers nothing into it.
-        if (e in 40..45) return day(null, null, any, receives = !sarum)
-
-        // Sundays after Trinity, to Advent
-        if (e > 56 && sunday) {
-            val i = (e - 56) / 7
-            if (date.plusDays(7) == advent) {
-                return sun("The Sunday next before Advent", "Stir-up Sunday", atLeast(Rank.SIMPLE_III), red)
-            }
-            return sun("The ${ORDINALS[i]} Sunday after Trinity", "Trinity ${n(i)}", atLeast(Rank.SIMPLE_III), red)
-                .face(nth(i, "after Trinity"))
-        }
-        if (e > 56) {
-            emberDay(date, LocalDate.of(y, 9, 14), "September")?.let { return day(it.first, it.second, atLeast(Rank.SIMPLE_III)) }
-        }
-        return PLAIN
+        if (e > 56 && (sunday || isEmber(date, LocalDate.of(y, 9, 14)))) return atLeast(Rank.SIMPLE_III)
+        return plain
     }
 
-    /** Ember Wednesday, Friday and Saturday after [after] (Holy Cross, St Lucy). */
-    private fun emberDay(date: LocalDate, after: LocalDate, season: String): Pair<String, String>? {
+    /** Ember Wednesday, Friday or Saturday after [after] (Holy Cross, St Lucy). */
+    private fun isEmber(date: LocalDate, after: LocalDate): Boolean {
         val wed = after.with(TemporalAdjusters.next(DayOfWeek.WEDNESDAY))
-        return when (date) {
-            wed -> "Ember Wednesday in $season" to "Ember Wednesday"
-            wed.plusDays(2) -> "Ember Friday in $season" to "Ember Friday"
-            wed.plusDays(3) -> "Ember Saturday in $season" to "Ember Saturday"
-            else -> null
-        }
+        return date == wed || date == wed.plusDays(2) || date == wed.plusDays(3)
     }
+
+    /** Christmas Day, St Stephen, St John, the Innocents, the Circumcision, the Epiphany. */
+    private val FIXED_TEMPORALE = setOf(
+        MonthDay.of(12, 25), MonthDay.of(12, 26), MonthDay.of(12, 27), MonthDay.of(12, 28),
+        MonthDay.of(1, 1), MonthDay.of(1, 6),
+    )
 
     private val WEEKDAYS = listOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
-
-    private val ORDINALS = listOf(
-        "", "First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth",
-        "Eleventh", "Twelfth", "Thirteenth", "Fourteenth", "Fifteenth", "Sixteenth", "Seventeenth",
-        "Eighteenth", "Nineteenth", "Twentieth", "Twenty-first", "Twenty-second", "Twenty-third",
-        "Twenty-fourth", "Twenty-fifth", "Twenty-sixth", "Twenty-seventh", "Twenty-eighth",
-    )
 }

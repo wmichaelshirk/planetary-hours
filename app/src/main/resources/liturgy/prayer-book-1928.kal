@@ -1,0 +1,276 @@
+# The Book of Common Prayer, 1928 (the Proposed, or Deposited, Book): its temporale, its Kalendar of holy days,
+# and its Table V, "When two Holy-days fall upon the same day". (Sarum shares this temporale for now.)
+#
+# Source: the Society of Archbishop Justus transcription of the 1928 front matter, checked against archive.org
+# scans of the 1927 and 1928 printings, with the 1662 calendar for comparison. The greater feasts are the 1928
+# Table II (the 1662 red-letter days plus St Mary Magdalen and the Transfiguration); every other saint's day is
+# a lesser feast; the days printed in brackets (Lammas, O Sapientia) are rubrics. Names are as printed. The
+# fasts of the vigils are left out. Corpus Christi is the "Thanksgiving for the Institution of Holy Communion"
+# (p. 678), a lesser feast.
+#
+# ---- The format ----------------------------------------------------------------------------------------------
+# '#' starts a comment. Blank lines are ignored. Fields are separated by '|'; spaces around them don't matter.
+#
+# Dates
+#   Jan 25                            a day of the month
+#   vj Kal Mar, Id Mar, prid Non Jun  the Roman reckoning; before the Kalends of March in a leap year the 24th
+#                                     is the bissextile day, so vj Kal Mar is then the 25th
+#   Easter+60, Tue after Low Sunday   from a movable day: Easter, Septuagesima, Sexagesima, Quinquagesima, Ash
+#                                     Wednesday, Palm Sunday, Maundy Thursday, Good Friday, Easter Even, Low
+#                                     Sunday, Rogation Sunday, Ascension Day, Whitsunday, Trinity Sunday, Corpus
+#                                     Christi, Advent Sunday
+#   Wed after Sep 14, Sun before X    from a fixed day; "after" and "before" don't count the day itself
+#
+# Ranks, highest first
+#   principal     Christmas, the Epiphany, Easter, the Ascension, Whitsunday, Trinity Sunday
+#   greater       red letter: moved when impeded
+#   sunday        the Sundays
+#   greater-fast  Ash Wednesday, and Monday to Saturday before Easter
+#   lesser        black letter: never moved
+#   fast          Ember and Rogation days, and the vigils
+#   rubric        a note in the Kalendar
+#   feria         a weekday with a name of its own but no rank (Wednesday in Easter Week)
+# Principal and greater days are drawn in red on the watch face.
+#
+# [temporale]   when | rank | short | name | attributes
+#   when    a date, or several separated by commas, or
+#           Easter-6..Easter-4              each day of a span
+#           Sun in Dec 29..Dec 31           that weekday within a span
+#           Sun 2..27 after Trinity Sunday  the 2nd to 27th Sundays after it, numbered for {n} and {Nth}
+#           Sun 2..4 from Advent Sunday     the same, counting the day itself if it is a Sunday
+#   short, name: may hold {n} (iij), {Nth} (Third), {Wd} (Wednesday) and {2} (ij, or ii without the final j)
+#   attributes, separated by ';' (all optional):
+#           face=...      the phrase on the watch face, if not the short; {week} there is the week of the Sunday
+#                         before ("Ember {Wd} in {week}" is "Ember Wednesday in Advent iij"). A face too long
+#                         for the watch drops its leading "The".
+#           week=...      how the week it begins is called on the face (else the short)
+#           weekdays=...  how the weekdays after it read on the face (else "after" and the week)
+#           ref=...       how their full names refer to it (else the name, with "The" as "the"); a day with a ref
+#                         begins a week as a Sunday does: "Thursday after Ash Wednesday"
+#           before=X      only days before X (a date)
+#           octave        it has an octave (its proper preface serves for seven days after)
+#   Where two lines give the same day, the higher rank wins; between equals, the earlier line.
+#
+# [weekdays]    when | short | name | face
+#   Names for weekdays with no line of their own. Any other weekday is named after the Sunday before it:
+#   "Monday after the Second Sunday in Advent", on the face "Monday after Advent ij".
+#
+# [sanctorale]  when | rank | short | name
+#   short   for the watch face: at most 16 letters
+#
+# [groups]      name = day, day, ...        a name for a set of days, used in [precedence]
+#
+# [precedence]  the day | the feast | then
+#   Read from the top; the first line that fits decides what happens when a feast falls on a day of the temporale.
+#   the day     *                           any day
+#               sunday, fast, ...           a day of the temporale of that rank
+#               Advent Sunday, Ember Friday a day of the temporale, by its short name
+#               Dec 24, Easter-6..Easter-1  a date, or a span of dates
+#               a group name                from [groups]
+#               sunday in Advent Sunday..Dec 24   "in" for both at once; commas for either
+#   the feast   *, greater, lesser, rubric  any feast, or any of that rank
+#               St Andrew                   a feast by its short name
+#               moved, moved greater        one already moved from its own day
+#   then        feast        the feast is kept; the day is commemorated
+#               both         the feast is kept, and the fast with it
+#               omit         the day is kept; the feast is left out this year
+#               commemorate  the day is kept; the feast is commemorated
+#               move         the day is kept; the feast goes to the next free day
+#               move to X    ... to the first free day from X (a date, as above)
+#   A moved feast lands only on a day whose line says feast or both; otherwise it waits for the next day. When
+#   two feasts meet, the higher rank wins; a moved feast doesn't displace one of equal rank.
+
+[temporale]
+# when                                   | rank         | short            | name                                                                                | attributes
+# -- Christmas to the Epiphany
+Dec 25                                   | principal    | Christmas Day    | The Nativity of our Lord, or the Birthday of Christ, commonly called Christmas Day | octave
+Dec 26                                   | greater      | St Stephen       | Saint Stephen's Day
+Dec 27                                   | greater      | St John Evang.   | Saint John the Evangelist's Day
+Dec 28                                   | greater      | Childermas       | The Innocents' Day                                                                  | face=The Holy Innocents
+Sun in Dec 29..Dec 31                    | sunday       | Christmas {1}    | The First Sunday after Christmas                                                    | face=First Sunday after Christmas
+Jan 1                                    | greater      | Circumcision     | The Circumcision of Christ                                                          | face=The Circumcision of Christ
+Sun in Jan 2..Jan 5                      | sunday       | Christmas {2}    | The Second Sunday after Christmas                                                   | face=Second Sunday after Christmas
+Jan 6                                    | principal    | Epiphany         | The Epiphany, or the Manifestation of Christ to the Gentiles                        | face=The Epiphany of our Lord; octave
+# -- The Epiphany to Septuagesima
+Sun after Jan 6                          | sunday       | Epiphany {1}     | The First Sunday after the Epiphany                                                 | face=The First Sunday after Epiphany
+Sun 2..6 after Jan 6                     | sunday       | Epiphany {n}     | The {Nth} Sunday after the Epiphany                                                 | face=The {n} Sunday after Epiphany; before=Septuagesima
+# -- Septuagesima to Easter
+Septuagesima                             | sunday       | Septuagesima     | The Sunday called Septuagesima, or the Third Sunday before Lent                     | face=Sunday called Septuagesima; ref=Septuagesima
+Sexagesima                               | sunday       | Sexagesima       | The Sunday called Sexagesima, or the Second Sunday before Lent                      | face=Sunday called Sexagesima; ref=Sexagesima
+Quinquagesima                            | sunday       | Quinquagesima    | The Sunday called Quinquagesima, or the Next Sunday before Lent                     | face=Sunday called Quinquagesima; ref=Quinquagesima
+Ash Wednesday                            | greater-fast | Ash Wednesday    | The First Day of Lent, commonly called Ash Wednesday                                | ref=Ash Wednesday
+Sun after Ash Wednesday                  | sunday       | Lent {1}         | The First Sunday in Lent                                                            | face=The First Sunday in Lent
+Sun 2..4 after Ash Wednesday             | sunday       | Lent {n}         | The {Nth} Sunday in Lent                                                            | face=The {n} Sunday in Lent
+Easter-39, Easter-37, Easter-36          | fast         | Ember {Wd}       | Ember {Wd} in Lent                                                                  | face=Ember {Wd} in {week}
+Easter-14                                | sunday       | Passion Sunday   | The Fifth Sunday in Lent, commonly called Passion Sunday                            | ref=the Fifth Sunday in Lent
+Palm Sunday                              | sunday       | Palm Sunday      | The Sunday next before Easter, commonly called Palm Sunday
+Easter-6..Easter-4                       | greater-fast | Holy {Wd}        | {Wd} before Easter
+Maundy Thursday                          | greater-fast | Maundy Thursday  | Thursday before Easter, commonly called Maundy Thursday
+Good Friday                              | greater-fast | Good Friday      | Good Friday
+Easter Even                              | greater-fast | Easter Even      | Easter Even
+# -- Easter to Trinity
+Easter                                   | principal    | Easter Day       | Easter Day                                                                          | octave
+Easter+1..Easter+2                       | greater      | Easter {Wd}      | {Wd} in Easter Week
+Easter+3..Easter+6                       | feria        | Easter {Wd}      | {Wd} in Easter Week
+Low Sunday                               | sunday       | Low Sunday       | The First Sunday after Easter
+Sun 2..4 after Easter                    | sunday       | Easter {n}       | The {Nth} Sunday after Easter                                                       | face=The {n} Sunday after Easter
+Rogation Sunday                          | sunday       | Rogation Sunday  | The Fifth Sunday after Easter, commonly called Rogation Sunday
+Rogation Sunday+1                        | fast         | Rogation Monday  | Rogation Monday
+Rogation Sunday+2                        | fast         | Rogation Tuesday | Rogation Tuesday
+Rogation Sunday+3                        | fast         | Rogation Wed.    | Rogation Wednesday, the Eve of the Ascension
+Ascension Day                            | principal    | Ascension Day    | The Ascension Day                                                                   | octave
+Ascension Day+3                          | sunday       | After Ascension  | The Sunday after Ascension Day                                                      | face=Sunday after Ascension; week=Ascension Sunday
+Whitsunday-1                             | fast         | Whitsun Eve      | Whitsun Eve
+Whitsunday                               | principal    | Whitsunday       | Whitsunday                                                                          | octave
+Whitsunday+1..Whitsunday+2               | greater      | Whit {Wd}        | {Wd} in Whitsun Week
+Whitsunday+3                             | fast         | Whit Ember Wed   | Ember Wednesday in Whitsun Week
+Whitsunday+4                             | feria        | Whit {Wd}        | {Wd} in Whitsun Week
+Whitsunday+5                             | fast         | Whit Ember Fri   | Ember Friday in Whitsun Week
+Whitsunday+6                             | fast         | Whit Ember Sat   | Ember Saturday in Whitsun Week
+Trinity Sunday                           | principal    | Trinity Sunday   | Trinity Sunday
+Corpus Christi                           | lesser       | Corpus Christi   | Corpus Christi, Thanksgiving for the Institution of Holy Communion
+# -- Trinity to Advent
+Advent Sunday-7                          | sunday       | Stir-up Sunday   | The Sunday next before Advent
+Sun after Trinity Sunday                 | sunday       | Trinity {1}      | The First Sunday after Trinity                                                      | face=The First Sunday after Trinity
+Sun 2..27 after Trinity Sunday           | sunday       | Trinity {n}      | The {Nth} Sunday after Trinity                                                      | face=The {n} Sunday after Trinity; before=Advent Sunday
+Wed after Sep 14, Wed after Sep 14+2, Wed after Sep 14+3 | fast | Ember {Wd}  | Ember {Wd} in September                                                             | face=Ember {Wd} in {week}
+# -- Advent
+Advent Sunday                            | sunday       | Advent Sunday    | The First Sunday in Advent                                                          | face=The First Sunday in Advent; week=Advent {1}
+Sun 2..4 from Advent Sunday              | sunday       | Advent {n}       | The {Nth} Sunday in Advent                                                          | face=The {n} Sunday in Advent
+Wed after Dec 13, Wed after Dec 13+2, Wed after Dec 13+3 | fast | Ember {Wd}  | Ember {Wd} in Advent                                                                | face=Ember {Wd} in {week}
+Dec 24                                   | fast         | Christmas Eve    | The Vigil of Christmas
+
+[weekdays]
+# when                                   | short            | name                                    | face
+Dec 29..Dec 31                           | {Wd}             | {Wd} in the Octave of Christmas         | {Wd} in the 8ve of Christmas
+Jan 2..Jan 5                             | {Wd}             | {Wd} in the Second Week after Christmas | {Wd} in Christmas {2}
+Jan 7..Jan 12                            | {Wd}             | {Wd} in the Octave of the Epiphany      | {Wd} in the 8ve of Epiphany
+Jan 13                                   | 8ve of Epiphany  | The Octave of the Epiphany              | The Octave of the Epiphany
+Ascension Day+1..Ascension Day+6         | {Wd}             | {Wd} in the Octave of the Ascension     | {Wd} in the 8ve of Ascension
+Ascension Day+7                          | 8ve of Ascension | The Octave of the Ascension             | The Octave of the Ascension
+
+[sanctorale]
+# when       | rank    | short            | name
+Jan 13       | lesser  | St Hilary        | Hilary, Bishop of Poitiers and Doctor, 368
+Jan 17       | lesser  | St Antony        | Antony of Egypt, Abbot, 356
+Jan 19       | lesser  | St Wulfstan      | Wulfstan, Bishop of Worcester, 1095
+Jan 20       | lesser  | St Fabian        | Fabian, Bishop of Rome and Martyr, 250
+Jan 21       | lesser  | St Agnes         | Agnes, Roman Virgin and Martyr, c. 304
+Jan 22       | lesser  | St Vincent       | Vincent, Spanish Deacon and Martyr, c. 304
+Jan 25       | greater | Conversion Paul  | Conversion of St Paul
+Jan 26       | lesser  | St Polycarp      | Polycarp, Bishop of Smyrna and Martyr, c. 155
+Jan 27       | lesser  | St Chrysostom    | John Chrysostom, Bishop of Constantinople and Doctor, 407
+Feb 2        | greater | Purification BVM | Purification of the Blessed Virgin Mary
+Feb 3        | lesser  | St Anskar        | Anskar of Sweden, Bishop, 864
+vj Kal Mar   | greater | St Matthias      | St Matthias, Apostle
+Mar 1        | lesser  | St David         | David, Bishop of Menevia, 6th cent.
+Mar 2        | lesser  | St Chad          | Chad, Bishop of Lichfield, 672
+Mar 7        | lesser  | St Perpetua      | Perpetua and her Companions, Carthaginian Martyrs, 203
+Mar 12       | lesser  | St Gregory       | Gregory the Great, Bishop of Rome and Doctor, 604
+Mar 17       | lesser  | St Patrick       | Patrick, of Ireland, Bishop, 461
+Mar 20       | lesser  | St Cuthbert      | Cuthbert, Bishop of Lindisfarne, 687
+Mar 21       | lesser  | St Benedict      | Benedict, Abbot of Monte Cassino, c. 540
+Mar 25       | greater | Annunciation     | Annunciation of our Lady
+Apr 3        | lesser  | St Richard       | Richard, Bishop of Chichester, 1253
+Apr 4        | lesser  | St Ambrose       | Ambrose, Bishop of Milan and Doctor, 397
+Apr 11       | lesser  | St Leo           | Leo the Great, Bishop of Rome and Doctor, 461
+Apr 19       | lesser  | St Alphege       | Alphege, Archbishop of Canterbury and Martyr, 1012
+Apr 21       | lesser  | St Anselm        | Anselm, Archbishop of Canterbury and Doctor, 1109
+Apr 23       | lesser  | St George        | George, Martyr
+Apr 25       | greater | St Mark          | St Mark, Evangelist
+Apr 30       | lesser  | St Cath. Siena   | Catherine of Siena, Virgin, 1380
+May 1        | greater | Philip & James   | St Philip and St James, Apostles
+May 2        | lesser  | St Athanasius    | Athanasius, Bishop of Alexandria and Doctor, 373
+May 4        | lesser  | St Monnica       | Monnica, Matron, 387
+May 6        | lesser  | St John ante PL  | St John Evangelist, ante Portam Latinam
+May 19       | lesser  | St Dunstan       | Dunstan, Archbishop of Canterbury, 988
+May 25       | lesser  | St Aldhelm       | Aldhelm, Bishop of Sherborne, 709
+May 26       | lesser  | St Augustine     | Augustine, first Archbishop of Canterbury, 605
+May 27       | lesser  | Ven. Bede        | Venerable Bede, of Jarrow, Presbyter and Doctor, 735
+Jun 5        | lesser  | St Boniface      | Boniface, Bishop of Mainz and Martyr, c. 755
+Jun 9        | lesser  | St Columba       | Columba, Abbot of Iona, 597
+Jun 11       | greater | St Barnabas      | St Barnabas, Apostle
+Jun 14       | lesser  | St Basil         | Basil, Bishop of Caesarea in Cappadocia and Doctor, 379
+Jun 22       | lesser  | St Alban         | Alban, Martyr, c. 304                       # check: June 17 in 1662; 1928 moved him to June 22
+Jun 24       | greater | St John Baptist  | Nativity of St John Baptist
+Jun 28       | lesser  | St Irenaeus      | Irenaeus, Bishop of Lyons and Doctor, c. 202
+Jun 29       | greater | St Peter         | St Peter, Apostle and Martyr
+Jul 2        | lesser  | Visitation BVM   | Visitation of the Blessed Virgin Mary       # check: italic like the greater feasts on justus, but not in Table II
+Jul 15       | lesser  | St Swithun       | Swithun, Bishop of Winchester, c. 862; translated 971
+Jul 20       | lesser  | St Margaret      | Margaret, Virgin and Martyr at Antioch in Pisidia
+Jul 22       | greater | St Mary Magdalen | St Mary Magdalen
+Jul 25       | greater | St James         | St James the Great, Apostle and Martyr
+Jul 26       | lesser  | St Anne          | Anne, Mother to the Blessed Virgin Mary
+Aug 1        | rubric  | Lammas Day       | Lammas Day                                  # printed in brackets: a folk day, no saint
+Aug 5        | lesser  | St Oswald        | Oswald, King of Northumbria and Martyr, 642
+Aug 6        | greater | Transfiguration  | Transfiguration of our Lord
+Aug 7        | lesser  | Name of Jesus    | Name of Jesus
+Aug 10       | lesser  | St Laurence      | Laurence, Deacon at Rome and Martyr, 258
+Aug 20       | lesser  | St Bernard       | Bernard of Clairvaux, Abbot, 1153
+Aug 24       | greater | St Bartholomew   | St Bartholomew, Apostle
+Aug 28       | lesser  | St Augustine     | Augustine, Bishop of Hippo in Africa and Doctor, 430
+Aug 29       | lesser  | Beheading of JB  | Beheading of St John Baptist
+Aug 31       | lesser  | St Aidan         | Aidan, Bishop of Lindisfarne, 651
+Sep 1        | lesser  | St Giles         | Giles of Provence, Abbot, c. 720
+Sep 8        | lesser  | Nativity of BVM  | Nativity of the Blessed Virgin Mary
+Sep 13       | lesser  | St Cyprian       | Cyprian, Bishop of Carthage and Martyr, 258 # check: Sept 26 in 1662; 1928 moved him to Sept 13
+Sep 14       | lesser  | Holy Cross Day   | Holy Cross Day
+Sep 16       | lesser  | St Ninian        | Ninian, Bishop in Galloway, c. 430
+Sep 19       | lesser  | St Theodore      | Theodore of Tarsus, Archbishop of Canterbury, 690
+Sep 21       | greater | St Matthew       | St Matthew, Apostle and Evangelist
+Sep 29       | greater | Michaelmas       | St Michael and All Angels
+Sep 30       | lesser  | St Jerome        | Jerome, Presbyter and Doctor, 420
+Oct 1        | lesser  | St Remigius      | Remigius, Bishop of Rheims, c. 530
+Oct 4        | lesser  | St Francis       | Francis of Assisi, 1226
+Oct 6        | lesser  | St Faith         | Faith of Aquitaine, Virgin and Martyr, c. 304
+Oct 9        | lesser  | St Denys         | Denys, Bishop and Martyr
+Oct 13       | lesser  | Edward Confessor | Edward the King and Confessor, 1066, translated 1163
+Oct 17       | lesser  | St Etheldreda    | Etheldreda, Queen and Abbess of Ely, 679
+Oct 18       | greater | St Luke          | St Luke, Evangelist
+Oct 25       | lesser  | Crispin & Crisp. | Crispin and Crispinian, Martyrs
+Oct 26       | lesser  | King Alfred      | Alfred, King of the West Saxons, 899
+Oct 28       | greater | Simon & Jude     | St Simon and St Jude, Apostles
+Nov 1        | greater | All Saints       | All Saints' Day
+Nov 2        | lesser  | All Souls        | Commemoration of All Souls
+Nov 6        | lesser  | St Leonard       | Leonard, Abbot, c. 559
+Nov 8        | lesser  | English Saints   | Saints, Martyrs, and Doctors of the Church of England
+Nov 11       | lesser  | Martinmas        | Martin, Bishop of Tours, c. 397
+Nov 16       | lesser  | St Hugh          | Hugh, Bishop of Lincoln, 1200               # check: Nov 17 in 1662; 1928 moved him to Nov 16
+Nov 17       | lesser  | St Hilda         | Hilda, Abbess of Whitby, 680
+Nov 20       | lesser  | St Edmund        | Edmund, King of East Anglia and Martyr, 870
+Nov 22       | lesser  | St Cecilia       | Cecilia, Virgin and Martyr at Rome, c. 230
+Nov 23       | lesser  | St Clement       | Clement, Bishop of Rome and Martyr, c. 100
+Nov 25       | lesser  | St Catherine     | Catherine, Virgin and Martyr at Alexandria
+Nov 30       | greater | St Andrew        | St Andrew, Apostle
+Dec 4        | lesser  | St Clement Alex. | Clement of Alexandria, Doctor, c. 210
+Dec 6        | lesser  | St Nicolas       | Nicolas, Bishop of Myra in Lycia
+Dec 8        | lesser  | Conception BVM   | Conception of the Blessed Virgin Mary
+Dec 16       | rubric  | O Sapientia      | O Sapientia                                 # printed in brackets: the first of the O Antiphons
+Dec 17       | lesser  | St Ignatius      | Ignatius, Bishop of Antioch and Martyr in Rome, c. 110
+Dec 21       | greater | St Thomas        | St Thomas, Apostle
+
+[groups]
+# Days that keep no feast at all.
+closed = Dec 25..Dec 28, Jan 1, Jan 6, Ash Wednesday, Palm Sunday..Low Sunday, Ascension Day, Whitsunday..Trinity Sunday
+
+[precedence]
+# the day                                   | the feast         | then
+Advent Sunday                               | St Andrew         | move to Tue after Advent Sunday     # Table V
+Palm Sunday..Low Sunday                     | greater           | move to Tue after Low Sunday        # Table V
+Whitsunday..Trinity Sunday                  | St Barnabas       | move to Tue after Trinity Sunday    # Table V
+Septuagesima, Sexagesima, Quinquagesima     | Purification BVM  | feast                               # Table V
+closed                                      | greater           | move
+closed                                      | *                 | omit
+# The Sundays in Advent, and from Septuagesima to Easter, give way to nothing (but the Purification above).
+sunday in Advent Sunday..Dec 24             | greater           | move
+sunday in Septuagesima..Easter              | greater           | move
+# Other Sundays give way to a greater feast falling on them, but nothing moved lands on a Sunday.
+sunday                                      | moved             | move
+sunday                                      | greater           | feast
+sunday                                      | *                 | omit
+# Corpus Christi is itself a lesser feast.
+Corpus Christi                              | greater           | feast
+Corpus Christi                              | *                 | omit
+# A fast is kept with any feast.
+fast                                        | *                 | both
+*                                           | *                 | feast
