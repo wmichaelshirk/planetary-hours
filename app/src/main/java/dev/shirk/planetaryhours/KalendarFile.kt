@@ -294,7 +294,8 @@ class KalendarFile private constructor(
         /** Attributes a line of the temporale may carry. */
         private val ATTRIBUTES = setOf("face", "week", "weekdays", "ref", "before", "octave")
 
-        private val TEMPLATE = Regex("""\{(n|Nth|Wd|week|\d+)}""")
+        // Android's regex (ICU) needs the closing brace escaped, though the JVM's doesn't.
+        private val TEMPLATE = Regex("""\{(n|Nth|Wd|week|\d+)\}""")
 
         val ORDINALS = listOf(
             "", "First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth",
@@ -403,7 +404,7 @@ class KalendarFile private constructor(
             text.lines().forEachIndexed { i, raw ->
                 val s = raw.substringBefore('#').trim()
                 if (s.isEmpty()) return@forEachIndexed
-                Regex("""^\[(\w+)]$""").matchEntire(s)?.let { section = it.groupValues[1]; return@forEachIndexed }
+                Regex("""^\[(\w+)\]$""").matchEntire(s)?.let { section = it.groupValues[1]; return@forEachIndexed }
                 val name = section ?: throw IllegalArgumentException("$source:${i + 1}: before any [section]")
                 sections.getOrPut(name) { mutableListOf() } += Line(i + 1, s)
             }
@@ -413,7 +414,7 @@ class KalendarFile private constructor(
             }
             fun whensOf(cell: String, line: Line) = runCatching { whens(cell) }.getOrElse { fail(line, it.message ?: "bad date") }
             fun templates(texts: List<String>, series: Boolean, line: Line) {
-                for (t in texts) for (m in Regex("""\{([^}]*)}""").findAll(t)) {
+                for (t in texts) for (m in Regex("""\{([^}]*)\}""").findAll(t)) {
                     val k = m.groupValues[1]
                     if (!TEMPLATE.matches(m.value)) fail(line, "unknown template {$k}")
                     if ((k == "n" || k == "Nth") && !series) fail(line, "{$k} needs a series (Sun 2..4 after ...)")
