@@ -612,6 +612,27 @@
             </Ellipse>
         </PartDraw>
 
+        <!-- The four elements on the globe's disc (r 42.7 about 225, 225), as a chart for the weather index
+             (the condition emoji, in group `weather`): up = hot, down = cold, left = dry, right = wet.
+               upper left  Fire  (hot, dry)   vermilion  triangle up
+               upper right Air   (hot, wet)   azure      triangle up, barred
+               lower right Water (cold, wet)  verdigris  triangle down
+               lower left  Earth (cold, dry)  raw umber  triangle down, barred (ochre was too close to vermilion)
+             Each quadrant is an arc stroked as thick as the disc's radius (mid-radius 21.35, thickness 42.7,
+             butt caps), i.e. a filled sector. Arc angles: 0 = 12 o'clock, clockwise. Opaque, UNDER the globe,
+             which goes faint over them (2026-12-08: semi-transparent quadrants over a full globe read muddy).
+             Signs in group `elements`, above the globe. Hidden with the weather when it is unavailable. -->
+        <Group name="elementsField" x="0" y="0" width="450" height="450" alpha="0">
+            <Transform target="alpha" value="[WEATHER.IS_AVAILABLE] ? 255 : 0" />
+            <Variant mode="AMBIENT" target="alpha" value="60" />
+            <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="42.7" height="42.7" startAngle="270" endAngle="360"><Stroke color="#FFE34234" thickness="42.7" /></Arc>
+                <Arc centerX="225" centerY="225" width="42.7" height="42.7" startAngle="0" endAngle="90"><Stroke color="#FF6CB4E4" thickness="42.7" /></Arc>
+                <Arc centerX="225" centerY="225" width="42.7" height="42.7" startAngle="90" endAngle="180"><Stroke color="#FF43B3AE" thickness="42.7" /></Arc>
+                <Arc centerX="225" centerY="225" width="42.7" height="42.7" startAngle="180" endAngle="270"><Stroke color="#FF826644" thickness="42.7" /></Arc>
+            </PartDraw>
+        </Group>
+
         <!-- Globe emoji at the dial centre, on the Earth disc and under the zodiac ring and all the hands.
              Fixed size (2026-12-05): size 80 in a 110 px box at 170, 170, which gives a disc of r 42.7. (It was
              first scaled by latitude to reach the horizon's top, R_eq tan(LAT/2), ~r 45.5 at the user's latitude;
@@ -622,7 +643,12 @@
                Asia-Australia U+1F30F  LON >= 75 or LON < -165
                Americas U+1F30E        otherwise (-165 <= LON < -45)
              Font colour isn't pure white, which would flatten the colour emoji (see the Moon). -->
-        <Group name="globe" x="170" y="170" width="110" height="110">
+        <Group name="globe" x="170" y="170" width="110" height="110" alpha="255">
+            <!-- Faint (25 %) over the elements' quadrants when there is weather; full otherwise. (30 % made
+                 the quadrants run together; 15 % and 20 % were a touch too faint.) The globe's blue still tints
+                 the quadrants: blendMode="LUMINOSITY" on these PartTexts was ignored on the watch (tested at
+                 full alpha 2026-12-09: the full-colour globe covered the quadrants). -->
+            <Transform target="alpha" value="[WEATHER.IS_AVAILABLE] ? 64 : 255" />
             <!-- Full colour was far too bright in ambient: dimmed to ~30%. -->
             <Variant mode="AMBIENT" target="alpha" value="75" />
             <PartText x="3" y="0" width="110" height="110" alpha="0">
@@ -637,6 +663,36 @@
                 <Transform target="alpha" value="((([COMPLICATION.RANGED_VALUE_MIN] &gt; -390.5 &amp;&amp; [COMPLICATION.RANGED_VALUE_MIN] &lt; -209.5) || [COMPLICATION.RANGED_VALUE_MIN] &lt; -999.5) &amp;&amp; abs([COMPLICATION.RANGED_VALUE_VALUE]) &lt;= 180 ? [COMPLICATION.RANGED_VALUE_VALUE] : [TIMEZONE_OFFSET_MINUTES] / 4) &gt;= -165 &amp;&amp; ((([COMPLICATION.RANGED_VALUE_MIN] &gt; -390.5 &amp;&amp; [COMPLICATION.RANGED_VALUE_MIN] &lt; -209.5) || [COMPLICATION.RANGED_VALUE_MIN] &lt; -999.5) &amp;&amp; abs([COMPLICATION.RANGED_VALUE_VALUE]) &lt;= 180 ? [COMPLICATION.RANGED_VALUE_VALUE] : [TIMEZONE_OFFSET_MINUTES] / 4) &lt; -45 ? 255 : 0" />
                 <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="80" color="#FFC8CDD2"><Template>&#x1F30E;</Template></Font></Text>
             </PartText>
+        </Group>
+
+        <!-- The elements' signs, over the faint globe (see group `elementsField` for the layout). Drawn as
+             lines (equilateral, side 14, centred 15 px out on each diagonal; bars at mid-height) in case the
+             font lacks U+1F701..1F704. Hidden with the weather when it is unavailable.
+             Each in its own saturated colour, stroke 1.6 (2.4 was too heavy): Fire gold, Air blue, Water
+             deep green #0B4A1C (forest green #228B22 was too light on the verdigris), Earth black. -->
+        <Group name="elements" x="0" y="0" width="450" height="450" alpha="0">
+            <Transform target="alpha" value="[WEATHER.IS_AVAILABLE] ? 255 : 0" />
+            <Variant mode="AMBIENT" target="alpha" value="60" />
+            <PartDraw x="0" y="0" width="450" height="450">
+                <!-- Fire -->
+                <Line startX="210" startY="201.92" endX="217" endY="214.04"><Stroke color="#FFFFD000" thickness="1.6" cap="ROUND" /></Line>
+                <Line startX="217" startY="214.04" endX="203" endY="214.04"><Stroke color="#FFFFD000" thickness="1.6" cap="ROUND" /></Line>
+                <Line startX="203" startY="214.04" endX="210" endY="201.92"><Stroke color="#FFFFD000" thickness="1.6" cap="ROUND" /></Line>
+                <!-- Air -->
+                <Line startX="240" startY="201.92" endX="247" endY="214.04"><Stroke color="#FF0A2FE0" thickness="1.6" cap="ROUND" /></Line>
+                <Line startX="247" startY="214.04" endX="233" endY="214.04"><Stroke color="#FF0A2FE0" thickness="1.6" cap="ROUND" /></Line>
+                <Line startX="233" startY="214.04" endX="240" endY="201.92"><Stroke color="#FF0A2FE0" thickness="1.6" cap="ROUND" /></Line>
+                <Line startX="233" startY="207.98" endX="247" endY="207.98"><Stroke color="#FF0A2FE0" thickness="1.6" cap="ROUND" /></Line>
+                <!-- Water -->
+                <Line startX="240" startY="248.08" endX="247" endY="235.96"><Stroke color="#FF0B4A1C" thickness="1.6" cap="ROUND" /></Line>
+                <Line startX="247" startY="235.96" endX="233" endY="235.96"><Stroke color="#FF0B4A1C" thickness="1.6" cap="ROUND" /></Line>
+                <Line startX="233" startY="235.96" endX="240" endY="248.08"><Stroke color="#FF0B4A1C" thickness="1.6" cap="ROUND" /></Line>
+                <!-- Earth -->
+                <Line startX="210" startY="248.08" endX="217" endY="235.96"><Stroke color="#FF000000" thickness="1.6" cap="ROUND" /></Line>
+                <Line startX="217" startY="235.96" endX="203" endY="235.96"><Stroke color="#FF000000" thickness="1.6" cap="ROUND" /></Line>
+                <Line startX="203" startY="235.96" endX="210" endY="248.08"><Stroke color="#FF000000" thickness="1.6" cap="ROUND" /></Line>
+                <Line startX="203" startY="242.02" endX="217" endY="242.02"><Stroke color="#FF000000" thickness="1.6" cap="ROUND" /></Line>
+            </PartDraw>
         </Group>
 
         <!-- Zodiac ring. The projected ecliptic is a circle touching Cancer at the summer solstice and
@@ -845,6 +901,9 @@
 
         <!-- Weather, from WFF's built-in WEATHER.* sources (watch's own weather, location from the phone or
              network; not the astrolabe's complication). No numbers or degrees anywhere.
+             2026-12-08: the condition emoji is now an index on the four-elements disc over the globe (see
+             group `elements` and the note on group `condition`). The meter and raindrop described below are
+             commented out, not deleted; the wxLo/wxHi/wxNow helpers stay (wxNow drives the index).
              Temperature meter round the globe (r 49: globe r 42.7, zodiac band's inner edge >= r 56.2), a
              240deg gauge open at the bottom, always running from the day's low at 8 o'clock to the day's high
              at 4 o'clock; a dot marks the current temperature on that scale (clamped to the ends).
@@ -878,7 +937,8 @@
                 <Reference name="wxNow" source="angle" defaultValue="260" />
                 <PartDraw x="0" y="0" width="1" height="1"><Ellipse x="0" y="0" width="1" height="1"><Fill color="#00000000" /></Ellipse></PartDraw>
             </Group>
-            <!-- Low (8 o'clock) .. high (4 o'clock), segment k at 240 + 10k .. 250.5 + 10k -->
+            <!-- Temperature meter and its dot, set aside 2026-12-08 for the elements index (kept, not deleted).
+            Low (8 o'clock) .. high (4 o'clock), segment k at 240 + 10k .. 250.5 + 10k
             <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="98" height="98" startAngle="240" endAngle="250.5"><Stroke color="#FFFFFFFF" thickness="5" cap="ROUND"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.0208) / 100, 0, 1))" /></Stroke></Arc>
                 <Arc centerX="225" centerY="225" width="98" height="98" startAngle="250" endAngle="260.5"><Stroke color="#FFFFFFFF" thickness="5"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.0625) / 100, 0, 1))" /></Stroke></Arc>
@@ -905,7 +965,7 @@
                 <Arc centerX="225" centerY="225" width="98" height="98" startAngle="460" endAngle="470.5"><Stroke color="#FFFFFFFF" thickness="5"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.9375) / 100, 0, 1))" /></Stroke></Arc>
                 <Arc centerX="225" centerY="225" width="98" height="98" startAngle="470" endAngle="480"><Stroke color="#FFFFFFFF" thickness="5" cap="ROUND"><Transform target="color" value="extractColorFromColors(&quot;#6C7FB8 #6D8AB6 #6E96B3 #6FA1B1 #78A49B #84A681 #92A868 #B2A456 #C69849 #BE7544 #B5523F&quot;, true, clamp(([REFERENCE.wxLo] - 200 + ([REFERENCE.wxHi] - [REFERENCE.wxLo]) * 0.9792) / 100, 0, 1))" /></Stroke></Arc>
             </PartDraw>
-            <!-- Current temperature: low..high mapped onto 8 o'clock..4 o'clock (middle if low = high) -->
+            Current temperature: low..high mapped onto 8 o'clock..4 o'clock (middle if low = high)
             <Group name="tempNow" x="0" y="0" width="450" height="450">
                 <Transform target="angle" value="[REFERENCE.wxHi] - [REFERENCE.wxLo] &gt; 0.5 ? (240 * clamp(([REFERENCE.wxNow] - [REFERENCE.wxLo]) / ([REFERENCE.wxHi] - [REFERENCE.wxLo]), 0, 1) - 120) : 0" />
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -917,8 +977,17 @@
                     </Ellipse>
                 </PartDraw>
             </Group>
-            <!-- Condition (all 16 values; 0 = unknown shows nothing). Font colour not pure white (see the Moon). -->
-            <Group name="condition" x="205" y="254" width="40" height="40">
+            end of the set-aside meter -->
+            <!-- Condition (all 16 values; 0 = unknown shows nothing). Font colour not pure white (see the Moon).
+                 The index on the elements disc (group `elements`, r 42.7 about 225, 225):
+                   x = chance of precipitation, 0..100 % -> -1..1 (dry left, wet right)
+                   y = temperature, 30..100 F -> -1..1 (cold down, hot up), clamped
+                 The square is squeezed onto the disc, x' = x sqrt(1 - y^2/2), y' = y sqrt(1 - x^2/2), so the
+                 axes keep their scale and the corners land on the rim instead of past it. The 40 px box's
+                 top-left is at (205 + 42.7 x', 205 - 42.7 y'), rounded: a text Group at decimal x/y draws nothing. -->
+            <Group name="condition" x="205" y="205" width="40" height="40">
+                <Transform target="x" value="round(205 + 42.7 * (clamp([WEATHER.CHANCE_OF_PRECIPITATION], 0, 100) / 50 - 1) * sqrt(1 - pow(clamp(([REFERENCE.wxNow] - 265) / 35, -1, 1), 2) / 2))" />
+                <Transform target="y" value="round(205 - 42.7 * clamp(([REFERENCE.wxNow] - 265) / 35, -1, 1) * sqrt(1 - pow(clamp([WEATHER.CHANCE_OF_PRECIPITATION], 0, 100) / 50 - 1, 2) / 2))" />
                 <PartText x="0" y="0" width="40" height="40" alpha="0">
                     <Transform target="alpha" value="([WEATHER.CONDITION] == 1 || [WEATHER.CONDITION] == 8) &amp;&amp; [WEATHER.IS_DAY] ? 255 : 0" />
                     <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFC8CDD2"><Template>&#x2600;&#xFE0F;</Template></Font></Text>
@@ -964,7 +1033,8 @@
                     <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFC8CDD2"><Template>&#x1F32C;&#xFE0F;</Template></Font></Text>
                 </PartText>
             </Group>
-            <!-- Chance of precipitation: opacity 0..100 %; snowflake for snow, heavy snow, sleet, light snow. -->
+            <!-- Set aside 2026-12-08 (the index's x now shows the chance of precipitation; kept, not deleted).
+            Chance of precipitation: opacity 0..100 %; snowflake for snow, heavy snow, sleet, light snow.
             <Group name="precipitation" x="243" y="262" width="24" height="24">
                 <PartText x="0" y="0" width="24" height="24" alpha="0">
                     <Transform target="alpha" value="[WEATHER.CONDITION] == 5 || [WEATHER.CONDITION] == 7 || [WEATHER.CONDITION] == 10 || [WEATHER.CONDITION] == 11 ? 0 : clamp([WEATHER.CHANCE_OF_PRECIPITATION], 0, 100) * 2.55" />
@@ -975,6 +1045,7 @@
                     <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="14" color="#FFC8CDD2"><Template>&#x2744;&#xFE0F;</Template></Font></Text>
                 </PartText>
             </Group>
+            end of the set-aside precipitation -->
         </Group>
 
         <!-- Moon. Computed here every minute rather than sent by the app: it moves its own diameter along
