@@ -6,8 +6,22 @@
    sextile 60°, square 90°, trine 120°, opposition 180° (within some orb). The Sun and Moon longitudes are already
    computed in the face; the Ascendant (the ecliptic point rising on the eastern horizon) needs LST, latitude and
    obliquity, all of which the face already has.
-2. **Weather, from WFF's built-in `WEATHER.*` sources** (no complication slot; WFF v2+, location from the phone or
-   network). Design (2026-12-05, not yet implemented). **No numbers or degrees anywhere in the UI.**
+2. **Weather: DONE 2026-12-10 as the four elements** (commits 091dfae, 1af2598, 10f7430). From WFF's built-in
+   `WEATHER.*` sources; no numbers or degrees anywhere.
+   - The globe is quartered into the elements: Fire (hot, dry) vermilion upper left, Air (hot, wet) azure upper
+     right, Water (cold, wet) verdigris lower right, Earth (cold, dry) raw umber lower left, each with its sign
+     drawn as lines; the globe shows faintly (25 %) over them. Hidden, with the globe at full strength, when there
+     is no weather.
+   - The condition emoji is the index: across = chance of precipitation (0 % left, 100 % right), up and down =
+     temperature (30 F bottom, 100 F top), squeezed onto the disc.
+   - Conditions: fog and mist are fainter clouds (70 %, 50 %); rain and snow fade by intensity (100/70/50 %) under
+     a solid cloud, with a dark shadow under the drops; partly cloudy at night is the Moon behind a cloud.
+   - The earlier temperature meter and raindrop are commented out in the XML, not deleted.
+   - Ideas if wanted later: the hourly forecast (`WEATHER.HOURS.<n>.*`, ~8 h) as emoji beside their hours on the
+     civil ring; compare the element with the Planetary Hour's planet (Saturn cold/dry, Jupiter hot/moist, Mars
+     and Sun hot/dry, Venus and Moon cold/moist, Mercury changeable).
+
+   *Original design notes (2026-12-05), kept for reference:*
    - **Condition as an emoji** from `WEATHER.CONDITION` (0-15: unknown, clear, cloudy, fog, heavy rain, heavy snow,
      rain, snow, sunny, thunderstorm, sleet, light snow, light rain, mist, partly cloudy, windy; handle all 16, and
      `WEATHER.IS_DAY` for day/night variants). Chance of rain/snow (`WEATHER.CHANCE_OF_PRECIPITATION`, 0-100) shown
@@ -35,14 +49,15 @@
        font lacks the alchemical symbols U+1F701..1F704.
      - Maybe later: compare it with the Planetary Hour's planet (Saturn cold/dry, Jupiter hot/moist, Mars and Sun
        hot/dry, Venus and Moon cold/moist, Mercury changeable).
-3. **Arrange the complications and the date** so they don't hide too much of the astrolabe or look busy. The
-   Planetary Hour ring and the Kalendar already cover the lower plate; the Moon can sit under the centre slot
-   when far south, and reaches past Cancer into the civil ring when far north.
+3. **Arrange the complications and the date: DONE** (layout round 2026-12-04; Planetary Hour dial moved out onto
+   Capricorn 2026-12-05). The hands crossing the elements disc at the centre is accepted: they move, as on any
+   clock face.
 4. **Fixed stars** on the rete: done 2026-12-08 for the four Royal Stars and 11 of the 15 Behenian stars (group
    `fixedStars` in the zodiac ring; data in its comment). **Left off:** Algol, Capella, Alkaid and Vega. This
    face projects from the north pole, so they fall at r 274-353, beyond the screen. If wanted later: pin them
    to the rim at their true RA (right rising/culmination, wrong distance), or mark and name them at the rim.
-5. **(Last) Southern hemisphere.** Wanted, but the lowest priority. The face projects from the north pole only;
+5. **(Back burner) A font for the zodiac signs, and a general colour pass.**
+6. **(Last) Southern hemisphere.** Wanted, but the lowest priority. The face projects from the north pole only;
    south of the equator the plate, rete and stars need the south-pole projection.
 
 ## Kalendar
