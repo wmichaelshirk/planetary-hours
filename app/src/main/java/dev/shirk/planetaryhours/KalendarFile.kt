@@ -15,13 +15,18 @@ import java.util.concurrent.ConcurrentHashMap
  * - `[temporale]` `when | rank | short | name [| attributes]`: the days reckoned from Easter and
  *   Advent, one line per day or series of days (`Sun 2..27 after Trinity Sunday`), with templates
  *   (`Trinity {n}`). Where two lines give the same date, the higher rank wins, then the earlier line.
- * - `[weekdays]` `when | short | name | face`: names for weekdays without a day of their own
- *   ("Monday in the Octave of the Epiphany"). Others are named after the Sunday before them.
- * - `[sanctorale]` `when | rank | short | name`, one feast per line.
+ * - `[weekdays]` `when | short | name [| fullName=...]`: names for weekdays without a day of their own
+ *   ("Monday in the Second Week after Christmas"). In an octave (a day with `octave`) they are "{Wd} in the
+ *   8ve of X" and the eighth day "The Octave of X". Others are named after the Sunday before them.
+ * - `[sanctorale]` `when | rank | short | name [| fullName=...]`, one feast per line.
+ *
+ * Everywhere, `name` is what the watch face shows and `fullName` (else `name`) the full title.
  * - `[fasts]` `when | rank | short | name`: days of fasting or abstinence with no line of their own in the
  *   temporale (`Fri except Dec 25..Jan 6`), kept beside whatever the day keeps.
  * - `[groups]` `name = day, day, ...`, names for sets of days used in the precedence table.
  * - `[precedence]` `the day | the feast | then`, read top to bottom, the first fitting line deciding.
+ * - `[evensong]` `today | tomorrow | then`: whose Evensong it is, today's (`today`) or tomorrow's First
+ *   Evensong (`tomorrow`), by the days kept; the first fitting line decides, and with none it is today's.
  *
  * Dates ([DateExpr]) may be fixed (`Jan 25`), Roman (`vj Kal Mar`, which keeps the bissextile day),
  * relative to a movable day (`Easter+60`, `Tue after Low Sunday`) or to a fixed one (`Wed after Sep 14`).
@@ -35,11 +40,12 @@ class KalendarFile private constructor(
     private val temporaleLines: List<TemporaleLine>,
     private val weekdayLines: List<WeekdayLine>,
     private val fastLines: List<FastLine>,
+    private val evensongRules: List<EvensongRule>,
 ) {
-    /** A saint's day; [face] is its phrase on the watch face, if not [short]. */
+    /** A saint's day; [name] is its phrase on the watch face, [fullName] its full title if not [name]. */
     class Feast(
         val date: DateExpr, val rank: Liturgy.Rank, val short: String, val name: String, val line: Int,
-        val face: String? = null,
+        val fullName: String? = null,
     )
 
     // --- The temporale ----------------------------------------------------------------------------
@@ -104,7 +110,7 @@ class KalendarFile private constructor(
         val attrs: Map<String, String>, val before: DateExpr?, val line: Int,
     )
 
-    private class WeekdayLine(val dates: List<When>, val short: String, val name: String, val face: String, val line: Int)
+    private class WeekdayLine(val dates: List<When>, val short: String, val name: String, val fullName: String?, val line: Int)
 
     private class FastLine(val dates: List<When>, val rank: Liturgy.Rank, val short: String, val name: String, val line: Int)
 
@@ -112,20 +118,20 @@ class KalendarFile private constructor(
     class FastDay(val rank: Liturgy.Rank, val short: String, val name: String, val line: Int)
 
     /**
-     * A day of the temporale in a given year, its templates filled in. [face] is the phrase for the watch
-     * face if not [short] (it may still hold `{week}`, the week of the Sunday before); [week] is how the
-     * week it heads is called on the face ("Advent ij"), and [weekdays] how its weekdays read after their
-     * own name ("after Advent ij"); [ref] is how their full names refer to it ("Monday after [ref]"). It
-     * [headsWeek] if it is a Sunday or has a `ref`.
+     * A day of the temporale in a given year, its templates filled in. [name] is the phrase for the watch
+     * face and [fullName] the full title (the `fullName` attribute, else [name]); either may still hold
+     * `{week}`, the week of the Sunday before. [week] is how the week it heads is called on the face
+     * ("Advent ij"), and [weekdays] how its weekdays read after their own name ("after Advent ij"); [ref] is
+     * how their full names refer to it ("Monday after [ref]"). It [headsWeek] if it is a Sunday or has a `ref`.
      */
     class TemporalEntry(
-        val rank: Liturgy.Rank, val short: String, val name: String, val face: String?,
+        val rank: Liturgy.Rank, val short: String, val name: String, val fullName: String,
         val week: String, val weekdays: String, val ref: String, val headsWeek: Boolean,
         val line: Int,
     )
 
-    /** A named weekday from `[weekdays]`. */
-    class WeekdayName(val short: String, val name: String, val face: String)
+    /** A named weekday from `[weekdays]` or an octave: [name] for the watch face, [fullName] in full. */
+    class WeekdayName(val short: String, val name: String, val fullName: String)
 
     private val temporaleYears = ConcurrentHashMap<Pair<Int, Boolean>, Map<LocalDate, TemporalEntry>>()
     private val weekdayYears = ConcurrentHashMap<Pair<Int, Boolean>, Map<LocalDate, WeekdayName>>()
@@ -153,11 +159,12 @@ class KalendarFile private constructor(
                 fun fill(t: String) = fill(t, date, n, finalJ, l.line)
                 val short = fill(l.short)
                 val name = fill(l.name)
+                val fullName = l.attrs["fullName"]?.let(::fill) ?: name
                 val week = l.attrs["week"]?.let(::fill) ?: short
                 out[date] = TemporalEntry(
-                    l.rank, short, name, l.attrs["face"]?.let(::fill), week,
+                    l.rank, short, name, fullName, week,
                     l.attrs["weekdays"]?.let(::fill) ?: "after $week",
-                    l.attrs["ref"]?.let(::fill) ?: name.replaceFirst(Regex("^The "), "the "),
+                    l.attrs["ref"]?.let(::fill) ?: fullName.replaceFirst(Regex("^The "), "the "),
                     date.dayOfWeek == DayOfWeek.SUNDAY || "ref" in l.attrs,
                     l.line,
                 )
@@ -166,13 +173,32 @@ class KalendarFile private constructor(
         out
     }
 
-    /** The name `[weekdays]` gives [date], if any (the first line that covers it). */
+    /**
+     * The name [date] has as a weekday with no day of its own, if any: the first `[weekdays]` line that covers
+     * it, else its place in an octave. The six days after a day with `octave` are "{Wd} in the 8ve of X" and
+     * the eighth "The Octave of X", X being the attribute's value (`octave=Christmas`) or else the day's short.
+     */
     fun weekday(date: LocalDate, finalJ: Boolean): WeekdayName? = weekdayYears.getOrPut(date.year to finalJ) {
         val out = HashMap<LocalDate, WeekdayName>()
         for (l in weekdayLines) for (w in l.dates) for ((d, n) in w.days(date.year)) {
             if (d.year != date.year || d in out) continue
-            out[d] = WeekdayName(fill(l.short, d, n, finalJ, l.line), fill(l.name, d, n, finalJ, l.line),
-                fill(l.face, d, n, finalJ, l.line))
+            val name = fill(l.name, d, n, finalJ, l.line)
+            out[d] = WeekdayName(fill(l.short, d, n, finalJ, l.line), name,
+                l.fullName?.let { fill(it, d, n, finalJ, l.line) } ?: name)
+        }
+        // Last year's lines too: Christmas's octave runs into January.
+        for (l in temporaleLines) {
+            val of = l.attrs["octave"] ?: continue
+            for (year in listOf(date.year - 1, date.year)) for (w in l.dates) for ((day, n) in w.days(year)) {
+                val x = of.ifEmpty { fill(l.short, day, n, finalJ, l.line) }
+                for (k in 1L..7L) {
+                    val d = day.plusDays(k)
+                    if (d.year != date.year || d in out) continue
+                    val wd = d.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
+                    val name = if (k < 7) "$wd in the 8ve of $x" else "The Octave of $x"
+                    out[d] = WeekdayName(if (k < 7) wd else "Octave", name, name)
+                }
+            }
         }
         out
     }[date]
@@ -210,6 +236,17 @@ class KalendarFile private constructor(
     fun rule(date: LocalDate, day: Liturgy.Observance?, feast: Liturgy.Observance, moved: Boolean): Rule =
         rules.firstOrNull { it.day.matches(date, day) && it.feast.matches(feast, moved) }
             ?: error("$source: no [precedence] line fits ${feast.short} on $date")
+
+    /** A line of `[evensong]`: when [today] and [tomorrow] fit the days kept, Evensong is tomorrow's if [tomorrowWins]. */
+    class EvensongRule(val today: DaySelector, val tomorrow: DaySelector, val tomorrowWins: Boolean, val line: Int)
+
+    /**
+     * Whether Evensong on [date] is the First Evensong of the next day, [today] and [tomorrow] being the days
+     * kept on each (null on a plain weekday). With no fitting line, it is today's.
+     */
+    fun evensongIsTomorrow(date: LocalDate, today: Liturgy.Observance?, tomorrow: Liturgy.Observance?): Boolean =
+        evensongRules.firstOrNull { it.today.matches(date, today) && it.tomorrow.matches(date.plusDays(1), tomorrow) }
+            ?.tomorrowWins ?: false
 
     /** "prayer-book-1928.kal:212", for tracing a decision back to its line. */
     fun where(rule: Rule) = "$source:${rule.line}"
@@ -292,7 +329,7 @@ class KalendarFile private constructor(
         )
 
         /** Attributes a line of the temporale may carry. */
-        private val ATTRIBUTES = setOf("face", "week", "weekdays", "ref", "before", "octave")
+        private val ATTRIBUTES = setOf("fullName", "week", "weekdays", "ref", "before", "octave")
 
         // Android's regex (ICU) needs the closing brace escaped, though the JVM's doesn't.
         private val TEMPLATE = Regex("""\{(n|Nth|Wd|week|\d+)\}""")
@@ -409,7 +446,7 @@ class KalendarFile private constructor(
                 sections.getOrPut(name) { mutableListOf() } += Line(i + 1, s)
             }
             fun fail(line: Line, msg: String): Nothing = throw IllegalArgumentException("$source:${line.n}: $msg")
-            sections.keys.firstOrNull { it !in setOf("temporale", "weekdays", "fasts", "sanctorale", "groups", "precedence") }?.let {
+            sections.keys.firstOrNull { it !in setOf("temporale", "weekdays", "fasts", "sanctorale", "groups", "precedence", "evensong") }?.let {
                 throw IllegalArgumentException("$source: unknown section [$it]")
             }
             fun whensOf(cell: String, line: Line) = runCatching { whens(cell) }.getOrElse { fail(line, it.message ?: "bad date") }
@@ -419,6 +456,14 @@ class KalendarFile private constructor(
                     if (!TEMPLATE.matches(m.value)) fail(line, "unknown template {$k}")
                     if ((k == "n" || k == "Nth") && !series) fail(line, "{$k} needs a series (Sun 2..4 after ...)")
                 }
+            }
+
+            /** The one attribute a weekday or a saint's day may carry: `fullName=...` (the whole cell). */
+            fun fullName(cell: String?, line: Line): String? {
+                if (cell.isNullOrEmpty()) return null
+                val (k, v) = (cell.split('=', limit = 2).map { it.trim() } + "").take(2)
+                if (k != "fullName" || v.isEmpty()) fail(line, "expected 'fullName=...', not '$cell'")
+                return v
             }
 
             val temporale = sections["temporale"].orEmpty().map { line ->
@@ -438,10 +483,10 @@ class KalendarFile private constructor(
             }
             val weekdays = sections["weekdays"].orEmpty().map { line ->
                 val f = line.text.split('|').map { it.trim() }
-                if (f.size != 4) fail(line, "expected 'when | short | name | face'")
+                if (f.size !in 3..4) fail(line, "expected 'when | short | name [| fullName=...]'")
                 val dates = whensOf(f[0], line)
                 templates(f.drop(1), dates.any { it is When.Series }, line)
-                WeekdayLine(dates, f[1], f[2], f[3], line.n)
+                WeekdayLine(dates, f[1], f[2], fullName(f.getOrNull(3), line), line.n)
             }
             val fasts = sections["fasts"].orEmpty().map { line ->
                 val f = line.text.split('|').map { it.trim() }
@@ -455,17 +500,12 @@ class KalendarFile private constructor(
 
             val feasts = sections["sanctorale"].orEmpty().map { line ->
                 val f = line.text.split('|').map { it.trim() }
-                if (f.size !in 4..5) fail(line, "expected 'when | rank | short | name [| face=...]'")
+                if (f.size !in 4..5) fail(line, "expected 'when | rank | short | name [| fullName=...]'")
                 val date = runCatching { date(f[0]) }.getOrElse { fail(line, it.message ?: "bad date") }
                     ?: fail(line, "not a date: '${f[0]}'")
                 val rank = RANKS[f[1]] ?: fail(line, "unknown rank '${f[1]}' (${RANKS.keys.joinToString()})")
                 if (f[2].length > Liturgy.SHORT_MAX) fail(line, "short '${f[2]}' is over ${Liturgy.SHORT_MAX} letters")
-                val face = f.getOrNull(4)?.takeIf { it.isNotEmpty() }?.let { a ->
-                    val (k, v) = (a.split('=', limit = 2).map { it.trim() } + "").take(2)
-                    if (k != "face" || v.isEmpty()) fail(line, "a feast takes only 'face=...'")
-                    v
-                }
-                Feast(date, rank, f[2], f[3], line.n, face)
+                Feast(date, rank, f[2], f[3], line.n, fullName(f.getOrNull(4), line))
             }
             val shorts = feasts.map { it.short }.toSet()
             val dayNames = mutableSetOf<String>()
@@ -486,7 +526,7 @@ class KalendarFile private constructor(
                 s in RANKS -> RANKS.getValue(s).let { r -> DaySelector { _, o -> o?.rank == r } }
                 ".." in s -> span(s, line)
                 else -> date(s)?.let { e -> DaySelector { d, _ -> d == e.on(d.year) } }
-                    ?: DaySelector { _, o -> o != null && (o.short == s || o.name == s) }.also { dayNames += s }
+                    ?: DaySelector { _, o -> o != null && (o.short == s || o.name == s || o.fullName == s) }.also { dayNames += s }
             }
             /** Alternatives separated by commas; "X in Y" is both. */
             fun days(cell: String, line: Line): DaySelector {
@@ -547,7 +587,18 @@ class KalendarFile private constructor(
             }
             if (rules.isEmpty()) throw IllegalArgumentException("$source: no [precedence]")
 
-            return KalendarFile(source, feasts, rules, temporale, weekdays, fasts).also { it.dayNames = dayNames }
+            val evensong = sections["evensong"].orEmpty().map { line ->
+                val f = line.text.split('|').map { it.trim() }
+                if (f.size != 3) fail(line, "expected 'today | tomorrow | then'")
+                val tomorrowWins = when (f[2]) {
+                    "today" -> false
+                    "tomorrow" -> true
+                    else -> fail(line, "expected 'today' or 'tomorrow', not '${f[2]}'")
+                }
+                EvensongRule(days(f[0], line), days(f[1], line), tomorrowWins, line.n)
+            }
+
+            return KalendarFile(source, feasts, rules, temporale, weekdays, fasts, evensong).also { it.dayNames = dayNames }
         }
     }
 }

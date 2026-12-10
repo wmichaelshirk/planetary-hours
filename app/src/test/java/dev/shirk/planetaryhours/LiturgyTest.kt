@@ -12,7 +12,7 @@ import java.time.LocalDate
 class LiturgyTest {
 
     private fun name(rite: Liturgy.Rite, y: Int, m: Int, d: Int) =
-        Liturgy.day(LocalDate.of(y, m, d), rite).observance?.name
+        Liturgy.day(LocalDate.of(y, m, d), rite).observance?.fullName
 
     private fun short(rite: Liturgy.Rite, y: Int, m: Int, d: Int) =
         Liturgy.day(LocalDate.of(y, m, d), rite).observance?.short
@@ -35,7 +35,7 @@ class LiturgyTest {
             assertEquals("Ash Wednesday", short(rite, 2026, 2, 18))
             assertEquals("Palm Sunday", short(rite, 2026, 3, 29))
             assertEquals("Good Friday", short(rite, 2026, 4, 3))
-            assertEquals("Easter Day", short(rite, 2026, 4, 5))
+            assertEquals("Easter", short(rite, 2026, 4, 5))
             assertEquals("Low Sunday", short(rite, 2026, 4, 12))
             assertEquals("Ascension Day", short(rite, 2026, 5, 14))
             assertEquals("Whitsunday", short(rite, 2026, 5, 24))
@@ -89,33 +89,34 @@ class LiturgyTest {
     fun plainWeekdaysAreNamedAfterTheirSunday() {
         for (rite in Liturgy.Rite.entries) {
             val mon = Liturgy.temporale(LocalDate.of(2026, 12, 7), rite)
-            assertEquals("Monday after the Second Sunday in Advent", mon.name)
+            assertEquals("Monday after the Second Sunday in Advent", mon.fullName)
             assertEquals("Monday", mon.short)
-            assertEquals("Monday after" to "Advent ij", mon.halves)
-            assertEquals("Tuesday after" to "Advent i", Liturgy.temporale(LocalDate.of(2026, 12, 1), rite).halves)
-            assertEquals("The First Sunday" to "in Advent", Liturgy.temporale(LocalDate.of(2026, 11, 29), rite).halves)
-            assertEquals("Ember Wednesday" to "in Advent iij", Liturgy.temporale(LocalDate.of(2026, 12, 16), rite).halves)
-            assertEquals("Tuesday in the" to "8ve of Christmas", Liturgy.temporale(LocalDate.of(2026, 12, 29), rite).halves)
-            assertEquals("Wednesday in" to "Christmas ij", Liturgy.temporale(LocalDate.of(2030, 1, 2), rite).halves)
+            assertEquals("Monday after Advent ij", mon.name)
+            assertEquals("Tuesday after Advent i", Liturgy.temporale(LocalDate.of(2026, 12, 1), rite).name)
+            assertEquals("The First Sunday in Advent", Liturgy.temporale(LocalDate.of(2026, 11, 29), rite).name)
+            assertEquals("Ember Wednesday in Advent", Liturgy.temporale(LocalDate.of(2026, 12, 16), rite).name)
+            assertEquals("Ember Wednesday in Advent", Liturgy.temporale(LocalDate.of(2026, 12, 16), rite).fullName)
+            assertEquals("Tuesday in the 8ve of Christmas", Liturgy.temporale(LocalDate.of(2026, 12, 29), rite).name)
+            assertEquals("Wednesday in Christmas ij", Liturgy.temporale(LocalDate.of(2030, 1, 2), rite).name)
             // 2023: Jan 1 is a Sunday (the Circumcision), so no Second Sunday; Jan 2-5 still take it.
-            assertEquals("Monday in" to "Christmas ij", Liturgy.temporale(LocalDate.of(2023, 1, 2), rite).halves)
-            assertEquals("Second Sunday" to "after Christmas", Liturgy.temporale(LocalDate.of(2027, 1, 3), rite).halves)
-            assertEquals("Thursday in the" to "8ve of Epiphany", Liturgy.temporale(LocalDate.of(2027, 1, 7), rite).halves)
+            assertEquals("Monday in Christmas ij", Liturgy.temporale(LocalDate.of(2023, 1, 2), rite).name)
+            assertEquals("The Second Sunday after Christmas", Liturgy.temporale(LocalDate.of(2027, 1, 3), rite).name)
+            assertEquals("Thursday in the 8ve of the Epiphany", Liturgy.temporale(LocalDate.of(2027, 1, 7), rite).name)
             assertEquals(Liturgy.Degree.FERIA, mon.degree)
-            assertEquals("Thursday after Ash Wednesday", Liturgy.temporale(LocalDate.of(2026, 2, 19), rite).name)
-            assertEquals("Monday after Septuagesima", Liturgy.temporale(LocalDate.of(2026, 2, 2), rite).name)
+            assertEquals("Thursday after Ash Wednesday", Liturgy.temporale(LocalDate.of(2026, 2, 19), rite).fullName)
+            assertEquals("Monday after Septuagesima", Liturgy.temporale(LocalDate.of(2026, 2, 2), rite).fullName)
             // Octaves outrank the Sunday within them: Ascension 2026 is May 14.
-            assertEquals("Friday in the Octave of the Ascension", Liturgy.temporale(LocalDate.of(2026, 5, 15), rite).name)
-            assertEquals("Monday in the" to "8ve of Ascension", Liturgy.temporale(LocalDate.of(2026, 5, 18), rite).halves)
-            assertEquals("The Octave of" to "the Ascension", Liturgy.temporale(LocalDate.of(2026, 5, 21), rite).halves)
-            assertEquals("Friday after" to "Ascension Sunday", Liturgy.temporale(LocalDate.of(2026, 5, 22), rite).halves)
-            assertEquals("Monday in the" to "8ve of Epiphany", Liturgy.temporale(LocalDate.of(2027, 1, 11), rite).halves)
-            assertEquals("The Octave of" to "the Epiphany", Liturgy.temporale(LocalDate.of(2027, 1, 13), rite).halves)
-            assertEquals("The ij Sunday" to "in Advent", Liturgy.temporale(LocalDate.of(2026, 12, 6), rite).halves)
-            assertEquals("The Holy" to "Innocents", Liturgy.temporale(LocalDate.of(2026, 12, 28), rite).halves)
-            assertEquals("Friday after Trinity Sunday", Liturgy.temporale(LocalDate.of(2026, 6, 5), rite).name)
-            assertEquals("Tuesday in the Octave of Christmas", Liturgy.temporale(LocalDate.of(2026, 12, 29), rite).name)
-            assertEquals("Tuesday in the Second Week after Christmas", Liturgy.temporale(LocalDate.of(2027, 1, 5), rite).name)
+            assertEquals("Friday in the 8ve of the Ascension", Liturgy.temporale(LocalDate.of(2026, 5, 15), rite).fullName)
+            assertEquals("Monday in the 8ve of the Ascension", Liturgy.temporale(LocalDate.of(2026, 5, 18), rite).name)
+            assertEquals("The Octave of the Ascension", Liturgy.temporale(LocalDate.of(2026, 5, 21), rite).name)
+            assertEquals("Friday after Ascension Sunday", Liturgy.temporale(LocalDate.of(2026, 5, 22), rite).name)
+            assertEquals("Monday in the 8ve of the Epiphany", Liturgy.temporale(LocalDate.of(2027, 1, 11), rite).name)
+            assertEquals("The Octave of the Epiphany", Liturgy.temporale(LocalDate.of(2027, 1, 13), rite).name)
+            assertEquals("The Second Sunday in Advent", Liturgy.temporale(LocalDate.of(2026, 12, 6), rite).name)
+            assertEquals("The Innocents’ Day", Liturgy.temporale(LocalDate.of(2026, 12, 28), rite).name)
+            assertEquals("Friday after Trinity Sunday", Liturgy.temporale(LocalDate.of(2026, 6, 5), rite).fullName)
+            assertEquals("Tuesday in the 8ve of Christmas", Liturgy.temporale(LocalDate.of(2026, 12, 29), rite).fullName)
+            assertEquals("Tuesday in the Second Week after Christmas", Liturgy.temporale(LocalDate.of(2027, 1, 5), rite).fullName)
             assertEquals(Liturgy.Degree.PRINCIPAL, Liturgy.temporale(LocalDate.of(2026, 12, 25), rite).degree)
             assertEquals(Liturgy.Degree.SUNDAY, Liturgy.temporale(LocalDate.of(2026, 12, 6), rite).degree)
             assertEquals(Liturgy.Degree.OBSERVANCE, Liturgy.temporale(LocalDate.of(2026, 12, 16), rite).degree)
@@ -129,8 +130,7 @@ class LiturgyTest {
             while (d.year <= 2035) {
                 val t = Liturgy.temporale(d, rite)
                 assertTrue("$rite $d '${t.short}'", t.short.length <= Liturgy.SHORT_MAX)
-                val (a, b) = t.halves
-                assertTrue("$rite $d '$a | $b'", a.length <= Liturgy.SHORT_MAX && b.length <= Liturgy.SHORT_MAX)
+                assertTrue("$rite $d '${t.name}'", t.name.length <= Liturgy.NAME_MAX)
                 d = d.plusDays(1)
             }
         }
@@ -225,7 +225,7 @@ class LiturgyTest {
     fun dumpYear() {
         val year = System.getProperty("liturgy.year")?.toIntOrNull() ?: 2026
         fun cell(t: Liturgy.TemporalDay) =
-            "${t.name} [${t.halves.first} | ${t.halves.second}] ${t.degree}"
+            "${t.fullName} [${t.name}] ${t.degree}"
         val out = StringBuilder()
         var d = LocalDate.of(year, 1, 1)
         while (d.year == year) {
@@ -277,8 +277,8 @@ class LiturgyTest {
                 var d = LocalDate.of(2020, 1, 1)
                 while (d.year <= 2040) {
                     val t = Liturgy.temporale(d, rite, finalJ)
-                    out.append(d).append(if (finalJ) " j " else " i ").append(t.name).append(" [").append(t.short)
-                        .append("] ").append(t.halves.first).append(" | ").append(t.halves.second).append(' ')
+                    out.append(d).append(if (finalJ) " j " else " i ").append(t.fullName).append(" [").append(t.short)
+                        .append("] ").append(t.name).append(' ')
                         .append(t.degree).append('\n')
                     d = d.plusDays(1)
                 }
@@ -312,7 +312,7 @@ class LiturgyTest {
             keys.size, keys.toSet().size)
         for ((md, obs) in SarumKalendar.entries) {
             assertTrue("Sarum $md short '${obs.short}'", obs.short.length <= Liturgy.SHORT_MAX)
-            assertTrue("Sarum $md has a name", obs.name.isNotBlank())
+            assertTrue("Sarum $md has a name", obs.fullName.isNotBlank())
         }
         val bookRanks = KalendarFile.RANKS.values.toSet()
         assertTrue(SarumKalendar.entries.none { it.second.rank in bookRanks })
@@ -380,8 +380,17 @@ class LiturgyTest {
         assertEquals("test.kal:2: {n} needs a series (Sun 2..4 after ...)",
             error("[temporale]\nEaster | principal | Easter {n} | Easter Day"))
         assertEquals("test.kal:2: unknown template {m}", error("[temporale]\nSun 1..2 after Easter | sunday | Easter {m} | x"))
-        assertEquals("test.kal:2: unknown attribute 'colour' (face, week, weekdays, ref, before, octave)",
+        assertEquals("test.kal:2: unknown attribute 'colour' (fullName, week, weekdays, ref, before, octave)",
             error("[temporale]\nEaster | principal | Easter Day | Easter Day | colour=red"))
+        assertEquals("test.kal:2: expected 'fullName=...', not 'colour=red'",
+            error("[sanctorale]\nJan 25 | greater | St Paul | St Paul | colour=red"))
+        // A saint's full name comes from fullName; without it, from the name.
+        val saints = KalendarFile.parse(
+            "[sanctorale]\nJan 25 | greater | St Paul | Conversion of St Paul | fullName=The Conversion of Saint Paul\n" +
+                "Jan 26 | lesser | St Polycarp | St Polycarp\n[precedence]\n* | * | feast", "test.kal").feasts
+        assertEquals("The Conversion of Saint Paul", saints[0].fullName)
+        assertEquals("Conversion of St Paul", saints[0].name)
+        assertEquals(null, saints[1].fullName)
     }
 
     @Test
@@ -446,22 +455,23 @@ class LiturgyTest {
         // St Andrew, moved from Advent Sunday 2025 to the Tuesday: a greater feast, in red.
         face(PRAYER_BOOK, 2025, 12, 2).let {
             assertEquals("St Andrew", it.short)
-            assertEquals("St" to "Andrew", it.halves)
-            assertEquals("St Mary" to "Magdalen", Liturgy.halve("St Mary Magdalen"))
+            assertEquals("St. Andrew", it.name)
+            assertEquals("St. Andrew, Apostle", it.fullName)
             assertEquals(Liturgy.Degree.PRINCIPAL, it.degree)
         }
-        // St Ninian on Ember Wednesday 2026: a lesser feast, not red.
-        face(PRAYER_BOOK, 2026, 9, 16).let {
+        // St Ninian on Ember Wednesday 2026: the fast until Evensong, then the saint, a lesser feast, not red.
+        assertEquals("Ember Wednesday", face(PRAYER_BOOK, 2026, 9, 16).short)
+        Liturgy.forFace(LocalDate.of(2026, 9, 16), PRAYER_BOOK, evening = true).let {
             assertEquals("St Ninian", it.short)
             assertEquals(Liturgy.Degree.OBSERVANCE, it.degree)
         }
         // St Nicolas gives way to Advent ij (December 6, 2026); a plain weekday keeps the temporale.
-        assertEquals("The ij Sunday" to "in Advent", face(PRAYER_BOOK, 2026, 12, 6).halves)
-        assertEquals("Monday after" to "Advent ij", face(PRAYER_BOOK, 2026, 12, 7).halves)
+        assertEquals("The Second Sunday in Advent", face(PRAYER_BOOK, 2026, 12, 6).name)
+        assertEquals("Monday after Advent ij", face(PRAYER_BOOK, 2026, 12, 7).name)
         // Sarum shows the temporale alone, for now.
         assertEquals(Liturgy.temporale(LocalDate.of(2026, 9, 16), SARUM), face(SARUM, 2026, 9, 16))
-        // Fasts: beside a feast, beside a weekday, the day itself. The halves are as they would be without.
-        assertEquals("Thursday after" to "Ash Wednesday", face(PRAYER_BOOK, 2026, 2, 19).halves)
+        // Fasts: beside a feast, beside a weekday, the day itself. The name is as it would be without.
+        assertEquals("Thursday after Ash Wednesday", face(PRAYER_BOOK, 2026, 2, 19).name)
         assertTrue(face(PRAYER_BOOK, 2026, 12, 4).fast) // St Clement Alex., a Friday
         assertTrue(face(PRAYER_BOOK, 2026, 12, 18).fast) // Ember Friday
         assertTrue(face(PRAYER_BOOK, 2026, 2, 18).fast) // Ash Wednesday
@@ -472,8 +482,7 @@ class LiturgyTest {
         var d = LocalDate.of(2020, 1, 1)
         while (d.year <= 2040) {
             val f = Liturgy.forFace(d, PRAYER_BOOK)
-            val (a, b) = f.halves
-            if (a.length > Liturgy.SHORT_MAX || b.length > Liturgy.SHORT_MAX) tooLong += "'$a | $b'"
+            if (f.name.length > Liturgy.NAME_MAX) tooLong += "'${f.name}'"
             d = d.plusDays(1)
         }
         assertEquals(emptySet<String>(), tooLong)
@@ -485,15 +494,54 @@ class LiturgyTest {
         val out = StringBuilder()
         var d = LocalDate.of(2026, 1, 1)
         while (d.year <= 2027) {
-            val f = Liturgy.forFace(d, PRAYER_BOOK)
-            out.append(d).append(' ').append(d.dayOfWeek.name.take(3)).append("  ")
-                .append(if (f.fast) "${Liturgy.FAST} " else "").append(f.halves.first)
-                .append(" | ").append(f.halves.second).append(if (f.degree == Liturgy.Degree.PRINCIPAL) "  (red)" else "")
+            fun show(f: Liturgy.TemporalDay) = (if (f.fast) "${Liturgy.FAST}  " else "") + f.name +
+                (if (f.degree == Liturgy.Degree.PRINCIPAL) "  (red)" else "")
+            val morning = Liturgy.forFace(d, PRAYER_BOOK)
+            val evening = Liturgy.forFace(d, PRAYER_BOOK, evening = true)
+            out.append(d).append(' ').append(d.dayOfWeek.name.take(3)).append("  ").append(show(morning))
+                .append(if (evening != morning.copy(fast = false)) "   / Evensong: ${show(evening)}" else "")
                 .append('\n')
             d = d.plusDays(1)
         }
         java.io.File("build/liturgy").mkdirs()
         java.io.File("build/liturgy/face-prayer_book.txt").writeText(out.toString())
+    }
+
+    @Test
+    fun evensong() {
+        fun morning(y: Int, m: Int, d: Int) = Liturgy.forFace(LocalDate.of(y, m, d), PRAYER_BOOK)
+        fun evening(y: Int, m: Int, d: Int) = Liturgy.forFace(LocalDate.of(y, m, d), PRAYER_BOOK, evening = true)
+        // Ember Wednesday and O Sapientia, 2026: the fast until Evensong, the rubric from it.
+        morning(2026, 12, 16).let { assertEquals("Ember Wednesday in Advent", it.name); assertTrue(it.fast) }
+        evening(2026, 12, 16).let { assertEquals("O Sapientia", it.name); assertFalse(it.fast) }
+        // A Friday: the saint all day, the fast only until Evensong.
+        morning(2026, 12, 4).let { assertEquals("St. Clement Alex.", it.name); assertTrue(it.fast) }
+        evening(2026, 12, 4).let { assertEquals("St. Clement Alex.", it.name); assertFalse(it.fast) }
+        // First Evensong of Christmas on its fasting Eve; of a Sunday on Saturday.
+        evening(2026, 12, 24).let { assertEquals("Christmas Day", it.short); assertFalse(it.fast) }
+        assertEquals("Advent ij", evening(2026, 12, 5).short)
+        // A plain weekday before a plain weekday keeps its own.
+        assertEquals("Monday after Advent ij", evening(2026, 12, 7).name)
+        // Easter Day keeps its Evensong from Easter Monday, a greater feast.
+        assertEquals("Easter", evening(2026, 4, 5).short)
+        // A greater feast on Monday has Sunday's Evensong: the Conversion of St Paul, Jan 25 2027.
+        assertEquals("Conversion Paul", evening(2027, 1, 24).short)
+        // A greater feast on Saturday keeps it (St Thomas, Dec 21 2024, before Advent iiij) ...
+        assertEquals("St Thomas", evening(2024, 12, 21).short)
+        // ... except before Advent Sunday (St Andrew, Nov 30 2024).
+        assertEquals("Advent Sunday", evening(2024, 11, 30).short)
+        // St Matthias the day after Ash Wednesday (Feb 23, 2039): Evensong is Ash Wednesday's.
+        assertEquals("St Matthias", morning(2039, 2, 24).short)
+        assertEquals("Ash Wednesday", evening(2039, 2, 23).short)
+        // St Philip and St James as the Vigil of the Ascension (Easter on March 24: next in 2391): the First
+        // Evensong of the Ascension.
+        val year = (2000..2500).first { KalendarFile.ANCHORS.getValue("Ascension Day")(it) == LocalDate.of(it, 5, 2) }
+        assertEquals("Philip & James", short(PRAYER_BOOK, year, 5, 1))
+        assertEquals("Rogation Wed.", morning(year, 5, 1).short) // the fast's, until Evensong
+        assertEquals("Ascension Day", evening(year, 5, 1).short)
+        // Christmas evening keeps Christmas; St Stephen's evening is St John's.
+        assertEquals("Christmas Day", evening(2026, 12, 25).short)
+        assertEquals("St John Evang.", evening(2026, 12, 26).short)
     }
 
     @Test

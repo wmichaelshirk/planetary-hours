@@ -13,21 +13,24 @@ import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import androidx.wear.watchface.complications.datasource.SuspendingTimelineComplicationDataSourceService
 import androidx.wear.watchface.complications.datasource.TimeInterval
 import androidx.wear.watchface.complications.datasource.TimelineEntry
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
 /**
  * "Liturgical day": the day kept ([Liturgy.forFace]: in the Prayer Book a saint's day that wins its date,
  * else the temporale; Sarum shows the temporale alone for now).
- * The day's phrase for the face ([Liturgy.TemporalDay.face]) split at its middlemost space: text = the
- * first half ("Monday after"), title = the second ("Advent ij", omitted for a single word), content
- * description = the full name ("Monday after the Second Sunday in Advent").
+ * Text = the day's name ([Liturgy.TemporalDay.name], "Monday after Advent ij"), with no title; content
+ * description = its full name ([Liturgy.TemporalDay.fullName], "Monday after the Second Sunday in Advent").
  *
  * Two types. LONG_TEXT is for any watch face. RANGED_VALUE carries the same text and title plus the
  * day's [Liturgy.Degree] as the value (0 feria, 1 observance, 2 Sunday, 3 principal), plus 4 on a fast
  * day (min 0, max 7), so our watch face can style the day by rank and write "fast" before it (WFF can't
  * read colours or spans from the provider).
- * One timeline entry per local day, like the Kalendar.
+ * Two timeline entries per local day: until the start of the twelfth (last) hour of the day, and from it, when
+ * Evensong begins: a fast is over, and a Sunday or greater feast may already have begun ([Liturgy.forFace]).
+ * The hour comes from the cached location; without one, from the time zone's meridian at the equator (about
+ * 5 pm standard time).
  */
 class LiturgicalDayComplicationService : SuspendingTimelineComplicationDataSourceService() {
 
@@ -41,31 +44,46 @@ class LiturgicalDayComplicationService : SuspendingTimelineComplicationDataSourc
         val today = LocalDate.now(zone)
         val tapAction = settingsIntent()
 
-        val entries = (0L until TIMELINE_DAYS).map { offset ->
+        val (lat, lon) = PlanetaryLocation.getCached(this) ?: (0.0 to zoneMeridian(zone))
+        val entries = (0L until TIMELINE_DAYS).flatMap { offset ->
             val day = today.plusDays(offset)
-            TimelineEntry(
-                validity = TimeInterval(
-                    day.atStartOfDay(zone).toInstant(),
-                    day.plusDays(1).atStartOfDay(zone).toInstant()
-                ),
-                complicationData = createData(type, day, tapAction)
+            val start = day.atStartOfDay(zone).toInstant()
+            val evensong = evensong(lat, lon, day, zone)
+            val end = day.plusDays(1).atStartOfDay(zone).toInstant()
+            listOf(
+                TimelineEntry(TimeInterval(start, evensong), createData(type, day, evening = false, tapAction)),
+                TimelineEntry(TimeInterval(evensong, end), createData(type, day, evening = true, tapAction)),
             )
         }
-        return ComplicationDataTimeline(createData(type, today, tapAction), entries)
+        val now = Instant.now()
+        val current = entries.firstOrNull { !now.isBefore(it.validity.start) && now.isBefore(it.validity.end) }
+            ?: entries.first()
+        return ComplicationDataTimeline(current.complicationData, entries)
     }
+
+    /** The start of the twelfth hour of the day on [day]: an unequal hour before sunset. */
+    private fun evensong(lat: Double, lon: Double, day: LocalDate, zone: ZoneId): Instant {
+        val hours = PlanetaryHourCalculator.calculateHours(lat, lon, day.atTime(12, 0), zone)
+        return hours.firstOrNull { it.index == 12 && it.startTime.toLocalDate() == day }?.startTime?.toInstant()
+            ?: day.atTime(17, 0).atZone(zone).toInstant()
+    }
+
+    /** The zone's standard-time meridian in degrees east (15 degrees per hour of offset). */
+    private fun zoneMeridian(zone: ZoneId): Double =
+        zone.rules.getStandardOffset(Instant.now()).totalSeconds / 240.0
 
     override fun getPreviewData(type: ComplicationType): ComplicationData? =
         if (type == ComplicationType.LONG_TEXT || type == ComplicationType.RANGED_VALUE) {
-            createData(type, LocalDate.of(2026, 12, 7), null)
+            createData(type, LocalDate.of(2026, 12, 7), evening = false, null)
         } else {
             null
         }
 
-    private fun createData(type: ComplicationType, date: LocalDate, tapAction: PendingIntent?): ComplicationData {
+    private fun createData(type: ComplicationType, date: LocalDate, evening: Boolean, tapAction: PendingIntent?): ComplicationData {
         val rite = KalendarSettings.rite(this) ?: Liturgy.Rite.SARUM
-        val day = Liturgy.forFace(date, rite, KalendarSettings.finalJ(this))
-        val description = text(day.name)
-        val (first, second) = day.halves
+        val day = Liturgy.forFace(date, rite, KalendarSettings.finalJ(this), evening)
+        val description = text(day.fullName)
+        val name = text(day.name)
 
         return when (type) {
             ComplicationType.RANGED_VALUE ->
@@ -75,13 +93,11 @@ class LiturgicalDayComplicationService : SuspendingTimelineComplicationDataSourc
                     max = (FAST_OFFSET + Liturgy.Degree.entries.size - 1).toFloat(),
                     contentDescription = description
                 )
-                    .setText(text(first))
-                    .apply { if (second.isNotEmpty()) setTitle(text(second)) }
+                    .setText(name)
                     .setTapAction(tapAction)
                     .build()
             else ->
-                LongTextComplicationData.Builder(text(first), description)
-                    .apply { if (second.isNotEmpty()) setTitle(text(second)) }
+                LongTextComplicationData.Builder(name, description)
                     .setTapAction(tapAction)
                     .build()
         }

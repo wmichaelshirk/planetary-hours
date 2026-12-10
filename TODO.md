@@ -76,3 +76,6 @@
    - Loose ends: are Ash Wednesday and Good Friday red? The six `# check` entries in the file. Christmas Eve
      and Whitsun Eve are still fasts though 1928 drops the vigils. Verify the Table of Fasts wording.
    - Later: a Sarum kalendar file (on hold); a `:liturgy` module and a printed LaTeX kalendar.
+2. **A liturgical day tile**, showing more than the complication can: e.g. the full name of the day, the
+   season, the fast, a saint's day displaced or commemorated, and any rubric notes (O Sapientia, Lammas).
+   The only tile so far is `PlanetaryTileService`.

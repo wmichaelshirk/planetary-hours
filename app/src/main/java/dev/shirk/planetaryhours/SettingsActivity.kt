@@ -142,7 +142,7 @@ class SettingsActivity : ComponentActivity() {
             val label = getString(
                 if (rite == Liturgy.Rite.SARUM) R.string.settings_rite_sarum else R.string.settings_rite_prayer_book
             )
-            val today = Liturgy.day(LocalDate.now(), rite, finalJ).observance?.name
+            val today = Liturgy.day(LocalDate.now(), rite, finalJ).observance?.fullName
                 ?: getString(R.string.settings_rite_feria)
             getString(R.string.settings_rite_summary, label, today)
         } ?: getString(R.string.settings_rite_off)

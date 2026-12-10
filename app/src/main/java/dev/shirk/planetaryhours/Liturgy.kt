@@ -40,8 +40,9 @@ import java.time.temporal.TemporalAdjusters
  * day") are data, in `liturgy/prayer-book-1928.kal` ([PrayerBookKalendar]): greater feasts are moved
  * when impeded, lesser feasts left out, and a fast is kept with any feast.
  *
- * This is a simplified form of the Sarum *Pica*, not the whole of it: concurrence (first and
- * second vespers) and the finer distinctions between doubles of equal rank are not modelled.
+ * This is a simplified form of the Sarum *Pica*, not the whole of it: the finer distinctions between
+ * doubles of equal rank are not modelled, and concurrence (first and second Evensong) only for the
+ * Prayer Book on the face, from its kalendar file's `[evensong]` ([forFace]).
  */
 object Liturgy {
 
@@ -64,17 +65,17 @@ object Liturgy {
     enum class Kind { TEMPORAL, SANCTORAL }
 
     /**
-     * A named day. [name] is the full English name; [short] is the form for the watch face's
-     * curved Kalendar line (at most [SHORT_MAX] characters). [origin] is a fixed feast's own date; [face] a
-     * feast's phrase for the top of the watch face, if not [short].
+     * A named day. [fullName] is the full English title; [short] the brief form the kalendar file and its
+     * precedence table know it by (at most [SHORT_MAX] characters); [name] the phrase for the top of the
+     * watch face (else the short). [origin] is a fixed feast's own date.
      */
     data class Observance(
-        val name: String,
+        val fullName: String,
         val short: String,
         val rank: Rank?,
         val kind: Kind,
         val origin: MonthDay? = null,
-        val face: String? = null,
+        val name: String = short,
     )
 
     /**
@@ -91,8 +92,15 @@ object Liturgy {
         val decidedBy: String? = null,
     )
 
-    /** Longest [Observance.short] that fits the Kalendar arc on the watch face. */
+    /** Longest [Observance.short]. */
     const val SHORT_MAX = 16
+
+    /**
+     * Longest name the arc across the top of the watch face holds (295 to 65 degrees): an estimate from
+     * "Thursday after Advent ij" (24 letters) taking about 85 degrees on the Pixel Watch 4; 38 lets in
+     * "The Twenty-second Sunday after Trinity".
+     */
+    const val NAME_MAX = 38
 
     fun day(date: LocalDate, rite: Rite, finalJ: Boolean = true): LiturgicalDay =
         year(date.year, rite, finalJ).getValue(date)
@@ -105,40 +113,22 @@ object Liturgy {
     enum class Degree { FERIA, OBSERVANCE, SUNDAY, PRINCIPAL }
 
     /**
-     * A day of the temporale alone. [short] is the Kalendar's form ("Advent ij", "Ember Friday", "Monday");
-     * [face] is the phrase for the top of the watch face ("Monday after Advent ij"), which the face draws
-     * as two [halves] either side of the XII. On a [fast] day the face also shows the word [FAST], on its own
-     * at the far end of the left arc.
+     * A day of the temporale alone, or as the face shows it. [name] is the phrase for the top of the watch
+     * face ("Monday after Advent ij"), drawn in one arc; [fullName] the full title ("Monday after the Second
+     * Sunday in Advent"); [short] the kalendar file's brief form ("Advent ij", "Ember Friday", "Monday"). On a
+     * [fast] day the face also shows the word [FAST], on its own to the left of the arc.
      */
     data class TemporalDay(
-        val name: String, val short: String, val face: String, val degree: Degree, val fast: Boolean = false,
-    ) {
-        val halves: Pair<String, String> get() = halve(face)
-    }
+        val fullName: String, val short: String, val name: String, val degree: Degree, val fast: Boolean = false,
+    )
 
-    /** The word the watch face writes before a fast day's left half. */
+    /** The word the watch face writes to the left of a fast day's name. */
     const val FAST = "fast"
 
     /**
-     * Splits [phrase] at its middlemost space ("Monday after | Advent ij"), ties to the longer left half,
-     * skipping any space that would leave a half longer than [SHORT_MAX]. A single word goes whole on the left.
-     */
-    fun halve(phrase: String): Pair<String, String> {
-        val spaces = phrase.indices.filter { phrase[it] == ' ' }
-        val fitting = spaces.filter { it <= SHORT_MAX && phrase.length - it - 1 <= SHORT_MAX }
-        val mid = phrase.length / 2.0
-        val at = fitting.ifEmpty { spaces }
-            .minWithOrNull(compareBy<Int> { kotlin.math.abs(it - mid) }.thenByDescending { it })
-            ?: return phrase to ""
-        return phrase.substring(0, at) to phrase.substring(at + 1)
-    }
-
-    private fun fits(phrase: String) = halve(phrase).let { (a, b) -> a.length <= SHORT_MAX && b.length <= SHORT_MAX }
-
-    /**
      * The temporale alone for [date], ignoring the sanctorale. Every day has a name: its own line of the
-     * `[temporale]`, else a line of `[weekdays]` ("Monday in the Octave of the Epiphany", "Monday in
-     * Christmas ij"), else after the Sunday (or Ash Wednesday) before it: "Monday after the Second Sunday
+     * `[temporale]`, else a line of `[weekdays]` ("Monday in Christmas ij") or its place in an octave
+     * ("Monday in the 8ve of Epiphany"), else after the Sunday (or Ash Wednesday) before it: "Monday after the Second Sunday
      * in Advent", on the face "Monday after Advent ij".
      */
     fun temporale(date: LocalDate, rite: Rite, finalJ: Boolean = true): TemporalDay {
@@ -153,15 +143,11 @@ object Liturgy {
                 date.dayOfWeek == DayOfWeek.SUNDAY -> Degree.SUNDAY
                 else -> Degree.OBSERVANCE
             }
-            var face = t.face ?: t.short
-            if ("{week}" in face) {
-                val week = entry(date.with(TemporalAdjusters.previous(DayOfWeek.SUNDAY)))?.week.orEmpty()
-                face = face.replace("{week}", week)
-            }
-            if (!fits(face) && face.startsWith("The ")) face = face.removePrefix("The ")
-            return TemporalDay(t.name, t.short, face, degree)
+            val week by lazy { entry(date.with(TemporalAdjusters.previous(DayOfWeek.SUNDAY)))?.week.orEmpty() }
+            fun weekOf(s: String) = if ("{week}" in s) s.replace("{week}", week) else s
+            return TemporalDay(weekOf(t.fullName), t.short, weekOf(t.name), degree)
         }
-        file.weekday(date, finalJ)?.let { return TemporalDay(it.name, it.short, it.face, Degree.FERIA) }
+        file.weekday(date, finalJ)?.let { return TemporalDay(it.fullName, it.short, it.name, Degree.FERIA) }
         val wd = WEEKDAYS[date.dayOfWeek.value % 7]
         for (back in 1L..7L) {
             val anchor = entry(date.minusDays(back))?.takeIf { it.headsWeek } ?: continue
@@ -172,19 +158,35 @@ object Liturgy {
 
     /**
      * The day as the top of the watch face shows it. In the Prayer Book, the day actually kept: a saint's
-     * day that wins its date (or one moved to it) by its `face`, else its short ("St Andrew"), red if it is a
+     * day that wins its date (or one moved to it) by its name ("St Andrew"), red if it is a
      * greater feast; otherwise the temporale, as [temporale]. A day of fasting or abstinence, whether the fast
      * is the day itself (Ember Friday) or kept beside it (a Friday, St Clement on a Friday), is marked [TemporalDay.fast].
-     * Sarum (for now) shows the temporale alone.
+     *
+     * A fast ends at Evensong, so the day has two parts. Until then ([evening] false), a named fast of the temporale
+     * kept with a feast (an Ember day on a saint's day, `both` in the precedence table) shows the fast; a day of
+     * abstinence from the Table of Fasts only marks the feast. From Evensong ([evening] true) nothing is a fast, and
+     * Evensong is either today's, showing the day kept (the feast, on such a day), or the First Evensong of tomorrow
+     * (a Sunday or greater feast, as the kalendar file's `[evensong]` decides), showing tomorrow.
+     * Sarum (for now) shows the temporale alone, all day.
      */
-    fun forFace(date: LocalDate, rite: Rite, finalJ: Boolean = true): TemporalDay {
+    fun forFace(date: LocalDate, rite: Rite, finalJ: Boolean = true, evening: Boolean = false): TemporalDay {
         val t = temporale(date, rite, finalJ)
         if (rite != Rite.PRAYER_BOOK) return t
         val day = day(date, rite, finalJ)
-        val fast = day.fast != null || day.observance?.rank == Rank.FAST || day.observance?.rank == Rank.GREATER_FAST
+        if (evening) {
+            val tomorrow = date.plusDays(1)
+            if (PrayerBookKalendar.file.evensongIsTomorrow(date, day.observance, day(tomorrow, rite, finalJ).observance)) {
+                return forFace(tomorrow, rite, finalJ).copy(fast = false)
+            }
+        }
+        val fast = !evening &&
+            (day.fast != null || day.observance?.rank == Rank.FAST || day.observance?.rank == Rank.GREATER_FAST)
         val o = day.observance?.takeIf { it.kind == Kind.SANCTORAL } ?: return t.copy(fast = fast)
+        // The morning of a named fast kept with a feast belongs to the fast.
+        val namedFast = PrayerBookKalendar.file.temporale(date.year, finalJ)[date]?.rank
+        if (!evening && day.fast != null && (namedFast == Rank.FAST || namedFast == Rank.GREATER_FAST)) return t.copy(fast = true)
         val degree = if (o.rank == Rank.GREATER_FEAST || o.rank == Rank.PRINCIPAL_FEAST) Degree.PRINCIPAL else Degree.OBSERVANCE
-        return TemporalDay(o.name, o.short, o.face ?: o.short, degree, fast)
+        return TemporalDay(o.fullName, o.short, o.name, degree, fast)
     }
 
     // --- Resolution -----------------------------------------------------------------------------
@@ -361,7 +363,7 @@ object Liturgy {
 
     private fun temporal(date: LocalDate, rite: Rite, finalJ: Boolean): Temporal {
         val t = PrayerBookKalendar.file.temporale(date.year, finalJ)[date]
-        val observance = t?.let { Observance(it.name, it.short, it.rank, Kind.TEMPORAL) }
+        val observance = t?.let { Observance(it.fullName, it.short, it.rank, Kind.TEMPORAL, name = it.name) }
         return if (rite == Rite.SARUM) sarumRubric(date, observance) else Temporal(observance)
     }
 
