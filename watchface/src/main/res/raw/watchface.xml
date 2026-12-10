@@ -1466,13 +1466,13 @@
             </Complication>
         </ComplicationSlot>
 
-        <!-- Top slot (liturgical day), mirroring the Kalendar: two arcs along the top edge either side of the civil
-             ring's noon XII. The text (the day: "Advent ij", "Monday") on the left, ending near the XII; the title
-             (a weekday's week: "Advent ij") on the right, starting near it. Circles about the screen centre
-             (local (195, 225)), CLOCKWISE (upright along the top), r 208. (First tried r 192, assuming the glyphs'
+        <!-- Top slot (liturgical day), mirroring the Kalendar: the text ("Monday after Advent ij") in one arc along
+             the top edge, centred on 12 o'clock, 295 -> 65 deg (written 295 -> 425). There is no title. (Until
+             2026-12-10 it was split into two arcs, text left and title right, either side of a gap at the top;
+             the only thing in the gap is the do-not-disturb symbol, which may now be overlapped.) Circles about
+             the screen centre (local (195, 225)), CLOCKWISE (upright along the top), r 208. (First tried r 192, assuming the glyphs'
              feet sit on the circle: on the emulator the text then sat ~15 px further in than the Kalendar's, so the
-             glyph box straddles the circle.) The XII spans about +/-5 deg about 0: day 295 -> 355 (align END), week 5 -> 65
-             (align START).
+             glyph box straddles the circle.)
              RANGED_VALUE only: the Planetary Hours "Liturgical day" provider sends the day's rank as the value
              (0 feria, 1 observance, 2 Sunday, 3 principal), plus 4 on a fast day; principal days are drawn in red. Two
              copies of the text, grey and red, switched by group alpha (a Transform on alpha in the same element as the
@@ -1512,20 +1512,10 @@
                     <PartText x="0" y="0" width="390" height="120">
                         <Variant mode="AMBIENT" target="alpha" value="150" />
                         <TextCircular centerX="195" centerY="225" width="416" height="416"
-                                      startAngle="295" endAngle="355" direction="CLOCKWISE" align="END">
+                                      startAngle="295" endAngle="425" direction="CLOCKWISE" align="CENTER">
                             <Font family="manufacturing_consent" size="34" color="#ffd0d0d0">
                                 <OutGlow color="#ff000000" radius="3" />
                                 <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
-                            </Font>
-                        </TextCircular>
-                    </PartText>
-                    <PartText x="0" y="0" width="390" height="120">
-                        <Variant mode="AMBIENT" target="alpha" value="150" />
-                        <TextCircular centerX="195" centerY="225" width="416" height="416"
-                                      startAngle="5" endAngle="65" direction="CLOCKWISE" align="START">
-                            <Font family="manufacturing_consent" size="34" color="#ffd0d0d0">
-                                <OutGlow color="#ff000000" radius="3" />
-                                <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template>
                             </Font>
                         </TextCircular>
                     </PartText>
@@ -1536,20 +1526,10 @@
                     <PartText x="0" y="0" width="390" height="120">
                         <Variant mode="AMBIENT" target="alpha" value="150" />
                         <TextCircular centerX="195" centerY="225" width="416" height="416"
-                                      startAngle="295" endAngle="355" direction="CLOCKWISE" align="END">
+                                      startAngle="295" endAngle="425" direction="CLOCKWISE" align="CENTER">
                             <Font family="manufacturing_consent" size="34" color="#ffe04a3a">
                                 <OutGlow color="#ff000000" radius="3" />
                                 <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template>
-                            </Font>
-                        </TextCircular>
-                    </PartText>
-                    <PartText x="0" y="0" width="390" height="120">
-                        <Variant mode="AMBIENT" target="alpha" value="150" />
-                        <TextCircular centerX="195" centerY="225" width="416" height="416"
-                                      startAngle="5" endAngle="65" direction="CLOCKWISE" align="START">
-                            <Font family="manufacturing_consent" size="34" color="#ffe04a3a">
-                                <OutGlow color="#ff000000" radius="3" />
-                                <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template>
                             </Font>
                         </TextCircular>
                     </PartText>
