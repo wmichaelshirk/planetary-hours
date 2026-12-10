@@ -996,20 +996,34 @@
                     <Transform target="alpha" value="([WEATHER.CONDITION] == 1 || [WEATHER.CONDITION] == 8) &amp;&amp; ![WEATHER.IS_DAY] ? 255 : 0" />
                     <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFC8CDD2"><Template>&#x1F319;</Template></Font></Text>
                 </PartText>
+                <!-- Cloudy 100 %, fog 70 %, mist 50 % -->
                 <PartText x="0" y="0" width="40" height="40" alpha="0">
-                    <Transform target="alpha" value="[WEATHER.CONDITION] == 2 || ([WEATHER.CONDITION] == 14 &amp;&amp; ![WEATHER.IS_DAY]) ? 255 : 0" />
+                    <Transform target="alpha" value="[WEATHER.CONDITION] == 2 ? 255 : ([WEATHER.CONDITION] == 3 ? 179 : ([WEATHER.CONDITION] == 13 ? 128 : 0))" />
                     <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFC8CDD2"><Template>&#x2601;&#xFE0F;</Template></Font></Text>
                 </PartText>
                 <PartText x="0" y="0" width="40" height="40" alpha="0">
                     <Transform target="alpha" value="[WEATHER.CONDITION] == 14 &amp;&amp; [WEATHER.IS_DAY] ? 255 : 0" />
                     <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFC8CDD2"><Template>&#x26C5;</Template></Font></Text>
                 </PartText>
-                <PartText x="0" y="0" width="40" height="40" alpha="0">
-                    <Transform target="alpha" value="[WEATHER.CONDITION] == 3 || [WEATHER.CONDITION] == 13 ? 255 : 0" />
-                    <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFC8CDD2"><Template>&#x1F32B;&#xFE0F;</Template></Font></Text>
+                <!-- Partly cloudy at night: the Moon up-left with a cloud over it down-right, like the sun in ⛅ -->
+                <PartText x="-5" y="-5" width="40" height="40" alpha="0">
+                    <Transform target="alpha" value="[WEATHER.CONDITION] == 14 &amp;&amp; ![WEATHER.IS_DAY] ? 255 : 0" />
+                    <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFC8CDD2"><Template>&#x1F319;</Template></Font></Text>
                 </PartText>
+                <PartText x="4" y="2" width="40" height="40" alpha="0">
+                    <Transform target="alpha" value="[WEATHER.CONDITION] == 14 &amp;&amp; ![WEATHER.IS_DAY] ? 255 : 0" />
+                    <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFC8CDD2"><Template>&#x2601;&#xFE0F;</Template></Font></Text>
+                </PartText>
+                <!-- Rain: heavy 100 %, rain 70 %, light rain at night 50 % (by day light rain keeps its own sun
+                     and cloud). Snow likewise: heavy 100 %, snow 70 %, light snow 50 %; sleet 100 %. A solid
+                     cloud is laid over each so only the rain or snow fades. A soft dark patch under the drops
+                     keeps them visible over the elements' colours (OutGlow showed nothing on the emoji). -->
+                <PartDraw x="0" y="0" width="40" height="40" alpha="0">
+                    <Transform target="alpha" value="[WEATHER.CONDITION] == 4 || [WEATHER.CONDITION] == 6 || ([WEATHER.CONDITION] == 12 &amp;&amp; ![WEATHER.IS_DAY]) || [WEATHER.CONDITION] == 5 || [WEATHER.CONDITION] == 7 || [WEATHER.CONDITION] == 10 || [WEATHER.CONDITION] == 11 ? 255 : 0" />
+                    <Ellipse x="5" y="15" width="28" height="24"><Fill color="#ff000000"><RadialGradient centerX="19" centerY="27" radius="14" colors="#B0000000 #80000000 #00000000" positions="0 0.5 1" /></Fill></Ellipse>
+                </PartDraw>
                 <PartText x="0" y="0" width="40" height="40" alpha="0">
-                    <Transform target="alpha" value="[WEATHER.CONDITION] == 4 || [WEATHER.CONDITION] == 6 || ([WEATHER.CONDITION] == 12 &amp;&amp; ![WEATHER.IS_DAY]) ? 255 : 0" />
+                    <Transform target="alpha" value="[WEATHER.CONDITION] == 4 ? 255 : ([WEATHER.CONDITION] == 6 ? 179 : ([WEATHER.CONDITION] == 12 &amp;&amp; ![WEATHER.IS_DAY] ? 128 : 0))" />
                     <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFC8CDD2"><Template>&#x1F327;&#xFE0F;</Template></Font></Text>
                 </PartText>
                 <PartText x="0" y="0" width="40" height="40" alpha="0">
@@ -1017,12 +1031,14 @@
                     <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFC8CDD2"><Template>&#x1F326;&#xFE0F;</Template></Font></Text>
                 </PartText>
                 <PartText x="0" y="0" width="40" height="40" alpha="0">
-                    <Transform target="alpha" value="[WEATHER.CONDITION] == 5 || [WEATHER.CONDITION] == 7 || [WEATHER.CONDITION] == 10 ? 255 : 0" />
+                    <Transform target="alpha" value="[WEATHER.CONDITION] == 5 || [WEATHER.CONDITION] == 10 ? 255 : ([WEATHER.CONDITION] == 7 ? 179 : ([WEATHER.CONDITION] == 11 ? 128 : 0))" />
                     <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFC8CDD2"><Template>&#x1F328;&#xFE0F;</Template></Font></Text>
                 </PartText>
-                <PartText x="0" y="0" width="40" height="40" alpha="0">
-                    <Transform target="alpha" value="[WEATHER.CONDITION] == 11 ? 255 : 0" />
-                    <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFC8CDD2"><Template>&#x2744;&#xFE0F;</Template></Font></Text>
+                <!-- The solid cloud over rain and snow: same size and centre as their own clouds, but the lone
+                     cloud glyph sits 5 px lower (measured on the watch), hence y = -5. -->
+                <PartText x="0" y="-5" width="40" height="40" alpha="0">
+                    <Transform target="alpha" value="[WEATHER.CONDITION] == 4 || [WEATHER.CONDITION] == 6 || ([WEATHER.CONDITION] == 12 &amp;&amp; ![WEATHER.IS_DAY]) || [WEATHER.CONDITION] == 5 || [WEATHER.CONDITION] == 7 || [WEATHER.CONDITION] == 10 || [WEATHER.CONDITION] == 11 ? 255 : 0" />
+                    <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFC8CDD2"><Template>&#x2601;&#xFE0F;</Template></Font></Text>
                 </PartText>
                 <PartText x="0" y="0" width="40" height="40" alpha="0">
                     <Transform target="alpha" value="[WEATHER.CONDITION] == 9 ? 255 : 0" />
