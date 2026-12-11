@@ -57,9 +57,12 @@ class LiturgicalDayComplicationService : SuspendingTimelineComplicationDataSourc
             )
         }
         val now = Instant.now()
-        val current = entries.firstOrNull { !now.isBefore(it.validity.start) && now.isBefore(it.validity.end) }
-            ?: entries.first()
-        return ComplicationDataTimeline(current.complicationData, entries)
+        val current = entries.indexOfFirst { !now.isBefore(it.validity.start) && now.isBefore(it.validity.end) }
+            .coerceAtLeast(0)
+        // The default must be a new object, not one of the entries: the timeline is serialised as a field of the
+        // default, so an entry that is the default contains itself, and toBundle recurses until the stack overflows.
+        val default = createData(type, today.plusDays(current / 2L), evening = current % 2 == 1, tapAction)
+        return ComplicationDataTimeline(default, entries)
     }
 
     /** The start of the twelfth hour of the day on [day]: an unequal hour before sunset. */
