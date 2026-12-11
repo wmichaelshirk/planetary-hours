@@ -1,0 +1,66 @@
+Palmer, The Diurnal, pp. xxxii-xxxiii: TABLE OF OCCURRENCE ("i.e. when one Feast falls on the same day as another").
+Transcribed from a photograph, 2026-12-10. To be checked against the page before it goes into sarum.kal.
+
+A = the rows (down the side), B = the columns (across the bottom). A cell says what is done when A and B fall
+on the same day. "-" is a blank cell on the page.
+
+Columns (B), left to right as printed:
+  B1  Day in Octave without Rulers
+  B2  Octave Day without Rulers
+  B3  Day in Octave with Rulers
+  B4  Octave Day with Rulers
+  B5  Simple of iii lessons
+  B6  Simple of ix lessons, and Simple of iii lessons with Rulers
+  B7  Lesser and Inferior Double
+  B8  Principal and Greater Double
+
+A (rows)                                    | B1 | B2 | B3 | B4 | B5 | B6 | B7 | B8
+--------------------------------------------+----+----+----+----+----+----+----+----
+A1  Principal and Greater Double            |  2 |  2 |  4 |  4 |  2 |  1 |  1 |  6
+A2  Lesser and Inferior Double              |  2 |  4 |  4 |  4 | 4* |  1 |  6 |  7
+A3  Simple of ix, and of iii with Rulers    |  4 |  4 |  4 | 7† |  4 |  8 |  7 |  7
+A4  Simple of iii lessons                   |  4 |  - |  3 |  3 |  8 |  3 | 3* |  5
+A5  Octave Day with Rulers                  |  4 |  4 |  4 |  - |  4 | 1† |  3 |  3
+A6  Day in Octave with Rulers               |  4 |  4 |  8 |  3 |  4 |  3 |  3 |  3
+A7  Octave Day without Rulers               |  4 |  - |  3 |  3 |  - |  3 |  3 |  5
+A8  Day in Octave without Rulers            |  - |  3 |  3 |  3 |  3 |  3 |  5 |  5
+A9  Principal Sunday                        |  4 |  4 |  4 |  4 |  2 |  1 |  1 |  1
+A10 Greater Sunday                          |  4 |  4 |  4 |  4 |  4 |  1 |  1 |  3
+A11 Lesser Sunday                           |  4 |  4 |  3 |  3 |  4 | 1‡ |  3 |  3
+A12 Inferior Sunday                         |  4 |  4 |  3 |  3 |  4 |  3 |  3 |  3
+A13 Principal Feria                         |  2 |  2 |  2 |  2 |  2 | 2§ |  1 |  1
+A14 Greater Feria                           |  - |  - |  4 |  4 |  2 |  2 |  3 |  3
+A15 Lesser Feria                            |  - |  - |  4 |  4 |  4 |  3 |  3 |  3
+A16 Inferior Feria                          |  4 |  - |  3 |  3 |  - |  3 |  3 |  3
+
+A16/B1 is printed 3; corrected to 4 (pencilled in the owner's copy).
+
+missale.pdf (the typeset copy, p. xxxiv) differs from the photograph in these cells; the photograph (as above) was
+confirmed against the book, so the PDF needs correcting:
+  A7/B8  Octave Day without Rulers x Principal & Greater Double: PDF 3, book 5
+  A8/B4  Day in Octave without Rulers x Octave Day with Rulers:  PDF blank, book 3
+  A8/B7  Day in Octave without Rulers x Lesser & Inferior Double: PDF 3, book 5
+  A8/B8  Day in Octave without Rulers x Principal & Greater Double: PDF blank, book 5
+  A16/B1 Inferior Feria x Day in Octave without Rulers: PDF 3 (as printed), corrected 4
+
+Key:
+  1. All of A. Translate B.
+  2. All of A. Nothing of B.
+  3. Service of B. Memory of A.
+  4. Service of A. Memory of B.
+  5. All of B. Nothing of A.
+  6. All of higher. Translate lower.
+  7. All of B. Translate A.
+  8. Service of higher. Memory of lower.
+
+Footnotes (p. xxxiii):
+  *  Except on Low Sunday. (See General Rubricks, p. xxvi.)
+  †  Except on the Octave of S. Andrew. (See Rubrick, p. 318.)
+  ‡  In the following cases, if a Feast of ix lessons fall on a Lesser Sunday, it shall not be transferred, but the
+     Service of the Feast shall be said, with a Memory of Sunday:
+     (a) S. Peter's Chains and Decollation of S. John the Baptist.
+     (b) When followed by another Feast of ix lessons; e.g. S. Wulstan, or SS. Fabian and Sebastian (if there be
+         more than one Sunday between the Octave of Epiphany and Septuagesima), and S. Remigius.
+     (c) When a Day in an Octave, or an Octave Day with Rulers, falls on a Lesser Sunday, together with a Feast of
+         ix lessons. In this case, a Memory of the Octave is made, which shall precede the Memory of Sunday.
+  §  On Ash Wednesday No. 1.

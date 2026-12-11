@@ -2,6 +2,7 @@ package dev.shirk.planetaryhours
 
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.MonthDay
 import java.time.format.TextStyle
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
@@ -18,13 +19,16 @@ import java.util.concurrent.ConcurrentHashMap
  * - `[weekdays]` `when | short | name [| fullName=...]`: names for weekdays without a day of their own
  *   ("Monday in the Second Week after Christmas"). In an octave (a day with `octave`) they are "{Wd} in the
  *   8ve of X" and the eighth day "The Octave of X". Others are named after the Sunday before them.
- * - `[sanctorale]` `when | rank | short | name [| fullName=...]`, one feast per line.
+ * - `[sanctorale]` `when | rank | short | name [| fullName=...; rulers]`, one feast per line; where several fall
+ *   on one day, the highest is the day's feast (then the earlier line) and the rest are commemorated.
+ * - `[notes]` `when | note`: rubrics written against a day, which never take it.
  *
  * Everywhere, `name` is what the watch face shows and `fullName` (else `name`) the full title.
  * - `[fasts]` `when | rank | short | name`: days of fasting or abstinence with no line of their own in the
  *   temporale (`Fri except Dec 25..Jan 6`), kept beside whatever the day keeps.
  * - `[groups]` `name = day, day, ...`, names for sets of days used in the precedence table.
- * - `[precedence]` `the day | the feast | then`, read top to bottom, the first fitting line deciding.
+ * - `[precedence]` `the day | the feast | then`, read top to bottom, the first fitting line deciding. Lines
+ *   whose feast is `displaced ...` decide only for a feast put off its own day by one moved onto it.
  * - `[evensong]` `today | tomorrow | then`: whose Evensong it is, today's (`today`) or tomorrow's First
  *   Evensong (`tomorrow`), by the days kept; the first fitting line decides, and with none it is today's.
  *
@@ -41,12 +45,148 @@ class KalendarFile private constructor(
     private val weekdayLines: List<WeekdayLine>,
     private val fastLines: List<FastLine>,
     private val evensongRules: List<EvensongRule>,
+    /** The `[notes]`: rubrics written against a day ("Keys of LXX"), which never take it. */
+    val notes: List<Note> = emptyList(),
+    private val classTable: ClassTable = ClassTable(emptyList()),
 ) {
-    /** A saint's day; [name] is its phrase on the watch face, [fullName] its full title if not [name]. */
+    /**
+     * A saint's day; [name] is its phrase on the watch face, [fullName] its full title if not [name]. [rulers]: the
+     * line says `rulers` (a feast of three lessons with Rulers). [octave]: the name its octave's days go by, if it has
+     * one (`octave`, or `octave=...`); [octaveRulers] the octave's kind (`octave-rulers`).
+     */
     class Feast(
         val date: DateExpr, val rank: Liturgy.Rank, val short: String, val name: String, val line: Int,
-        val fullName: String? = null,
+        val fullName: String? = null, val rulers: Boolean = false,
+        val octave: String? = null, val octaveRulers: OctaveRulers? = null,
     )
+
+    /** Which days of an octave have Rulers (`octave-rulers=...`). */
+    enum class OctaveRulers(val word: String) {
+        THROUGHOUT("throughout"), OCTAVE_DAY("octave-day"), NONE("none");
+
+        companion object {
+            fun of(word: String): OctaveRulers? = entries.firstOrNull { it.word == word }
+        }
+    }
+
+    /**
+     * [date] as the [day]th day of the octave of [of] (2 to 7 are days within it, 8 the octave day; the feast itself is
+     * day 1 and not listed), and whether that day has Rulers.
+     */
+    data class OctaveDay(val of: String, val day: Int, val ruled: Boolean) {
+        val isOctaveDay: Boolean get() = day == 8
+
+        /** Its kind in the Table of Occurrence. */
+        val dayClass: Liturgy.DayClass get() = when {
+            isOctaveDay && ruled -> Liturgy.DayClass.RULED_OCTAVE_DAY
+            isOctaveDay -> Liturgy.DayClass.OCTAVE_DAY
+            ruled -> Liturgy.DayClass.DAY_IN_RULED_OCTAVE
+            else -> Liturgy.DayClass.DAY_IN_OCTAVE
+        }
+    }
+
+    /** For a line of `[classes]`: the class goes to one day only, the first or last of its days that is unoccupied. */
+    enum class Pick { FIRST_UNOCCUPIED, LAST_UNOCCUPIED }
+
+    /** A history begun at Mattins ("Aspiciens a longe"), and the book of the Bible it reads ("Isaiah"). */
+    data class History(val name: String, val book: String?)
+
+    /** A line of `[classes]`; [history] is begun on the day it gives its class to. */
+    class ClassLine(val dates: List<When>, val dayClass: Liturgy.DayClass, val pick: Pick? = null, val history: History? = null)
+
+    /**
+     * The `[classes]`: the first line that covers a day gives its class. A line with a [Pick] gives it to one of its
+     * days only, the first (or last) that is not [occupied] (a Lesser Sunday whose history is begun later when the
+     * Sunday is taken by a feast).
+     */
+    class ClassTable(private val lines: List<ClassLine>) {
+        private class Year(val classes: Map<LocalDate, Liturgy.DayClass>, val histories: Map<LocalDate, History>)
+
+        private val years = ConcurrentHashMap<Int, Year>()
+
+        /** Whether a feast falling on the day would take it from a Lesser Sunday. */
+        @Volatile var occupied: (LocalDate) -> Boolean = { false }
+
+        private fun year(y: Int): Year = years.getOrPut(y) {
+            val out = HashMap<LocalDate, Liturgy.DayClass>()
+            val histories = HashMap<LocalDate, History>()
+            for (l in lines) {
+                val days = l.dates.flatMap { w -> w.days(y).map { it.first } }.filter { it.year == y }.distinct().sorted()
+                val chosen = when (l.pick) {
+                    null -> days.filter { it !in out }
+                    Pick.FIRST_UNOCCUPIED -> listOfNotNull(days.firstOrNull { it !in out && !occupied(it) })
+                    Pick.LAST_UNOCCUPIED -> listOfNotNull(days.lastOrNull { it !in out && !occupied(it) })
+                }
+                for (d in chosen) {
+                    out[d] = l.dayClass
+                    l.history?.let { histories[d] = it }
+                }
+            }
+            Year(out, histories)
+        }
+
+        fun of(date: LocalDate): Liturgy.DayClass? = year(date.year).classes[date]
+
+        fun history(date: LocalDate): History? = year(date.year).histories[date]
+    }
+
+    /** The history begun at Mattins on [date], if any (from `[classes]`). */
+    fun history(date: LocalDate): History? = classTable.history(date)
+
+    init {
+        classTable.occupied = ::occupiedForLesserSunday
+    }
+
+    /**
+     * Whether a feast written against [date] would take it from a Lesser Sunday, by the Table of Occurrence: a double,
+     * an Octave Day with Rulers, or a day within an octave with Rulers.
+     */
+    private fun occupiedForLesserSunday(date: LocalDate): Boolean {
+        val taking = setOf(
+            Liturgy.DayClass.PRINCIPAL_GREATER_DOUBLE, Liturgy.DayClass.LESSER_INFERIOR_DOUBLE, Liturgy.DayClass.RULED_OCTAVE_DAY,
+        )
+        if (feastsIn(date.year)[date].orEmpty().any { Liturgy.feastClass(it) in taking }) return true
+        temporale(date.year, true)[date]?.let { t ->
+            if (Liturgy.feastClass(Liturgy.Observance(t.fullName, t.short, t.rank, Liturgy.Kind.TEMPORAL)) in taking) return true
+        }
+        return octaveDays(date).any { it.ruled }
+    }
+
+    /** The Sunday or feria class `[classes]` gives [date], if any. */
+    fun seasonClass(date: LocalDate): Liturgy.DayClass? = classTable.of(date)
+
+    /**
+     * The octaves [date] falls in: of every feast, in the temporale or the sanctorale, whose line gives its octave a
+     * kind (`octave-rulers`). A bare `octave` (Christmas, Easter, Whitsun) only names the days and isn't listed.
+     */
+    fun octaveDays(date: LocalDate): List<OctaveDay> {
+        val out = mutableListOf<OctaveDay>()
+        fun add(feastDay: LocalDate, of: String, kind: OctaveRulers) {
+            val k = java.time.temporal.ChronoUnit.DAYS.between(feastDay, date).toInt() + 1
+            if (k !in 2..8) return
+            val ruled = kind == OctaveRulers.THROUGHOUT || (k == 8 && kind == OctaveRulers.OCTAVE_DAY)
+            out += OctaveDay(of, k, ruled)
+        }
+        for (year in listOf(date.year - 1, date.year)) {
+            for (l in temporaleLines) {
+                val kind = l.attrs["octave-rulers"]?.let { OctaveRulers.of(it) } ?: continue
+                for (w in l.dates) for ((d, n) in w.days(year)) {
+                    add(d, l.attrs["octave"].orEmpty().ifEmpty { fill(l.short, d, n, true, l.line) }, kind)
+                }
+            }
+            for (f in feasts) {
+                val kind = f.octaveRulers ?: continue
+                add(f.date.on(year), f.octave.orEmpty().ifEmpty { f.name }, kind)
+            }
+        }
+        return out
+    }
+
+    /** A rubric from `[notes]`. */
+    class Note(val date: DateExpr, val text: String, val line: Int)
+
+    /** The notes written against [date]. */
+    fun notes(date: LocalDate): List<String> = notes.filter { it.date.on(date.year) == date }.map { it.text }
 
     // --- The temporale ----------------------------------------------------------------------------
 
@@ -132,6 +272,26 @@ class KalendarFile private constructor(
 
     /** A named weekday from `[weekdays]` or an octave: [name] for the watch face, [fullName] in full. */
     class WeekdayName(val short: String, val name: String, val fullName: String)
+
+    private val feastYears = ConcurrentHashMap<Int, Map<LocalDate, List<Liturgy.Observance>>>()
+
+    /**
+     * Every feast of [year] by the date it falls on, before any precedence, highest rank first (between equals, the
+     * earlier line): the first is the day's feast, the rest are commemorated with it.
+     */
+    fun feastsIn(year: Int): Map<LocalDate, List<Liturgy.Observance>> = feastYears.getOrPut(year) {
+        feasts.groupBy { it.date.on(year) }.mapValues { (date, fs) ->
+            fs.sortedWith(compareByDescending<Feast> { it.rank.weight }.thenBy { it.line }).map { f ->
+                Liturgy.Observance(f.fullName ?: f.name, f.short, f.rank, Liturgy.Kind.SANCTORAL, MonthDay.from(date), f.name, f.rulers)
+            }
+        }
+    }
+
+    /** The feast written against [date], if any (the highest, where there are several). */
+    fun feast(date: LocalDate): Liturgy.Observance? = feastsIn(date.year)[date]?.first()
+
+    /** The other feasts written against [date], commemorated with whatever the day keeps. */
+    fun memories(date: LocalDate): List<Liturgy.Observance> = feastsIn(date.year)[date]?.drop(1).orEmpty()
 
     private val temporaleYears = ConcurrentHashMap<Pair<Int, Boolean>, Map<LocalDate, TemporalEntry>>()
     private val weekdayYears = ConcurrentHashMap<Pair<Int, Boolean>, Map<LocalDate, WeekdayName>>()
@@ -224,6 +384,8 @@ class KalendarFile private constructor(
         /** For [Action.MOVE]: the first day the feast may be kept (else the next day). */
         val moveTo: DateExpr?,
         val line: Int,
+        /** Only for a feast put off its own day by one moved onto it (`displaced`); then never for any other. */
+        val displaced: Boolean = false,
     )
 
     /** Matches the day a feast falls on: its date, and its own day of the temporale (null on a plain weekday). */
@@ -234,8 +396,15 @@ class KalendarFile private constructor(
 
     /** The first [Rule] that fits [feast] falling on [date], whose own day is [day]. */
     fun rule(date: LocalDate, day: Liturgy.Observance?, feast: Liturgy.Observance, moved: Boolean): Rule =
-        rules.firstOrNull { it.day.matches(date, day) && it.feast.matches(feast, moved) }
+        rules.firstOrNull { !it.displaced && it.day.matches(date, day) && it.feast.matches(feast, moved) }
             ?: error("$source: no [precedence] line fits ${feast.short} on $date")
+
+    /**
+     * The first `displaced` [Rule] that fits [feast], put off its own [date] (whose own day is [day]) by a
+     * higher feast moved onto it; null if none does, and then the feast is left out.
+     */
+    fun displaced(date: LocalDate, day: Liturgy.Observance?, feast: Liturgy.Observance): Rule? =
+        rules.firstOrNull { it.displaced && it.day.matches(date, day) && it.feast.matches(feast, false) }
 
     /** A line of `[evensong]`: when [today] and [tomorrow] fit the days kept, Evensong is tomorrow's if [tomorrowWins]. */
     class EvensongRule(val today: DaySelector, val tomorrow: DaySelector, val tomorrowWins: Boolean, val line: Int)
@@ -316,7 +485,7 @@ class KalendarFile private constructor(
             put("Advent Sunday") { y: Int -> Liturgy.adventSunday(y) }
         }
 
-        /** Rank words in a kalendar file, highest first. */
+        /** Rank words in a kalendar file: the Prayer Book's, then Sarum's, each highest first. */
         val RANKS = mapOf(
             "principal" to Liturgy.Rank.PRINCIPAL_FEAST,
             "greater" to Liturgy.Rank.GREATER_FEAST,
@@ -326,10 +495,19 @@ class KalendarFile private constructor(
             "fast" to Liturgy.Rank.FAST,
             "rubric" to Liturgy.Rank.RUBRIC,
             "feria" to Liturgy.Rank.FERIA,
+            "principal-double" to Liturgy.Rank.PRINCIPAL_DOUBLE,
+            "greater-double" to Liturgy.Rank.GREATER_DOUBLE,
+            "lesser-double" to Liturgy.Rank.LESSER_DOUBLE,
+            "inferior-double" to Liturgy.Rank.INFERIOR_DOUBLE,
+            "ix-lessons" to Liturgy.Rank.SIMPLE_IX,
+            "iii-lessons" to Liturgy.Rank.SIMPLE_III,
+            "memorial" to Liturgy.Rank.COMMEMORATION,
+            "ruled-octave-day" to Liturgy.Rank.RULED_OCTAVE_DAY,
+            "octave-day" to Liturgy.Rank.OCTAVE_DAY,
         )
 
         /** Attributes a line of the temporale may carry. */
-        private val ATTRIBUTES = setOf("fullName", "week", "weekdays", "ref", "before", "octave")
+        private val ATTRIBUTES = setOf("fullName", "week", "weekdays", "ref", "before", "octave", "octave-rulers")
 
         // Android's regex (ICU) needs the closing brace escaped, though the JVM's doesn't.
         private val TEMPLATE = Regex("""\{(n|Nth|Wd|week|\d+)\}""")
@@ -446,7 +624,7 @@ class KalendarFile private constructor(
                 sections.getOrPut(name) { mutableListOf() } += Line(i + 1, s)
             }
             fun fail(line: Line, msg: String): Nothing = throw IllegalArgumentException("$source:${line.n}: $msg")
-            sections.keys.firstOrNull { it !in setOf("temporale", "weekdays", "fasts", "sanctorale", "groups", "precedence", "evensong") }?.let {
+            sections.keys.firstOrNull { it !in setOf("temporale", "weekdays", "fasts", "sanctorale", "notes", "classes", "groups", "precedence", "evensong") }?.let {
                 throw IllegalArgumentException("$source: unknown section [$it]")
             }
             fun whensOf(cell: String, line: Line) = runCatching { whens(cell) }.getOrElse { fail(line, it.message ?: "bad date") }
@@ -478,6 +656,10 @@ class KalendarFile private constructor(
                         k to v
                     }
                 templates(listOf(f[2], f[3]) + attrs.values, dates.any { it is When.Series }, line)
+                attrs["octave-rulers"]?.let { r ->
+                    if (OctaveRulers.of(r) == null) fail(line, "octave-rulers is ${OctaveRulers.entries.joinToString(" | ") { it.word }}, not '$r'")
+                    if ("octave" !in attrs) fail(line, "octave-rulers without octave")
+                }
                 val before = attrs["before"]?.let { date(it) ?: fail(line, "not a date: '$it'") }
                 TemporaleLine(dates, rank, f[2], f[3], attrs, before, line.n)
             }
@@ -505,7 +687,31 @@ class KalendarFile private constructor(
                     ?: fail(line, "not a date: '${f[0]}'")
                 val rank = RANKS[f[1]] ?: fail(line, "unknown rank '${f[1]}' (${RANKS.keys.joinToString()})")
                 if (f[2].length > Liturgy.SHORT_MAX) fail(line, "short '${f[2]}' is over ${Liturgy.SHORT_MAX} letters")
-                Feast(date, rank, f[2], f[3], line.n, fullName(f.getOrNull(4), line))
+                // Attributes, separated by ';': fullName=..., rulers, octave[=...], octave-rulers=...
+                var fullName: String? = null
+                var rulers = false
+                var octave: String? = null
+                var octaveRulers: OctaveRulers? = null
+                f.getOrNull(4)?.split(';')?.map { it.trim() }?.filter { it.isNotEmpty() }?.forEach { a ->
+                    val (k, v) = (a.split('=', limit = 2).map { it.trim() } + "").take(2)
+                    when {
+                        k == "fullName" && v.isNotEmpty() -> fullName = v
+                        k == "rulers" && v.isEmpty() -> rulers = true
+                        k == "octave" -> octave = v
+                        k == "octave-rulers" -> octaveRulers = OctaveRulers.of(v)
+                            ?: fail(line, "octave-rulers is ${OctaveRulers.entries.joinToString(" | ") { it.word }}, not '$v'")
+                        else -> fail(line, "unknown attribute '$a' (fullName=..., rulers, octave, octave-rulers=...)")
+                    }
+                }
+                if (octaveRulers != null && octave == null) fail(line, "octave-rulers without octave")
+                Feast(date, rank, f[2], f[3], line.n, fullName, rulers, octave, octaveRulers)
+            }
+            val notes = sections["notes"].orEmpty().map { line ->
+                val f = line.text.split('|').map { it.trim() }
+                if (f.size != 2 || f[1].isEmpty()) fail(line, "expected 'when | note'")
+                val date = runCatching { date(f[0]) }.getOrElse { fail(line, it.message ?: "bad date") }
+                    ?: fail(line, "not a date: '${f[0]}'")
+                Note(date, f[1], line.n)
             }
             val shorts = feasts.map { it.short }.toSet()
             val dayNames = mutableSetOf<String>()
@@ -519,10 +725,36 @@ class KalendarFile private constructor(
                 }
             }
 
+            val classTable = ClassTable(sections["classes"].orEmpty().map { line ->
+                val f = line.text.split('|').map { it.trim() }
+                if (f.size !in 2..4) fail(line, "expected 'when | class [| first unoccupied | last unoccupied] [| history=...; book=...]'")
+                val c = Liturgy.DayClass.BY_WORD[f[1]]
+                    ?: fail(line, "unknown class '${f[1]}' (${Liturgy.DayClass.BY_WORD.keys.joinToString()})")
+                val pick = when (f.getOrNull(2).orEmpty()) {
+                    "" -> null
+                    "first unoccupied" -> Pick.FIRST_UNOCCUPIED
+                    "last unoccupied" -> Pick.LAST_UNOCCUPIED
+                    else -> fail(line, "expected 'first unoccupied' or 'last unoccupied', not '${f[2]}'")
+                }
+                var history: String? = null
+                var book: String? = null
+                f.getOrNull(3)?.split(';')?.map { it.trim() }?.filter { it.isNotEmpty() }?.forEach { a ->
+                    val (k, v) = (a.split('=', limit = 2).map { it.trim() } + "").take(2)
+                    when {
+                        k == "history" && v.isNotEmpty() -> history = v
+                        k == "book" && v.isNotEmpty() -> book = v
+                        else -> fail(line, "unknown attribute '$a' (history=..., book=...)")
+                    }
+                }
+                if (book != null && history == null) fail(line, "book without history")
+                ClassLine(whensOf(f[0], line), c, pick, history?.let { History(it, book) })
+            })
+
             val groups = mutableMapOf<String, DaySelector>()
             fun term(s: String, line: Line): DaySelector = when {
                 s == "*" -> DaySelector { _, _ -> true }
                 s in groups -> groups.getValue(s)
+                s in Liturgy.DayClass.BY_WORD -> Liturgy.DayClass.BY_WORD.getValue(s).let { c -> DaySelector { d, _ -> classTable.of(d) == c } }
                 s in RANKS -> RANKS.getValue(s).let { r -> DaySelector { _, o -> o?.rank == r } }
                 ".." in s -> span(s, line)
                 else -> date(s)?.let { e -> DaySelector { d, _ -> d == e.on(d.year) } }
@@ -547,8 +779,11 @@ class KalendarFile private constructor(
                 val alts = cell.split(',').map { it.trim() }.filter { it.isNotEmpty() }.map { alt ->
                     val movedOnly = alt == "moved" || alt.startsWith("moved ")
                     val s = if (movedOnly) alt.removePrefix("moved").trim() else alt
+                    val higher = s.removeSuffix(" or higher").takeIf { it != s }
                     val base: (Liturgy.Observance) -> Boolean = when {
                         s.isEmpty() || s == "*" -> { _ -> true }
+                        higher != null -> RANKS[higher]?.let { r -> { o: Liturgy.Observance -> o.rank!!.weight >= r.weight } }
+                            ?: fail(line, "no rank '$higher'")
                         s in RANKS -> RANKS.getValue(s).let { r -> { o -> o.rank == r } }
                         s in shorts -> { o -> o.short == s }
                         else -> fail(line, "no feast or rank '$s' in [sanctorale]")
@@ -583,7 +818,12 @@ class KalendarFile private constructor(
                     else -> fail(line, "expected 'move' or 'move to <date>'")
                 }
                 if (action != Action.MOVE && words.size > 1) fail(line, "unexpected '${f[2]}'")
-                Rule(days(f[0], line), feastsOf(f[1], line), action, moveTo, line.n)
+                val displaced = f[1] == "displaced" || f[1].startsWith("displaced ")
+                if (displaced && (action == Action.FEAST || action == Action.BOTH)) {
+                    fail(line, "a displaced feast is moved, commemorated or omitted")
+                }
+                val feast = if (displaced) feastsOf(f[1].removePrefix("displaced").trim().ifEmpty { "*" }, line) else feastsOf(f[1], line)
+                Rule(days(f[0], line), feast, action, moveTo, line.n, displaced)
             }
             if (rules.isEmpty()) throw IllegalArgumentException("$source: no [precedence]")
 
@@ -598,7 +838,7 @@ class KalendarFile private constructor(
                 EvensongRule(days(f[0], line), days(f[1], line), tomorrowWins, line.n)
             }
 
-            return KalendarFile(source, feasts, rules, temporale, weekdays, fasts, evensong).also { it.dayNames = dayNames }
+            return KalendarFile(source, feasts, rules, temporale, weekdays, fasts, evensong, notes, classTable).also { it.dayNames = dayNames }
         }
     }
 }

@@ -48,16 +48,16 @@ class LiturgyTest {
 
     @Test
     fun sundaysAfterTrinityRunToAdvent() {
-        // 2025: Trinity June 15, Advent Sunday November 30. Oct 12 (no Sarum feast) is Trinity xvij;
-        // Nov 23 is the Prayer Book's Sunday next before Advent, but in Sarum St Clement (ix lessons)
-        // takes the Inferior Sunday.
-        assertEquals("The Seventeenth Sunday after Trinity", name(SARUM, 2025, 10, 12))
+        // 2025: Trinity June 15, Advent Sunday November 30. Oct 12 is Trinity xvij (and S. Wilfrid, which the
+        // Table of Occurrence will make a memory); Nov 23 is the Prayer Book's Sunday next before Advent, but in
+        // Sarum S. Clement (ix lessons) takes the Inferior Sunday.
+        assertEquals("The Seventeenth Sunday after Trinity", Liturgy.temporale(LocalDate.of(2025, 10, 12), SARUM).fullName)
         assertEquals("The Sunday next before Advent", name(PRAYER_BOOK, 2025, 11, 23))
-        assertEquals("St Clement", short(SARUM, 2025, 11, 23))
+        assertEquals("S. Clement", short(SARUM, 2025, 11, 23))
         // 2027: Easter March 28, so Trinity May 23 and 26 Sundays after it before Advent (Nov 28);
         // the last is the Sunday next before Advent in both rites.
         assertEquals("Trinity xxv", short(PRAYER_BOOK, 2027, 11, 14))
-        assertEquals("Stir-up Sunday", short(SARUM, 2027, 11, 21))
+        assertEquals("Stir-up Sunday", Liturgy.temporale(LocalDate.of(2027, 11, 21), SARUM).short)
     }
 
     @Test
@@ -65,7 +65,7 @@ class LiturgyTest {
         // Holy Cross 2026 is a Monday: Ember Wednesday Sept 16 (but St Ninian takes it), Friday 18, Saturday 19.
         assertEquals("St Ninian", short(PRAYER_BOOK, 2026, 9, 16))
         assertEquals("Ember Friday", short(PRAYER_BOOK, 2026, 9, 18))
-        assertEquals("Ember Saturday", short(SARUM, 2026, 9, 19))
+        assertEquals("Ember Saturday", Liturgy.temporale(LocalDate.of(2026, 9, 19), SARUM).short)
         // Lent 2026: first Sunday Feb 22, so Ember Wednesday Feb 25.
         assertEquals("Ember Wednesday", short(PRAYER_BOOK, 2026, 2, 25))
     }
@@ -96,11 +96,6 @@ class LiturgyTest {
             assertEquals("The First Sunday in Advent", Liturgy.temporale(LocalDate.of(2026, 11, 29), rite).name)
             assertEquals("Ember Wednesday in Advent", Liturgy.temporale(LocalDate.of(2026, 12, 16), rite).name)
             assertEquals("Ember Wednesday in Advent", Liturgy.temporale(LocalDate.of(2026, 12, 16), rite).fullName)
-            assertEquals("Tuesday in the 8ve of Christmas", Liturgy.temporale(LocalDate.of(2026, 12, 29), rite).name)
-            assertEquals("Wednesday in Christmas ij", Liturgy.temporale(LocalDate.of(2030, 1, 2), rite).name)
-            // 2023: Jan 1 is a Sunday (the Circumcision), so no Second Sunday; Jan 2-5 still take it.
-            assertEquals("Monday in Christmas ij", Liturgy.temporale(LocalDate.of(2023, 1, 2), rite).name)
-            assertEquals("The Second Sunday after Christmas", Liturgy.temporale(LocalDate.of(2027, 1, 3), rite).name)
             assertEquals("Thursday in the 8ve of the Epiphany", Liturgy.temporale(LocalDate.of(2027, 1, 7), rite).name)
             assertEquals(Liturgy.Degree.FERIA, mon.degree)
             assertEquals("Thursday after Ash Wednesday", Liturgy.temporale(LocalDate.of(2026, 2, 19), rite).fullName)
@@ -114,13 +109,33 @@ class LiturgyTest {
             assertEquals("The Octave of the Epiphany", Liturgy.temporale(LocalDate.of(2027, 1, 13), rite).name)
             assertEquals("The Second Sunday in Advent", Liturgy.temporale(LocalDate.of(2026, 12, 6), rite).name)
             assertEquals("The Innocents’ Day", Liturgy.temporale(LocalDate.of(2026, 12, 28), rite).name)
-            assertEquals("Friday after Trinity Sunday", Liturgy.temporale(LocalDate.of(2026, 6, 5), rite).fullName)
-            assertEquals("Tuesday in the 8ve of Christmas", Liturgy.temporale(LocalDate.of(2026, 12, 29), rite).fullName)
-            assertEquals("Tuesday in the Second Week after Christmas", Liturgy.temporale(LocalDate.of(2027, 1, 5), rite).fullName)
             assertEquals(Liturgy.Degree.PRINCIPAL, Liturgy.temporale(LocalDate.of(2026, 12, 25), rite).degree)
             assertEquals(Liturgy.Degree.SUNDAY, Liturgy.temporale(LocalDate.of(2026, 12, 6), rite).degree)
             assertEquals(Liturgy.Degree.OBSERVANCE, Liturgy.temporale(LocalDate.of(2026, 12, 16), rite).degree)
         }
+        // The Friday after Corpus Christi (June 5, 2026): in Sarum a day within its octave.
+        assertEquals("Friday after Trinity Sunday", Liturgy.temporale(LocalDate.of(2026, 6, 5), PRAYER_BOOK).fullName)
+        assertEquals("Friday in the 8ve of Corpus Christi", Liturgy.temporale(LocalDate.of(2026, 6, 5), SARUM).fullName)
+        // Christmastide differs. The Prayer Book: the octave weekdays, and a Second Sunday after Christmas.
+        assertEquals("Tuesday in the 8ve of Christmas", Liturgy.temporale(LocalDate.of(2026, 12, 29), PRAYER_BOOK).name)
+        assertEquals("Tuesday in the 8ve of Christmas", Liturgy.temporale(LocalDate.of(2026, 12, 29), PRAYER_BOOK).fullName)
+        assertEquals("The Second Sunday after Christmas", Liturgy.temporale(LocalDate.of(2027, 1, 3), PRAYER_BOOK).name)
+        assertEquals("Tuesday in the Second Week after Christmas", Liturgy.temporale(LocalDate.of(2027, 1, 5), PRAYER_BOOK).fullName)
+        assertEquals("Wednesday in Christmas ij", Liturgy.temporale(LocalDate.of(2030, 1, 2), PRAYER_BOOK).name)
+        // 2023: Jan 1 is a Sunday (the Circumcision), so no Second Sunday; Jan 2-5 still take it.
+        assertEquals("Monday in Christmas ij", Liturgy.temporale(LocalDate.of(2023, 1, 2), PRAYER_BOOK).name)
+        // Sarum (Palmer): S. Thomas, the Sixth Day of the octave (a Sunday or not), S. Silvester; no Sundays as such
+        // from Jan 2 to 4; the Vigil of the Epiphany.
+        assertEquals("S. Thomas", Liturgy.temporale(LocalDate.of(2026, 12, 29), SARUM).short)
+        assertEquals("Sixth Day in the 8ve of Christmas", Liturgy.temporale(LocalDate.of(2026, 12, 30), SARUM).name)
+        Liturgy.temporale(LocalDate.of(2029, 12, 30), SARUM).let {
+            assertEquals("Sunday in the 8ve of Christmas", it.name)
+            assertEquals(Liturgy.Degree.SUNDAY, it.degree)
+        }
+        assertEquals("S. Silvester", Liturgy.temporale(LocalDate.of(2026, 12, 31), SARUM).short)
+        assertEquals(Liturgy.Degree.FERIA, Liturgy.temporale(LocalDate.of(2027, 1, 3), SARUM).degree)
+        assertEquals("The Octave of S. Stephen", Liturgy.temporale(LocalDate.of(2030, 1, 2), SARUM).name)
+        assertEquals("Vigil of the Epiphany", Liturgy.temporale(LocalDate.of(2027, 1, 5), SARUM).name)
     }
 
     @Test
@@ -142,15 +157,22 @@ class LiturgyTest {
         // First Sunday after Christmas is not kept that year. January 1, 2023 likewise.
         for (rite in Liturgy.Rite.entries) {
             val day = Liturgy.day(LocalDate.of(2026, 12, 27), rite)
-            assertEquals("St John Evang.", day.observance?.short)
+            assertEquals(if (rite == SARUM) "S. John Evang." else "St John Evang.", day.observance?.short)
             assertTrue(day.commemorations.isEmpty())
             assertEquals("Circumcision", short(rite, 2023, 1, 1))
             assertTrue(Liturgy.day(LocalDate.of(2023, 1, 1), rite).commemorations.isEmpty())
             assertEquals("Childermas", short(rite, 2026, 12, 28))
-            // December 29, 2024 is a Sunday past the fixed days, so the temporale has it (in Sarum
-            // St Thomas of Canterbury then outranks it).
-            assertEquals("Christmas i", Liturgy.temporale(LocalDate.of(2024, 12, 29), rite).short)
         }
+        // December 29, 2024 is a Sunday past the fixed days: the Prayer Book's First Sunday after Christmas, Sarum's
+        // S. Thomas (whose Sunday office is always on the Sixth Day of the octave).
+        assertEquals("Christmas i", Liturgy.temporale(LocalDate.of(2024, 12, 29), PRAYER_BOOK).short)
+        assertEquals("S. Thomas", short(SARUM, 2024, 12, 29))
+        // The Octave of the Epiphany on a Sunday (January 13, 2030) is kept, with a memory of the Sunday.
+        Liturgy.day(LocalDate.of(2030, 1, 13), SARUM).let {
+            assertEquals("Oct. Epiphany", it.observance?.short)
+            assertEquals(listOf("S. Hilary", "Epiphany i"), it.commemorations.map { c -> c.short })
+        }
+        assertNull(short(SARUM, 2030, 1, 14))
     }
 
     @Test
@@ -158,7 +180,7 @@ class LiturgyTest {
         // November 30, 2025 is Advent Sunday. Sarum keeps St Andrew on the next free day; the 1928
         // Table V sends him to the Tuesday.
         for (rite in Liturgy.Rite.entries) assertEquals("Advent Sunday", short(rite, 2025, 11, 30))
-        assertEquals("St Andrew", short(SARUM, 2025, 12, 1))
+        assertEquals("S. Andrew", short(SARUM, 2025, 12, 1))
         assertNull(short(PRAYER_BOOK, 2025, 12, 1))
         assertEquals("St Andrew", short(PRAYER_BOOK, 2025, 12, 2))
     }
@@ -168,7 +190,8 @@ class LiturgyTest {
         // December 6, 2026 is Advent ij, a Greater Sunday: St Nicholas (ix lessons) moves to Monday,
         // displacing the three-lesson Octave of St Andrew.
         assertEquals("Advent ij", short(SARUM, 2026, 12, 6))
-        assertEquals("St Nicholas", short(SARUM, 2026, 12, 7))
+        assertEquals("S. Nicholas", short(SARUM, 2026, 12, 7))
+        assertTrue(Liturgy.day(LocalDate.of(2026, 12, 7), SARUM).commemorations.any { it.short == "Oct. S. Andrew" })
     }
 
     @Test
@@ -177,8 +200,8 @@ class LiturgyTest {
         // (ix, Mar 1) falls on Lent ij, can't displace St Chad's equal rank on the 2nd, and is kept on the 3rd.
         assertNull(short(SARUM, 2026, 3, 7))
         assertEquals("Lent ij", short(SARUM, 2026, 3, 1))
-        assertEquals("St Chad", short(SARUM, 2026, 3, 2))
-        assertEquals("St David", short(SARUM, 2026, 3, 3))
+        assertEquals("S. Chad", short(SARUM, 2026, 3, 2))
+        assertEquals("S. David", short(SARUM, 2026, 3, 3))
     }
 
     @Test
@@ -201,9 +224,10 @@ class LiturgyTest {
         // 2028 is bissextile: Feb 24 is the inserted day and St Matthias (vj Kal Mar) is kept on the 25th,
         // in both rites.
         for (rite in Liturgy.Rite.entries) {
-            assertEquals("St Matthias", short(rite, 2028, 2, 25))
+            val matthias = if (rite == SARUM) "S. Matthias" else "St Matthias"
+            assertEquals(matthias, short(rite, 2028, 2, 25))
             assertNull(short(rite, 2028, 2, 24))
-            assertEquals("St Matthias", short(rite, 2027, 2, 24))
+            assertEquals(matthias, short(rite, 2027, 2, 24))
         }
     }
 
@@ -305,40 +329,142 @@ class LiturgyTest {
         }
     }
 
+    // --- The kalendar files ----------------------------------------------------------------------
+
     @Test
-    fun tablesAreWellFormed() {
-        val keys = SarumKalendar.entries.map { it.first }
-        assertEquals("Sarum has duplicate dates: ${keys.groupBy { it }.filter { it.value.size > 1 }.keys}",
-            keys.size, keys.toSet().size)
-        for ((md, obs) in SarumKalendar.entries) {
-            assertTrue("Sarum $md short '${obs.short}'", obs.short.length <= Liturgy.SHORT_MAX)
-            assertTrue("Sarum $md has a name", obs.fullName.isNotBlank())
+    fun kalendarFilesAreWellFormed() {
+        for (rite in Liturgy.Rite.entries) {
+            val file = rite.kalendar
+            assertTrue(file.feasts.size > 90)
+            assertTrue(file.temporale(2026, true).size > 85) // the Sundays, and the named weekdays
+            for (year in 2020..2040) {
+                // The Prayer Book has one feast a day; Sarum's Kalendar often more (the rest are commemorated).
+                if (rite == PRAYER_BOOK) {
+                    val shared = file.feasts.groupBy { it.date.on(year) }.filter { it.value.size > 1 }.keys
+                    assertEquals("$year: two feasts on one day", emptySet<LocalDate>(), shared)
+                }
+                assertTrue(file.feasts.all { it.date.on(year).year == year })
+            }
+            // Every day named in [precedence] is a day of the temporale.
+            val shorts = mutableSetOf<String>()
+            var d = LocalDate.of(2020, 1, 1)
+            while (d.year <= 2040) {
+                Liturgy.temporale(d, rite).let { shorts += it.short }
+                d = d.plusDays(1)
+            }
+            assertEquals(emptySet<String>(), file.dayNames - shorts)
         }
-        val bookRanks = KalendarFile.RANKS.values.toSet()
-        assertTrue(SarumKalendar.entries.none { it.second.rank in bookRanks })
+        // Sarum's saints are ranked in Sarum's words.
+        val sarumRanks = listOf("principal-double", "greater-double", "lesser-double", "inferior-double", "ix-lessons",
+            "iii-lessons", "memorial", "ruled-octave-day", "octave-day").map { KalendarFile.RANKS.getValue(it) }
+        assertTrue(SARUM.kalendar.feasts.all { it.rank in sarumRanks })
+        // The Feast of Relics (July 12, 2026) takes its Sunday from the fixed feast.
+        assertEquals("Relic Sunday", SARUM.kalendar.feast(LocalDate.of(2026, 7, 12))?.short)
+        // Palmer's Kalendar: a feast with its memorials, three lessons with Rulers, the Vigils, the notes.
+        val sarum = SARUM.kalendar
+        assertEquals("S. Edith", sarum.feast(LocalDate.of(2026, 9, 16))?.short)
+        assertEquals(listOf("S. Ninian"), sarum.memories(LocalDate.of(2026, 9, 16)).map { it.short })
+        assertTrue(Liturgy.day(LocalDate.of(2026, 9, 16), SARUM).commemorations.any { it.short == "S. Ninian" })
+        assertTrue(sarum.feasts.single { it.short == "S. Dunstan" }.rulers)
+        assertFalse(sarum.feasts.single { it.short == "S. Pancras" }.rulers)
+        assertEquals("Vigil of S. Andrew", sarum.fast(LocalDate.of(2026, 11, 29))?.name)
+        assertEquals("Vigil of S. Matthias", sarum.fast(LocalDate.of(2028, 2, 23))?.name) // vij Kal Mar, leap year too
+        assertEquals(listOf("Keys of LXX"), sarum.notes(LocalDate.of(2027, 1, 7)))
+        assertNull(sarum.feast(LocalDate.of(2027, 1, 7))) // a note is never the day kept
     }
 
-    // --- The Prayer Book's kalendar file ------------------------------------------------------
-
     @Test
-    fun prayerBookFileIsWellFormed() {
-        val file = PrayerBookKalendar.file
-        assertTrue(file.feasts.size > 90)
-        assertTrue(file.temporale(2026, true).size > 85) // the Sundays, and the named weekdays
-        for (year in 2020..2040) {
-            val dates = file.feasts.map { it.date.on(year) }
-            assertEquals("$year: two feasts on one day: ${dates.groupBy { it }.filter { it.value.size > 1 }.keys}",
-                dates.size, dates.toSet().size)
-            assertTrue(dates.all { it.year == year })
-        }
-        // Every day named in [precedence] is a day of the temporale.
-        val shorts = mutableSetOf<String>()
-        var d = LocalDate.of(2020, 1, 1)
-        while (d.year <= 2040) {
-            Liturgy.temporale(d, PRAYER_BOOK).let { shorts += it.short }
+    fun sarumDayClasses() {
+        val sarum = SARUM.kalendar
+        fun c(y: Int, m: Int, d: Int) = sarum.seasonClass(LocalDate.of(y, m, d))
+        // 2026: Easter April 5, Advent Sunday November 29.
+        assertEquals(Liturgy.DayClass.GREATER_SUNDAY, c(2026, 2, 1)) // Septuagesima
+        assertEquals(Liturgy.DayClass.GREATER_SUNDAY, c(2026, 3, 15)) // Lent iiij
+        assertEquals(Liturgy.DayClass.PRINCIPAL_SUNDAY, c(2026, 3, 22)) // Passion Sunday
+        assertEquals(Liturgy.DayClass.LESSER_SUNDAY, c(2026, 1, 18)) // (a) the first Sunday after the Octave of the Epiphany
+        assertEquals(KalendarFile.History("Domine ne in ira", "the Pauline Epistles"), sarum.history(LocalDate.of(2026, 1, 18)))
+        assertEquals(Liturgy.DayClass.INFERIOR_SUNDAY, c(2026, 1, 11)) // within the octave: occupied
+        assertEquals(Liturgy.DayClass.LESSER_SUNDAY, c(2026, 1, 25)) // (b) the last Sunday before Septuagesima
+        assertEquals(Liturgy.DayClass.LESSER_SUNDAY, c(2026, 5, 10)) // (c) Rogation Sunday
+        // (d) Trinity i (June 7) is within the octave of Corpus Christi, kept without Rulers: Deus omnium is begun on it.
+        assertEquals(Liturgy.DayClass.LESSER_SUNDAY, c(2026, 6, 7))
+        assertEquals(KalendarFile.History("Deus omnium", "Kings"), sarum.history(LocalDate.of(2026, 6, 7)))
+        assertEquals(Liturgy.DayClass.INFERIOR_SUNDAY, c(2026, 6, 14))
+        // The Sunday after July 27, 2026 is August 2: In principio.
+        assertEquals(Liturgy.DayClass.LESSER_SUNDAY, c(2026, 8, 2))
+        assertEquals("In principio", sarum.history(LocalDate.of(2026, 8, 2))?.name)
+        assertEquals(KalendarFile.History("Aspiciens a longe", "Isaiah"), sarum.history(LocalDate.of(2026, 11, 29)))
+        assertNull(sarum.history(LocalDate.of(2026, 6, 14)))
+        // 2016: Rogation Sunday is May 1, SS. Philip and James, so the history is begun on Easter iiij.
+        assertEquals(Liturgy.DayClass.INFERIOR_SUNDAY, c(2016, 5, 1))
+        assertEquals(Liturgy.DayClass.LESSER_SUNDAY, c(2016, 4, 24))
+        assertNull(c(2026, 12, 24)) // Christmas Eve, a Vigil
+        assertEquals(Liturgy.DayClass.LESSER_SUNDAY, c(2026, 11, 22)) // the Sunday next before Advent
+        assertEquals(Liturgy.DayClass.PRINCIPAL_SUNDAY, c(2026, 11, 29)) // Advent Sunday
+        assertEquals(Liturgy.DayClass.GREATER_SUNDAY, c(2026, 12, 6))
+        assertEquals(Liturgy.DayClass.PRINCIPAL_FERIA, c(2026, 2, 18)) // Ash Wednesday
+        assertEquals(Liturgy.DayClass.LESSER_FERIA, c(2026, 2, 19))
+        assertEquals(Liturgy.DayClass.GREATER_FERIA, c(2026, 3, 23)) // Monday after Passion Sunday
+        assertEquals(Liturgy.DayClass.PRINCIPAL_FERIA, c(2026, 4, 2)) // Maundy Thursday
+        assertEquals(Liturgy.DayClass.LESSER_FERIA, c(2026, 5, 11)) // Rogation Monday
+        assertNull(c(2026, 5, 12)) // Rogation Tuesday is not listed
+        assertEquals(Liturgy.DayClass.LESSER_FERIA, c(2026, 5, 13)) // the Vigil of the Ascension
+        assertEquals(Liturgy.DayClass.INFERIOR_FERIA, c(2026, 12, 9))
+        assertEquals(Liturgy.DayClass.LESSER_FERIA, c(2026, 12, 14)) // Ember week in Advent: Monday ...
+        assertEquals(Liturgy.DayClass.LESSER_FERIA, c(2026, 12, 19)) // ... to Saturday
+        assertEquals(Liturgy.DayClass.INFERIOR_FERIA, c(2026, 12, 21))
+        assertNull(c(2026, 10, 14)) // an ordinary weekday
+        // Octaves.
+        fun o(y: Int, m: Int, d: Int) = sarum.octaveDays(LocalDate.of(y, m, d))
+        assertEquals(listOf(KalendarFile.OctaveDay("the Assumption", 4, true)), o(2026, 8, 18))
+        assertEquals(Liturgy.DayClass.RULED_OCTAVE_DAY, o(2026, 8, 22).single().dayClass)
+        assertEquals(Liturgy.DayClass.DAY_IN_OCTAVE, o(2026, 12, 3).single().dayClass) // S. Andrew's: Rulers on the day only
+        assertEquals(Liturgy.DayClass.RULED_OCTAVE_DAY, o(2026, 12, 7).single().dayClass)
+        // July 1: the Octave Day of S. John Baptist (no Rulers), and the third day of SS. Peter and Paul's.
+        assertEquals(listOf(KalendarFile.OctaveDay("S. John Baptist", 8, false), KalendarFile.OctaveDay("SS. Peter and Paul", 3, false)),
+            o(2026, 7, 1))
+        assertEquals(Liturgy.DayClass.DAY_IN_RULED_OCTAVE, o(2027, 1, 9).single().dayClass) // the Epiphany
+        assertEquals(Liturgy.DayClass.DAY_IN_OCTAVE, o(2026, 6, 7).single().dayClass) // Corpus Christi, without Rulers
+        // December 30: within the octaves of S. Stephen, S. John, Childermas and S. Thomas; Christmas's isn't counted.
+        assertEquals(listOf("S. Stephen", "S. John Evang.", "Childermas", "S. Thomas"), o(2026, 12, 30).map { it.of })
+        assertTrue(o(2026, 12, 30).none { it.ruled })
+        assertTrue(o(2026, 10, 14).isEmpty())
+        // Feasts by rank.
+        fun f(short: String) = Liturgy.feastClass(sarum.feastsIn(2026).values.flatten().first { it.short == short })
+        assertEquals(Liturgy.DayClass.SIMPLE_IX_OR_RULED_III, f("S. Dunstan")) // three lessons with Rulers
+        assertEquals(Liturgy.DayClass.SIMPLE_III, f("S. Pancras"))
+        assertEquals(Liturgy.DayClass.SIMPLE_IX_OR_RULED_III, f("S. Wulfstan"))
+        assertEquals(Liturgy.DayClass.RULED_OCTAVE_DAY, f("Oct. Epiphany"))
+        assertEquals(Liturgy.DayClass.PRINCIPAL_GREATER_DOUBLE, f("Candlemas"))
+        assertNull(f("S. Hilary")) // a memorial
+    }
+
+    /**
+     * Writes Sarum's classes for 2026-2027 to build/liturgy/classes-sarum.txt: each day's temporale, its Sunday or feria
+     * class, the octaves it falls in, and its feasts with their classes in the Table of Occurrence.
+     */
+    @Test
+    fun dumpClasses() {
+        val sarum = SARUM.kalendar
+        val out = StringBuilder()
+        var d = LocalDate.of(2026, 1, 1)
+        while (d.year <= 2027) {
+            val t = Liturgy.temporale(d, SARUM)
+            out.append(d).append(' ').append(d.dayOfWeek.name.take(3)).append("  ").append(t.short)
+            sarum.temporale(d.year, true)[d]?.rank?.let { r ->
+                Liturgy.feastClass(Liturgy.Observance("", "", r, Liturgy.Kind.TEMPORAL))?.let { out.append(" [").append(it).append(']') }
+            }
+            sarum.seasonClass(d)?.let { out.append("  ").append(it) }
+            sarum.history(d)?.let { h -> out.append("  history: ").append(h.name).append(h.book?.let { " ($it)" }.orEmpty()) }
+            sarum.octaveDays(d).forEach { out.append("  8ve ").append(it.of).append(" day ").append(it.day).append(' ').append(it.dayClass) }
+            sarum.feastsIn(d.year)[d].orEmpty().forEach { o ->
+                out.append("  | ").append(o.short).append(' ').append(Liturgy.feastClass(o) ?: "memorial")
+            }
+            out.append('\n')
             d = d.plusDays(1)
         }
-        assertEquals(emptySet<String>(), file.dayNames - shorts)
+        java.io.File("build/liturgy").mkdirs()
+        java.io.File("build/liturgy/classes-sarum.txt").writeText(out.toString())
     }
 
     @Test
@@ -380,9 +506,13 @@ class LiturgyTest {
         assertEquals("test.kal:2: {n} needs a series (Sun 2..4 after ...)",
             error("[temporale]\nEaster | principal | Easter {n} | Easter Day"))
         assertEquals("test.kal:2: unknown template {m}", error("[temporale]\nSun 1..2 after Easter | sunday | Easter {m} | x"))
-        assertEquals("test.kal:2: unknown attribute 'colour' (fullName, week, weekdays, ref, before, octave)",
+        assertEquals("test.kal:2: unknown attribute 'colour' (fullName, week, weekdays, ref, before, octave, octave-rulers)",
             error("[temporale]\nEaster | principal | Easter Day | Easter Day | colour=red"))
-        assertEquals("test.kal:2: expected 'fullName=...', not 'colour=red'",
+        assertEquals("test.kal:4: a displaced feast is moved, commemorated or omitted",
+            error("[sanctorale]\nJan 25 | greater | St Paul | Conversion\n[precedence]\n* | displaced | feast"))
+        assertEquals("test.kal:4: no rank 'scarlet'",
+            error("[sanctorale]\nJan 25 | greater | St Paul | Conversion\n[precedence]\n* | scarlet or higher | feast"))
+        assertEquals("test.kal:2: unknown attribute 'colour=red' (fullName=..., rulers, octave, octave-rulers=...)",
             error("[sanctorale]\nJan 25 | greater | St Paul | St Paul | colour=red"))
         // A saint's full name comes from fullName; without it, from the name.
         val saints = KalendarFile.parse(

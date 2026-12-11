@@ -75,7 +75,27 @@
    - Rubrics (O Sapientia, Lammas) as notes that don't take the day; O Sapientia now hides Ember Wednesday.
    - Loose ends: are Ash Wednesday and Good Friday red? The six `# check` entries in the file. Christmas Eve
      and Whitsun Eve are still fasts though 1928 drops the vigils. Verify the Table of Fasts wording.
-   - Later: a Sarum kalendar file (on hold); a `:liturgy` module and a printed LaTeX kalendar.
+   - Rubrics could now move to `[notes]` (Sarum has them; never the day kept).
+   - **Sarum, after Palmer's *Diurnal*** (`liturgy/sarum.kal`; Kalendar, General Rubricks and both Tables in
+     `~/Downloads/missale.pdf`, the tables transcribed in `docs/`). Done 2026-12-10: the sanctorale from Palmer's
+     Kalendar (memorials, `rulers`, Vigils as `[fasts]`, notes as `[notes]`); Christmastide in the temporale.
+     Next, in order:
+     1. ~~Day classes~~ done 2026-12-10: `[classes]`, `octave-rulers`, `ruled-octave-day`/`octave-day`, temporale
+        ranks in Palmer's words (dump: `LiturgyTest.dumpClasses`). Lesser Sundays are the Sundays a history begins
+        on, `first/last unoccupied` (occupied = a double or a ruled octave day/day in a ruled octave); `[classes]` lines
+        name the history begun (`history=...; book=...`). Corpus Christi's octave is kept without Rulers. All the histories
+        named (Lesser Sundays (b), (c), (e) begin none). Open: the ‡ exceptions (Peter's Chains, the Beheading, a ix feast followed by another, the
+        Sunday after the Epiphany octave when it is the only one); Trinity's three days "within an Octave without
+        Rulers".
+     2. `[occurrence]`: the Table of Occurrence grid, its footnotes, and the Proper of the Season overrides,
+        replacing the Pearson `[precedence]` (which wrongly lets a feast of three lessons take an Inferior Sunday).
+     3. `[concurrence]`: the Table of Concurrence for Vespers, replacing `[evensong]`; then the face showing the day
+        kept for Sarum.
+     - Lesser Sundays in Trinity-tide (those with a Respond at First Vespers): fixed as "first Sunday after
+       <kalendar date>" etc. They keep their names but may rise in rank. Needs the list from Palmer.
+     - A Vigil falling on a Sunday is kept on the Saturday (e.g. the Vigil of S. Thomas, Sunday Dec 20 2026).
+     - The typeset PDF's Table of Occurrence differs from the book in five cells (listed in `docs/`).
+   - Later: a `:liturgy` module and a printed LaTeX kalendar.
 2. **A liturgical day tile**, showing more than the complication can: e.g. the full name of the day, the
    season, the fast, a saint's day displaced or commemorated, and any rubric notes (O Sapientia, Lammas).
    The only tile so far is `PlanetaryTileService`.

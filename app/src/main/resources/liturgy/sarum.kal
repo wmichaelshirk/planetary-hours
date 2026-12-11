@@ -1,0 +1,471 @@
+# The Use of Sarum: its kalendar of fixed feasts, and the General Rubrics on which feasts a day admits.
+# The format is described at the top of prayer-book-1928.kal.
+#
+# Source: The Diurnal after the Use of the Illustrious Church of Salisbury by the Rev. G. H. Palmer, which is the
+# final word: its Kalendar (pp. iii-xx), General Rubricks (pp. xxi-xxxiii) and Tables of Occurrence and Concurrence
+# (pp. xxxiv-xxxvi; transcribed in docs/). The sanctorale follows the Kalendar line for line:
+#   - feasts marked * in the Diurnal ("not in Sarum") are kept, and marked "# not in Sarum" here;
+#   - feasts the Diurnal prints in [brackets] are kept as feasts of three lessons, and marked "# [ ]" here;
+#   - "Mem." entries are memorials: where several feasts fall on one day, the highest is the day's feast and the rest
+#     are commemorated with whatever the day keeps;
+#   - the Vigils are fasts ([fasts]); the Kalendar's notes in parentheses ("Keys of LXX") are [notes], which never
+#     take the day.
+# Full names end with the year of death (†), or of the event for a translation, as the Kalendar gives them.
+# Christmas to S. Silvester, the Circumcision and the Epiphany are in the temporale.
+#
+# The temporale is being brought over from Palmer, starting with Christmastide; the rest is still the Prayer Book's,
+# named and ranked as there (the Sundays run "after the Epiphany" and "after Easter", not "after the Octave"),
+# except for the ranks of its feasts (below) and the Octave of the Epiphany, which is in the sanctorale. There is no
+# [evensong] yet, and [precedence] is still the old reading of Pearson's rubrics until the Table of Occurrence
+# replaces it.
+#
+# Ranks of the feasts, highest first:
+#   principal-double  duplex festum principale
+#   greater-double    majus duplex
+#   lesser-double     minus duplex
+#   inferior-double   inferius duplex
+#   ix-lessons        simplex, ix lectiones: moved when impeded, as are all the above
+#   iii-lessons       simplex, iii lectiones: only commemorated when impeded; with the attribute `rulers`, "three
+#                     lessons with Rulers", of the same class as nine lessons in the Tables (not yet in [precedence])
+#   memorial          memoria
+#   ruled-octave-day  an Octave Day with Rulers: like nine lessons, but never moved (a memory instead)
+#   octave-day        an Octave Day without Rulers
+# The temporale's feasts take the same ranks (Easter a principal double, Low Sunday a lesser double); its Sundays and
+# weekdays keep the Prayer Book's words, and their classes in the Table of Occurrence come from [classes].
+#
+# Octaves: `octave-rulers=throughout` (Rulers on every day), `octave-day` (on the Octave Day only) or `none`, on the
+# line of the feast. Christmas, Easter and Whitsun have a bare `octave`, which only names their days: they are not
+# counted among the ruled octaves, their eighth day being a feast in its own right. The Visitation, S. Laurence and
+# S. Martin have no octave in this book. Corpus Christi is kept "according to the custom of the place" with Rulers
+# throughout or on the Octave Day only; here its octave is kept without Rulers, by Palmer's rubric for that case: "On
+# the Sunday in the Octave, the Service is of the First Sunday after Trinity, with a Memory of Corpus Christi."
+#
+# In a leap year February 24 is the bissextile day and the feasts from the 24th on are kept a day later: hence the
+# Roman dates from viij Kal Mar on.
+
+[temporale]
+# when                                   | rank         | short            | name                             | attributes
+# -- Advent
+Advent Sunday                            | sunday       | Advent Sunday    | The First Sunday in Advent       | week=Advent {1}
+Sun 2..4 from Advent Sunday              | sunday       | Advent {n}       | The {Nth} Sunday in Advent
+Wed after Dec 13, Wed after Dec 13+2, Wed after Dec 13+3 | fast | Ember {Wd}  | Ember {Wd} in Advent
+Dec 24                                   | fast         | Christmas Eve    | Christmas Eve                    | fullName=The Vigil of Christmas
+# -- Christmas to the Epiphany
+Dec 25                                   | principal-double | Christmas Day | The Nativity of our Lord         | fullName=The Nativity of our Lord, commonly called Christmas Day; octave=Christmas
+Dec 26                                   | lesser-double | S. Stephen       | S. Stephen’s Day                 | octave; octave-rulers=octave-day
+Dec 27                                   | lesser-double | S. John Evang.   | S. John the Evangelist’s Day     | octave; octave-rulers=octave-day
+Dec 28                                   | lesser-double | Childermas       | The Innocents’ Day               | fullName=Holy Innocents’ Day, commonly called Childermas; octave=Childermas; octave-rulers=octave-day
+Dec 29                                   | lesser-double | S. Thomas        | S. Thomas                        | fullName=S. Thomas, Abp. of Canterbury, M. †1170.; octave; octave-rulers=octave-day
+Dec 30                                   | feria         | Christmas 8ve vj | Sixth Day in the 8ve of Christmas | fullName=The Sixth Day in the Octave of Christmas
+Sun in Dec 30..Dec 30                    | sunday       | Christmas 8ve vj  | Sunday in the 8ve of Christmas    | fullName=The Sixth Day in the Octave of Christmas
+Dec 31                                   | ix-lessons   | S. Silvester      | S. Silvester                     | fullName=S. Silvester, Pope. †335.
+Jan 1                                    | lesser-double | Circumcision     | The Circumcision of our Lord
+Jan 5                                    | fast         | Epiphany Eve | Vigil of the Epiphany
+Jan 6                                    | principal-double | Epiphany      | The Epiphany of our Lord         | fullName=The Epiphany, or the Manifestation of Christ to the Gentiles; octave=the Epiphany; octave-rulers=throughout
+# -- The Epiphany to Septuagesima
+Sun after Jan 6                          | sunday       | Epiphany {1}     | The First Sunday after Epiphany  | fullName=The First Sunday after the Epiphany
+Sun 2..6 after Jan 6                     | sunday       | Epiphany {n}     | The {Nth} Sunday after Epiphany  | fullName=The {Nth} Sunday after the Epiphany; before=Septuagesima
+# -- Septuagesima to Easter
+Septuagesima                             | sunday       | Septuagesima     | Septuagesima Sunday              | fullName=The Sunday called Septuagesima, or the Third Sunday before Lent; ref=Septuagesima
+Sexagesima                               | sunday       | Sexagesima       | Sexagesima Sunday                | fullName=The Sunday called Sexagesima, or the Second Sunday before Lent; ref=Sexagesima
+Quinquagesima                            | sunday       | Quinquagesima    | Quinquagesima Sunday             | fullName=The Sunday called Quinquagesima, or the Next Sunday before Lent; ref=Quinquagesima
+Ash Wednesday                            | greater-fast | Ash Wednesday    | Ash Wednesday                    | fullName=The First Day of Lent, commonly called Ash Wednesday; ref=Ash Wednesday
+Sun after Ash Wednesday                  | sunday       | Lent {1}         | The First Sunday in Lent
+Sun 2..4 after Ash Wednesday             | sunday       | Lent {n}         | The {Nth} Sunday in Lent
+Easter-39, Easter-37, Easter-36          | fast         | Ember {Wd}       | Ember {Wd} in Lent
+Easter-14                                | sunday       | Passion Sunday   | Passion Sunday                   | fullName=The Fifth Sunday in Lent, commonly called Passion Sunday; ref=the Fifth Sunday in Lent
+Palm Sunday                              | sunday       | Palm Sunday      | Palm Sunday                      | fullName=The Sunday next before Easter, commonly called Palm Sunday
+Easter-6..Easter-4                       | greater-fast | Holy {Wd}        | {Wd} before Easter
+Maundy Thursday                          | greater-fast | Maundy Thursday  | Maundy Thursday                  | fullName=Thursday before Easter, commonly called Maundy Thursday
+Good Friday                              | greater-fast | Good Friday      | Good Friday
+Easter Even                              | greater-fast | Easter Even      | Easter Even
+# -- Easter to Trinity
+Easter                                   | principal-double | Easter        | Easter Day                       | octave
+Easter+1..Easter+3                       | lesser-double | Easter {Wd}      | Easter {Wd}                      | fullName={Wd} in Easter Week
+Easter+4..Easter+6                       | feria        | Easter {Wd}      | Easter {Wd}                      | fullName={Wd} in Easter Week
+Low Sunday                               | lesser-double | Low Sunday       | Low Sunday                       | fullName=The First Sunday after Easter
+Sun 2..4 after Easter                    | sunday       | Easter {n}       | The {Nth} Sunday after Easter
+Rogation Sunday                          | sunday       | Rogation Sunday  | Rogation Sunday                  | fullName=The Fifth Sunday after Easter, commonly called Rogation Sunday
+Rogation Sunday+1                        | fast         | Rogation Monday  | Rogation Monday
+Rogation Sunday+2                        | fast         | Rogation Tuesday | Rogation Tuesday
+Rogation Sunday+3                        | fast         | Rogation Wed.    | Rogation Wednesday               | fullName=Rogation Wednesday, the Eve of the Ascension
+Ascension Day                            | principal-double | Ascension Day | Ascension Day                    | fullName=The Ascension Day; octave=the Ascension; octave-rulers=throughout
+Ascension Day+3                          | sunday       | After Ascension  | Sunday after Ascension           | fullName=The Sunday after Ascension Day; week=Ascension Sunday
+Whitsunday-1                             | fast         | Whitsun Eve      | Whitsun Eve
+Whitsunday                               | principal-double | Whitsunday    | Whitsunday                       | octave
+Whitsunday+1..Whitsunday+2               | lesser-double | Whit {Wd}        | Whit {Wd}                        | fullName={Wd} in Whitsun Week
+Whitsunday+3                             | lesser-double | Whit Ember Wed   | Ember Wed. in Whitsun Week       | fullName=Ember Wednesday in Whitsun Week
+Whitsunday+4                             | feria        | Whit {Wd}        | Whit {Wd}                        | fullName={Wd} in Whitsun Week
+Whitsunday+5                             | fast         | Whit Ember Fri   | Ember Fri. in Whitsun Week       | fullName=Ember Friday in Whitsun Week
+Whitsunday+6                             | fast         | Whit Ember Sat   | Ember Sat. in Whitsun Week       | fullName=Ember Saturday in Whitsun Week
+Trinity Sunday                           | greater-double | Trinity Sunday  | Trinity Sunday
+Corpus Christi                           | greater-double | Corpus Christi  | Corpus Christi                   | fullName=The Feast of Corpus Christi; octave=Corpus Christi; octave-rulers=none
+# -- Trinity to Advent
+Sun after Trinity Sunday                 | sunday       | Trinity {1}      | The First Sunday after Trinity
+Advent Sunday-7                          | sunday       | Stir-up Sunday   | The Sunday next before Advent
+Sun 2..27 after Trinity Sunday           | sunday       | Trinity {n}      | The {Nth} Sunday after Trinity     | before=Advent Sunday
+Wed after Sep 14, Wed after Sep 14+2, Wed after Sep 14+3 | fast | Ember {Wd}  | Ember {Wd} in September
+
+[weekdays]
+# when                                   | short            | name                             | fullName
+# (The weekdays in an octave are named from the 'octave' attribute.)
+
+[sanctorale]
+# when        | rank            | short            | name             | attributes
+# -- January
+Jan 2         | iii-lessons     | Oct. S. Stephen  | Oct. S. Stephen  | fullName=Octave of S. Stephen; rulers
+Jan 3         | iii-lessons     | Oct. S. John     | Oct. S. John     | fullName=Octave of S. John, Apostle; rulers
+Jan 4         | iii-lessons     | Oct. Childermas  | Oct. Childermas  | fullName=Octave of Childermas; rulers
+Jan 5         | memorial        | Oct. S. Thomas   | Oct. S. Thomas   | fullName=Octave of S. Thomas, Archbishop and Martyr
+Jan 5         | memorial        | S. Edward Conf.  | S. Edward Conf.  | fullName=S. Edward the Confessor, King. †1066
+Jan 8         | memorial        | S. Lucian        | S. Lucian        | fullName=S. Lucian, Bishop of Beauvais, and his Companions, Martyrs. †c. 290
+Jan 12        | memorial        | S. Benet Biscop  | S. Benet Biscop  | fullName=S. Benet Biscop, Abbot of Wearmouth. †690   # not in Sarum
+Jan 13        | ruled-octave-day | Oct. Epiphany   | Oct. Epiphany    | fullName=Octave of the Epiphany
+Jan 13        | memorial        | S. Hilary        | S. Hilary        | fullName=S. Hilary, Bishop of Poictiers. †368
+Jan 15        | iii-lessons     | S. Paul Hermit   | S. Paul Hermit   | fullName=S. Paul of Thebes, the First Hermit. †c. 341   # [ ]
+Jan 17        | iii-lessons     | S. Anthony Abbot | S. Anthony Abbot | fullName=S. Anthony of Egypt, Abbot. †356   # not in Sarum
+Jan 18        | iii-lessons     | S. Prisca        | S. Prisca        | fullName=S. Prisca, Virgin Martyr at Rome. †1st cent.
+Jan 19        | ix-lessons      | S. Wulfstan      | S. Wulfstan      | fullName=S. Wulfstan, Bishop of Worcester. †1095
+Jan 20        | ix-lessons      | Fabian & Sebast. | Fabian & Sebast. | fullName=S. Fabian, Bishop of Rome, †250, and S. Sebastian, †303, Martyrs
+Jan 21        | ix-lessons      | S. Agnes         | S. Agnes         | fullName=S. Agnes, Virgin Martyr of Rome. †303
+Jan 22        | ix-lessons      | S. Vincent       | S. Vincent       | fullName=S. Vincent, Deacon of Saragossa, Martyr. †304
+Jan 24        | iii-lessons     | S. Timothy       | S. Timothy       | fullName=S. Timothy, Bishop of Ephesus, Martyr. †97   # not in Sarum
+Jan 24        | memorial        | S. Titus         | S. Titus         | fullName=S. Titus, Bishop of Crete. †c. 107   # [ ]
+Jan 25        | ix-lessons      | Conversion Paul  | Conversion Paul  | fullName=Conversion of S. Paul
+Jan 26        | iii-lessons     | S. Polycarp      | S. Polycarp      | fullName=S. Polycarp, Bishop of Smyrna, Martyr. †167   # not in Sarum
+Jan 27        | ix-lessons      | S. Chrysostom    | S. Chrysostom    | fullName=S. John Chrysostom, Patriarch of Constantinople, Doctor. †407   # not in Sarum
+Jan 29        | iii-lessons     | S. Francis Sales | S. Francis Sales | fullName=S. Francis de Sales, Bishop of Geneva. †1622   # not in Sarum
+# -- February
+Feb 1         | iii-lessons     | S. Bride         | S. Bride         | fullName=S. Bride, Abbess of Kildare, Virgin. †525
+Feb 1         | memorial        | S. Ignatius      | S. Ignatius      | fullName=S. Ignatius, Bishop of Antioch, Martyr. †107   # not in Sarum
+Feb 2         | greater-double  | Candlemas        | Candlemas        | fullName=Candlemas
+Feb 3         | iii-lessons     | S. Blaise        | S. Blaise        | fullName=S. Blaise, Bishop of Sebaste, Martyr. †316
+Feb 3         | memorial        | S. Werburga      | S. Werburga      | fullName=S. Werburga, Abbess of Chester, Virgin. †699   # not in Sarum
+Feb 5         | ix-lessons      | S. Agatha        | S. Agatha        | fullName=S. Agatha of Catania, Virgin Martyr. †251
+Feb 6         | ix-lessons      | S. Dorothy       | S. Dorothy       | fullName=S. Dorothy, Virgin Martyr at Caesarea. †303   # not in Sarum
+Feb 10        | iii-lessons     | S. Scholastica   | S. Scholastica   | fullName=S. Scholastica, Abbess of Monte Cassino, Virgin. †543
+Feb 14        | iii-lessons     | S. Valentine     | S. Valentine     | fullName=S. Valentine, Martyr. †c. 270
+viij Kal Mar  | iii-lessons     | Joseph of Arim.  | Joseph of Arim.  | fullName=S. Joseph of Arimathea, Confessor. †1st cent.   # [ ]
+vj Kal Mar    | inferior-double | S. Matthias      | S. Matthias      | fullName=S. Matthias, Apostle
+prid Kal Mar  | iii-lessons     | S. Oswald, Bp.   | S. Oswald, Bp.   | fullName=S. Oswald, Bishop of Worcester. †992   # not in Sarum
+# -- March
+Mar 1         | ix-lessons      | S. David         | S. David         | fullName=S. David, Bishop of Menevia. †544
+Mar 2         | ix-lessons      | S. Chad          | S. Chad          | fullName=S. Chad, Bishop of Lichfield. †672
+Mar 7         | iii-lessons     | Perpetua & Fel.  | Perpetua & Fel.  | fullName=SS. Perpetua and Felicity, Martyrs at Carthage. †203
+Mar 7         | memorial        | S. Thomas Aquin. | S. Thomas Aquin. | fullName=S. Thomas Aquinas, Doctor. †1274   # not in Sarum
+Mar 9         | iii-lessons     | Forty Martyrs    | Forty Martyrs    | fullName=The Forty Martyrs of Sebaste. †c. 320   # not in Sarum
+Mar 9         | memorial        | S. Francesca     | S. Francesca     | fullName=S. Francesca, Matron of Rome. †1440   # not in Sarum
+Mar 9         | iii-lessons     | S. Gregory Nyssa | S. Gregory Nyssa | fullName=S. Gregory, Bishop of Nyssa. †c. 394   # [ ]
+Mar 12        | inferior-double | S. Gregory       | S. Gregory       | fullName=S. Gregory the Great, Bishop of Rome. †604
+Mar 17        | ix-lessons      | S. Patrick       | S. Patrick       | fullName=S. Patrick, Bishop, Apostle of Ireland. †465   # not in Sarum
+Mar 17        | memorial        | S. Withburga     | S. Withburga     | fullName=S. Withburga, Abbess of East Dereham, Virgin. †743   # not in Sarum
+Mar 18        | ix-lessons      | S. Edward K.M.   | S. Edward K.M.   | fullName=S. Edward, King of West Saxons, Martyr. †978
+Mar 18        | memorial        | S. Cyril Jerus.  | S. Cyril Jerus.  | fullName=S. Cyril, Bishop of Jerusalem. †c. 389   # not in Sarum
+Mar 19        | inferior-double | S. Joseph        | S. Joseph        | fullName=S. Joseph, Spouse of the Blessed Virgin Mary   # not in Sarum
+Mar 20        | ix-lessons      | S. Cuthbert      | S. Cuthbert      | fullName=S. Cuthbert, Bishop of Lindisfarne. †687
+Mar 21        | ix-lessons      | S. Benedict      | S. Benedict      | fullName=S. Benedict, Abbot of Monte Cassino. †543
+Mar 24        | memorial        | S. Hildelytha    | S. Hildelytha    | fullName=S. Hildelytha, Abbess of Barking, Virgin. †c. 720   # not in Sarum
+Mar 25        | lesser-double   | Annunciation     | Annunciation     | fullName=Annunciation of the Blessed Virgin Mary
+# -- April
+Apr 3         | ix-lessons      | S. Richard       | S. Richard       | fullName=S. Richard, Bishop of Chichester. †1253
+Apr 4         | inferior-double | S. Ambrose       | S. Ambrose       | fullName=S. Ambrose, Bishop of Milan, Doctor. †397
+Apr 11        | iii-lessons     | S. Leo           | S. Leo           | fullName=S. Leo, Bishop of Rome, Doctor. †461   # not in Sarum
+Apr 14        | iii-lessons     | S. Justin        | S. Justin        | fullName=S. Justin, Martyr. †c. 165   # [ ]
+Apr 19        | iii-lessons     | S. Alphege       | S. Alphege       | fullName=S. Alphege, Bishop of Canterbury, Martyr. †1012
+Apr 21        | iii-lessons     | S. Anselm        | S. Anselm        | fullName=S. Anselm, Bishop of Canterbury. †1109; rulers   # not in Sarum
+Apr 23        | inferior-double | S. George        | S. George        | fullName=S. George, Martyr. †c. 303
+Apr 25        | inferior-double | S. Mark          | S. Mark          | fullName=S. Mark, Evangelist and Martyr
+Apr 27        | iii-lessons     | S. Cyril Alex.   | S. Cyril Alex.   | fullName=S. Cyril, Bishop of Alexandria. †444   # [ ]; check: the Kalendar has "†444. ?"
+Apr 29        | iii-lessons     | S. Cath. Siena   | S. Cath. Siena   | fullName=S. Catherine of Siena, Virgin. †1380   # not in Sarum
+# -- May
+May 1         | inferior-double | Philip & James   | Philip & James   | fullName=SS. Philip and James, Apostles
+May 2         | iii-lessons     | S. Athanasius    | S. Athanasius    | fullName=S. Athanasius, Bishop of Alexandria. †373
+May 3         | lesser-double   | Invention Cross  | Invention Cross  | fullName=Invention of the Holy Cross. 326
+May 4         | iii-lessons     | S. Monica        | S. Monica        | fullName=S. Monica, Mother of S. Augustin. †387   # not in Sarum
+May 6         | iii-lessons     | S. John Port Lat | S. John Port Lat | fullName=S. John before the Latin Gate; rulers
+May 7         | iii-lessons     | John of Beverley | John of Beverley | fullName=S. John of Beverley, Archbishop of York. †721
+May 7         | iii-lessons     | S. Stanislas     | S. Stanislas     | fullName=S. Stanislas, Bishop of Kraków, Martyr. †1079   # [ ]
+May 8         | iii-lessons     | S. Julian Norw.  | S. Julian Norw.  | fullName=S. Julian, Anchoress of Norwich. †c. 1417   # [ ]
+May 9         | iii-lessons     | S. Greg. Nazianz | S. Greg. Nazianz | fullName=S. Gregory of Nazianzus, Bishop (Patriarch) of Constantinople, Doctor. †390   # not in Sarum
+May 12        | iii-lessons     | S. Pancras       | S. Pancras       | fullName=S. Pancras, Martyr at Rome. †304
+May 14        | iii-lessons     | Bp. Varlet       | Bp. Varlet       | fullName=S. Dominique-Marie Varlet, Bishop of Babylon. †1742   # [ ]
+May 14        | iii-lessons     | S. Pachomius     | S. Pachomius     | fullName=S. Pachomius, Abbot. †348   # [ ]
+May 19        | iii-lessons     | S. Dunstan       | S. Dunstan       | fullName=S. Dunstan, Bishop of Canterbury. †988; rulers
+May 24        | iii-lessons     | Cyril & Method.  | Cyril & Method.  | fullName=SS. Cyril, †869, and Methodius, †885, Apostles to the Slavs, Bishops   # [ ]
+May 25        | ix-lessons      | S. Aldhelm       | S. Aldhelm       | fullName=S. Aldhelm, Bishop of Sherborne. †709
+May 26        | inferior-double | Augustine Cant.  | Augustine Cant.  | fullName=S. Augustin, Archbishop of Canterbury. †604
+May 27        | ix-lessons      | S. Bede          | S. Bede          | fullName=S. Bede, Monk of Jarrow. †735   # not in Sarum
+# -- June
+Jun 1         | iii-lessons     | S. Nicomede      | S. Nicomede      | fullName=S. Nicomede, Martyr. †1st cent.
+Jun 2         | iii-lessons     | Pothinus & Bland | Pothinus & Bland | fullName=SS. Pothinus, Bishop, Blandina, Virgin, and Companions, Martyrs at Lyons. †177   # not in Sarum
+Jun 5         | iii-lessons     | S. Boniface      | S. Boniface      | fullName=S. Boniface, Bishop of Mainz and Apostle of Germany, and his Companions, Martyrs. †755
+Jun 9         | ix-lessons      | S. Columba       | S. Columba       | fullName=S. Columba, Abbot of Iona. †597   # not in Sarum
+Jun 9         | iii-lessons     | S. Ephrem        | S. Ephrem        | fullName=S. Ephrem the Syrian, Deacon and Confessor. †373   # [ ]
+Jun 11        | ix-lessons      | S. Barnabas      | S. Barnabas      | fullName=S. Barnabas, Apostle
+Jun 13        | iii-lessons     | Anthony of Padua | Anthony of Padua | fullName=S. Anthony of Padua, Confessor. †1231   # not in Sarum
+Jun 14        | iii-lessons     | S. Basil         | S. Basil         | fullName=S. Basil, Bishop of Caesarea, Doctor. †379
+Jun 16        | iii-lessons     | Cyriac & Julitta | Cyriac & Julitta | fullName=SS. Cyriac and Julitta, Martyrs at Tarsus. †304
+Jun 17        | iii-lessons     | S. Botulph       | S. Botulph       | fullName=S. Botulph, Abbot of Boston. †680   # not in Sarum
+Jun 19        | iii-lessons     | Gervase & Prot.  | Gervase & Prot.  | fullName=SS. Gervase and Protase, Martyrs at Milan. †2nd cent.
+Jun 20        | iii-lessons     | Trans. Edward    | Trans. Edward    | fullName=Translation of S. Edward, King of West Saxons, Martyr. 982
+Jun 22        | ix-lessons      | S. Alban         | S. Alban         | fullName=S. Alban, Protomartyr of England. †c. 303
+Jun 24        | lesser-double   | Nativity John B. | Nativity John B. | fullName=Nativity of S. John the Baptist; octave=S. John Baptist; octave-rulers=none
+Jun 28        | iii-lessons     | S. Irenaeus      | S. Irenaeus      | fullName=S. Irenaeus, Bishop of Lyons, Martyr. †202   # [ ]
+Jun 29        | lesser-double   | Peter & Paul     | Peter & Paul     | fullName=SS. Peter and Paul, Apostles; octave=SS. Peter and Paul; octave-rulers=octave-day
+Jun 30        | ix-lessons      | Commem. S. Paul  | Commem. S. Paul  | fullName=Commemoration of S. Paul, Apostle
+# -- July
+Jul 1         | octave-day      | Oct. John Bapt.  | Oct. John Bapt.  | fullName=Octave of S. John the Baptist
+Jul 2         | greater-double  | Visitation BVM   | Visitation BVM   | fullName=The Visitation of the Blessed Virgin Mary
+Jul 4         | ix-lessons      | Trans. Martin    | Trans. Martin    | fullName=Translation of S. Martin, Bishop of Tours. 473
+Jul 6         | ruled-octave-day | Oct. Peter&Paul | Oct. Peter&Paul  | fullName=Octave of SS. Peter and Paul, Apostles
+Jul 7         | ix-lessons      | Tr. Thomas Cant. | Tr. Thomas Cant. | fullName=Translation of S. Thomas, Archbishop of Canterbury, Martyr. 1220
+Sun after Jul 7 | greater-double | Relic Sunday    | Relic Sunday     | fullName=The Commemoration of the Holy Relics
+Jul 11        | iii-lessons     | Trans. Benedict  | Trans. Benedict  | fullName=Translation of S. Benedict, Abbot of Monte Cassino. 543
+Jul 15        | iii-lessons     | Trans. Swithun   | Trans. Swithun   | fullName=Translation of S. Swithun, Bishop of Winchester. 671
+Jul 15        | iii-lessons     | S. Bonaventure   | S. Bonaventure   | fullName=S. Bonaventure, Bishop of Albano. †1274   # [ ]
+Jul 15        | iii-lessons     | Liberation Jerus | Liberation Jerus | fullName=Liberation of Hierusalem, and the Dedication of the Church of the Holy Sepulchre. 1099   # [ ]
+Jul 19        | iii-lessons     | S. Vincent de P. | S. Vincent de P. | fullName=S. Vincent de Paul, Confessor. †1660   # not in Sarum
+Jul 20        | iii-lessons     | S. Margaret      | S. Margaret      | fullName=S. Margaret of Antioch, Virgin and Martyr. †3rd-4th cent.
+Jul 22        | ix-lessons      | Mary Magdalene   | Mary Magdalene   | fullName=S. Mary Magdalene
+Jul 23        | iii-lessons     | S. Bridget       | S. Bridget       | fullName=S. Bridget of Sweden, Abbess of Vadstena. †1373   # [ ]
+Jul 25        | inferior-double | S. James         | S. James         | fullName=S. James the Great, Apostle
+Jul 26        | ix-lessons      | S. Anna          | S. Anna          | fullName=S. Anna, Mother of the Blessed Virgin Mary
+Jul 29        | iii-lessons     | S. Olave         | S. Olave         | fullName=S. Olave, King of Norway, Martyr. †1030   # not in Sarum
+Jul 29        | memorial        | S. Martha        | S. Martha        | fullName=S. Martha of Bethany, Virgin   # not in Sarum
+Jul 31        | iii-lessons     | S. German        | S. German        | fullName=S. German, Bishop of Auxerre. †448
+Jul 31        | memorial        | S. Ignatius Loy. | S. Ignatius Loy. | fullName=S. Ignatius of Loyola, Confessor. †1556   # not in Sarum
+# -- August
+Aug 1         | ix-lessons      | Peter's Chains   | Peter's Chains   | fullName=S. Peter’s Chains
+Aug 1         | memorial        | Holy Machabees   | Holy Machabees   | fullName=The Holy Machabees, Martyrs
+Aug 4         | iii-lessons     | S. Dominic       | S. Dominic       | fullName=S. Dominic, Confessor. †1222   # not in Sarum
+Aug 5         | iii-lessons     | S. Oswald        | S. Oswald        | fullName=S. Oswald, King of Northumbria, Martyr. †642
+Aug 6         | lesser-double   | Transfiguration  | Transfiguration  | fullName=Transfiguration of our Lord Jesus Christ
+Aug 7         | greater-double  | Holy Name        | Holy Name        | fullName=The Most Sweet Name of Jesus; octave=the Holy Name; octave-rulers=throughout
+Aug 10        | ix-lessons      | S. Laurence      | S. Laurence      | fullName=S. Laurence, Deacon, Martyr at Rome. †258
+Aug 12        | memorial        | S. Clare         | S. Clare         | fullName=S. Clare, Abbess at Assisi, Virgin. †1253   # not in Sarum
+Aug 14        | ruled-octave-day | Oct. Holy Name  | Oct. Holy Name   | fullName=Octave of the Name of Jesus
+Aug 15        | greater-double  | Assumption BVM   | Assumption BVM   | fullName=Assumption of the Blessed Virgin Mary; octave=the Assumption; octave-rulers=throughout
+Aug 16        | iii-lessons     | S. Joachim       | S. Joachim       | fullName=S. Joachim, Father of the Blessed Virgin, Confessor   # [ ]
+Aug 18        | iii-lessons     | S. Helen         | S. Helen         | fullName=S. Helen, Empress, Mother of Constantine the Great. †328   # not in Sarum
+Aug 20        | ix-lessons      | S. Bernard       | S. Bernard       | fullName=S. Bernard, Abbot of Clairvaux. †1153   # not in Sarum
+Aug 21        | iii-lessons     | S. Jane Frances  | S. Jane Frances  | fullName=S. Jane Frances de Chantal, Widow. †1641   # [ ]
+Aug 22        | ruled-octave-day | Oct. Assumption | Oct. Assumption  | fullName=Octave of the Assumption
+Aug 24        | inferior-double | S. Bartholomew   | S. Bartholomew   | fullName=S. Bartholomew, Apostle
+Aug 25        | iii-lessons     | S. Hilda         | S. Hilda         | fullName=S. Hilda, Abbess of Whitby, Virgin. †680   # not in Sarum
+Aug 25        | iii-lessons     | S. Louis         | S. Louis         | fullName=S. Louis, King of France, Confessor. †1270   # [ ]
+Aug 28        | inferior-double | S. Augustine     | S. Augustine     | fullName=S. Augustine, Bishop of Hippo, Confessor, Doctor. †430
+Aug 29        | ix-lessons      | Beheading John B | Beheading John B | fullName=Beheading of S. John Baptist
+Aug 31        | iii-lessons     | S. Ayden         | S. Ayden         | fullName=S. Ayden, Bishop of Lindisfarne. †651   # not in Sarum
+# -- September
+Sep 1         | ix-lessons      | S. Giles         | S. Giles         | fullName=S. Giles, Abbot in Provence, Confessor. †c. 712
+Sep 2         | iii-lessons     | S. Stephen K.    | S. Stephen K.    | fullName=S. Stephen, King of Hungary, K.C.   # [ ]
+Sep 4         | iii-lessons     | Trans. Cuthbert  | Trans. Cuthbert  | fullName=Translation of S. Cuthbert, Bishop of Lindisfarne. 995
+Sep 7         | iii-lessons     | S. Evurtius      | S. Evurtius      | fullName=S. Evurtius, Bishop of Orleans. †c. 340   # [ ]
+Sep 8         | greater-double  | Nativity BVM     | Nativity BVM     | fullName=Nativity of the Blessed Virgin Mary; octave=the Nativity of the BVM; octave-rulers=throughout
+Sep 14        | lesser-double   | Holy Cross Day   | Holy Cross Day   | fullName=Exaltation of the Holy Cross. 629
+Sep 14        | memorial        | Cornelius & Cyp. | Cornelius & Cyp. | fullName=SS. Cornelius, Bishop of Rome, †253, and Cyprian, Bishop of Carthage, †258, Martyrs
+Sep 15        | ruled-octave-day | Oct. Nativ. BVM | Oct. Nativ. BVM  | fullName=Octave of the Nativity of the B.V. Mary   # the Kalendar gives no rank; its octave has Rulers throughout
+Sep 16        | ix-lessons      | S. Edith         | S. Edith         | fullName=S. Edith, Abbess of Wilton, Virgin. †984
+Sep 16        | memorial        | S. Ninian        | S. Ninian        | fullName=S. Ninian, Bishop of Candida Casa in Galloway, Apostle of the Southern Picts. †5th cent. (c. 430)   # not in Sarum
+Sep 17        | iii-lessons     | S. Lambert       | S. Lambert       | fullName=S. Lambert, Bishop of Maastricht, Martyr. †c. 709
+Sep 18        | iii-lessons     | S. Hildegard     | S. Hildegard     | fullName=S. Hildegard, Abbess of Bingen, Virgin. †1179   # [ ]
+Sep 19        | iii-lessons     | S. Theodore      | S. Theodore      | fullName=S. Theodore of Tarsus, Bishop of Canterbury. †690   # [ ]
+Sep 21        | inferior-double | S. Matthew       | S. Matthew       | fullName=S. Matthew, Apostle and Evangelist
+Sep 22        | ix-lessons      | S. Maurice       | S. Maurice       | fullName=S. Maurice and his Companions, Martyrs at Agaunum. †c. 286
+Sep 23        | iii-lessons     | S. Thecla        | S. Thecla        | fullName=S. Thecla, Virgin and Protomartyr of Women. †1st cent.
+Sep 26        | iii-lessons     | Cyprian & Just.  | Cyprian & Just.  | fullName=S. Cyprian, Bishop, and S. Justina, Virgin, Martyrs of Antioch. †304   # [ ]
+Sep 27        | iii-lessons     | Cosmas & Damian  | Cosmas & Damian  | fullName=SS. Cosmas and Damian, Martyrs in Cilicia. †c. 297
+Sep 29        | lesser-double   | Michaelmas       | Michaelmas       | fullName=S. Michael and All Angels
+Sep 30        | inferior-double | S. Hierome       | S. Hierome       | fullName=S. Hierome, Priest at Bethlehem, Confessor and Doctor. †420
+# -- October
+Oct 1         | ix-lessons      | S. Remigius      | S. Remigius      | fullName=S. Remigius, Bishop of Rheims. †533   # the Kalendar adds "(†c. 532, and others?)"
+Oct 2         | ix-lessons      | Guardian Angels  | Guardian Angels  | fullName=The Holy Guardian Angels   # not in Sarum
+Oct 4         | ix-lessons      | S. Francis       | S. Francis       | fullName=S. Francis of Assisi, Confessor. †1226   # not in Sarum
+Oct 6         | iii-lessons     | S. Faith         | S. Faith         | fullName=S. Faith, Virgin and Martyr in Aquitaine. †c. 287
+Oct 6         | memorial        | S. Bruno         | S. Bruno         | fullName=S. Bruno, Abbot of La Grande Chartreuse. †1101   # not in Sarum
+Oct 9         | ix-lessons      | S. Denys         | S. Denys         | fullName=S. Denys, Bishop, and his Companions, Martyrs at Paris. †c. 286
+Oct 11        | iii-lessons     | S. Ethelburga    | S. Ethelburga    | fullName=S. Ethelburga, Abbess of Barking, Virgin. †7th cent.   # not in Sarum
+Oct 12        | iii-lessons     | S. Wilfrid       | S. Wilfrid       | fullName=S. Wilfrid, Archbishop of York. †709   # not in Sarum
+Oct 13        | ix-lessons      | Edward Confessor | Edward Confessor | fullName=Translation of S. Edward the Confessor, King. 1163
+Oct 15        | iii-lessons     | S. Teresa        | S. Teresa        | fullName=S. Teresa of Avila, Virgin. †1582   # not in Sarum
+Oct 17        | ix-lessons      | Tr. Etheldreda   | Tr. Etheldreda   | fullName=Translation of S. Etheldreda, Abbess of Ely. 695
+Oct 18        | inferior-double | S. Luke          | S. Luke          | fullName=S. Luke, Evangelist
+Oct 19        | ix-lessons      | S. Fritheswithe  | S. Fritheswithe  | fullName=S. Fritheswithe, Abbess at Oxford, Virgin. †c. 735
+Oct 21        | iii-lessons     | S. Hilarion      | S. Hilarion      | fullName=S. Hilarion, Abbot. †371   # [ ]
+Oct 25        | ix-lessons      | Crispin & Crisp. | Crispin & Crisp. | fullName=SS. Crispin and Crispinian, Martyrs at Soissons. †288
+Oct 26        | iii-lessons     | King Alfred      | King Alfred      | fullName=Alfred, King of the West Saxons, Confessor. †899   # [ ]
+Oct 28        | inferior-double | Simon & Jude     | Simon & Jude     | fullName=SS. Simon and Jude, Apostles
+# -- November
+Nov 1         | greater-double  | All Saints       | All Saints       | fullName=All Saints’ Day
+Nov 2         | ix-lessons      | All Souls        | All Souls        | fullName=Commemoration of All Souls
+Nov 3         | ix-lessons      | S. Winifred      | S. Winifred      | fullName=S. Winifred, Virgin and Martyr. †650
+Nov 4         | iii-lessons     | S. Charles Borr. | S. Charles Borr. | fullName=S. Charles Borromeo, Bishop of Milan. †1584   # [ ]
+Nov 6         | ix-lessons      | S. Leonard       | S. Leonard       | fullName=S. Leonard, Abbot at Limoges. †559
+Nov 8         | iii-lessons     | Saints of ICC    | Saints of ICC    | fullName=Saints, Martyrs, and Doctors of the Independent Catholic Churches   # [ ]
+Nov 8         | memorial        | Four Crowned     | Four Crowned     | fullName=The Four Crowned Martyrs. 3rd cent.   # not in Sarum
+Nov 11        | ix-lessons      | S. Martin        | S. Martin        | fullName=S. Martin, Bishop of Tours. †397
+Nov 13        | iii-lessons     | S. Brice         | S. Brice         | fullName=S. Brice, Bishop of Tours. †444
+Nov 14        | iii-lessons     | S. Erkenwald     | S. Erkenwald     | fullName=S. Erkenwald, Bishop of London. †693   # not in Sarum
+Nov 15        | ix-lessons      | S. Maclou        | S. Maclou        | fullName=S. Maclou, Bishop of Aleth. †621
+Nov 15        | memorial        | S. Gertrude      | S. Gertrude      | fullName=S. Gertrude, Virgin. †1292   # not in Sarum
+Nov 16        | ix-lessons      | Edmund of Cant.  | Edmund of Cant.  | fullName=S. Edmund, Archbishop of Canterbury. †1240
+Nov 16        | iii-lessons     | S. Margaret Scot | S. Margaret Scot | fullName=S. Margaret, Queen of Scotland. †1093   # [ ], not in Sarum
+Nov 17        | ix-lessons      | S. Hugh          | S. Hugh          | fullName=S. Hugh, Bishop of Lincoln. †1200
+Nov 17        | memorial        | S. Greg. Neo-C.  | S. Greg. Neo-C.  | fullName=S. Gregory, Bishop of Neo-Caesarea. †271
+Nov 19        | iii-lessons     | S. Elizabeth     | S. Elizabeth     | fullName=S. Elizabeth, Queen of Hungary. †1231   # not in Sarum
+Nov 20        | ix-lessons      | S. Edmund K.M.   | S. Edmund K.M.   | fullName=S. Edmund, King of East Anglia, Martyr. †870
+Nov 21        | iii-lessons     | Presentation BVM | Presentation BVM | fullName=Presentation of the Blessed Virgin Mary   # [ ]
+Nov 22        | ix-lessons      | S. Cecilia       | S. Cecilia       | fullName=S. Cecilia, Virgin and Martyr at Rome. †230
+Nov 23        | ix-lessons      | S. Clement       | S. Clement       | fullName=S. Clement, Bishop of Rome, Martyr. †c. 100
+Nov 24        | iii-lessons     | S. John of Cross | S. John of Cross | fullName=S. John of the Cross, Confessor at Segovia. †1591   # not in Sarum
+Nov 25        | ix-lessons      | S. Katherine     | S. Katherine     | fullName=S. Katherine, Virgin and Martyr at Alexandria. †307
+Nov 30        | inferior-double | S. Andrew        | S. Andrew        | fullName=S. Andrew, Apostle; octave=S. Andrew; octave-rulers=octave-day
+# -- December
+Dec 3         | ix-lessons      | S. Birin         | S. Birin         | fullName=S. Birin, Bishop of Dorchester in Wessex. †650   # not in Sarum
+Dec 3         | memorial        | S. Francis Xav.  | S. Francis Xav.  | fullName=S. Francis Xavier, Confessor. †1552   # not in Sarum
+Dec 4         | ix-lessons      | S. Osmund        | S. Osmund        | fullName=S. Osmund, Bishop of Salisbury. †1099
+Dec 4         | memorial        | John Damascene   | John Damascene   | fullName=S. John of Damascus, Confessor. †780   # not in Sarum
+Dec 4         | iii-lessons     | S. Clement Alex. | S. Clement Alex. | fullName=S. Clement, Priest at Alexandria. †c. 210   # [ ]
+Dec 5         | iii-lessons     | S. Sabas         | S. Sabas         | fullName=S. Sabas, Abbot. †532   # [ ]
+Dec 6         | ix-lessons      | S. Nicholas      | S. Nicholas      | fullName=S. Nicholas, Bishop of Myra. †4th cent.
+Dec 7         | ruled-octave-day | Oct. S. Andrew  | Oct. S. Andrew   | fullName=Octave of S. Andrew   # the Kalendar says Three Lessons; its octave has Rulers on the Octave Day
+Dec 8         | lesser-double   | Conception BVM   | Conception BVM   | fullName=Conception of the Blessed Virgin Mary
+Dec 13        | ix-lessons      | S. Lucy          | S. Lucy          | fullName=S. Lucy, Virgin and Martyr at Syracuse. †303
+Dec 21        | inferior-double | S. Thomas Ap.    | S. Thomas Ap.    | fullName=S. Thomas, Apostle
+
+[fasts]
+# The Vigils of the Kalendar (Christmas Eve and the Vigil of the Epiphany are in the temporale), and Ember Wednesday
+# in Whitsun week, which is also a lesser double.
+# when        | rank | short | name
+Whitsunday+3  | fast | Ember Wednesday | Ember Wednesday in Whitsun Week
+vij Kal Mar   | fast | Vigil | Vigil of S. Matthias
+Jun 23        | fast | Vigil | Vigil of the Nativity of S. John Baptist
+Jun 28        | fast | Vigil | Vigil of SS. Peter and Paul
+Jul 24        | fast | Vigil | Vigil of S. James
+Aug 14        | fast | Vigil | Vigil of the Assumption
+Aug 23        | fast | Vigil | Vigil of S. Bartholomew
+Sep 7         | fast | Vigil | Vigil of the Nativity of the Blessed Virgin Mary
+Sep 20        | fast | Vigil | Vigil of S. Matthew
+Oct 27        | fast | Vigil | Vigil of SS. Simon and Jude
+Oct 31        | fast | Vigil | Vigil of All Saints
+Nov 29        | fast | Vigil | Vigil of S. Andrew
+Dec 20        | fast | Vigil | Vigil of S. Thomas
+
+[notes]
+# The Kalendar's notes in parentheses: rubrics, which never take the day.
+# when        | note
+Jan 7         | Keys of LXX
+Jan 18        | Earliest day for LXX
+Jan 21        | ☉ in ♒
+Jan 28        | Keys of Quadragesima
+Feb 4         | Earliest day for Ash Wednesday
+Feb 19        | ☉ in ♓
+Mar 10        | Latest day for Ash Wednesday
+Mar 11        | Keys of Easter
+Mar 20        | ☉ in ♈, Equinox
+Mar 22        | Earliest day for Easter
+Apr 15        | Keys of the Rogation Days
+Apr 20        | ☉ in ♉
+Apr 25        | Latest day for Easter
+May 10        | Earliest day for Whitsunday
+May 21        | ☉ in ♊
+Jun 13        | Latest day for Whitsunday
+Jun 22        | ☉ in ♋
+Jul 3         | First of the Dog-days
+Jul 8         | The Commemoration of the Holy Relics, Greater Double, is on the Sunday today or next
+Jul 23        | ☉ in ♌
+Aug 11        | Last of the Dog-days
+Aug 23        | ☉ in ♍
+Sep 23        | ☉ in ♎, Equinox
+Oct 23        | ☉ in ♏
+Nov 23        | ☉ in ♐
+Nov 27        | The Sunday today or following is the First Sunday of Advent
+Dec 16        | Here begins O Sapientia
+Dec 21        | ☉ in ♑
+
+[classes]
+# The Sundays and ferias of the General Rubricks (pp. xxii-xxiv), for the Table of Occurrence. The first line that
+# covers a day gives its class; a weekday in none of them has no class (any feast is kept on it). A feast of the
+# temporale (Easter, Low Sunday, Trinity Sunday ...) or a day in an octave is classed by that instead.
+# when                                    | class          | pick             | history (begun at Mattins on the day)
+# A line may name the history begun on the day it gives its class to, and the book it reads.
+# -- Sundays
+Advent Sunday                             | principal-sunday |                | history=Aspiciens a longe; book=Isaiah
+Easter-14, Palm Sunday                    | principal-sunday                   # Passion Sunday, Palm Sunday
+Sun 2..4 from Advent Sunday               | greater-sunday
+Septuagesima                              | greater-sunday |                  | history=In principio; book=Genesis
+Sun in Septuagesima..Easter-21            | greater-sunday                     # "and all following Sundays till Passion-tide"
+# Lesser Sundays, those on which a new history is begun at Mattins. A Sunday taken by a feast (a double, or an Octave
+# Day or a day within an octave with Rulers) is "occupied": its history is begun on a later Sunday, which is then the
+# Lesser Sunday. (a) the first Sunday after the Octave of the Epiphany; (b) the last unoccupied Sunday before
+# Septuagesima (read "before" for the printed "after"); (c) the last unoccupied Sunday before Ascension Day; (d) the
+# Trinity-tide Sundays with a Respond at First Vespers: the first after Trinity, and the Sundays after July 27,
+# August 27, September 11, 20 and 27, and October 27; (e) the last unoccupied Sunday before Advent.
+# (a) Domine ne in ira belongs to the first Sunday after the Epiphany; a Sunday within the octave (or on the Octave
+# Day) is occupied, so it is begun on the first Sunday after the octave, as Palmer has it.
+Sun in Jan 7..Septuagesima-1              | lesser-sunday  | first unoccupied | history=Domine ne in ira; book=the Pauline Epistles # (a)
+# (b), (c) and (e) begin no history of their own: perhaps Palmer ranks them a little higher to see their services used.
+Sun in Jan 14..Septuagesima-1             | lesser-sunday  | last unoccupied                                  # (b)
+Sun in Easter+14..Rogation Sunday         | lesser-sunday  | last unoccupied                                  # (c)
+Sun in Trinity Sunday+1..Jul 27           | lesser-sunday  | first unoccupied | history=Deus omnium; book=Kings # (d)
+Sun in Jul 28..Aug 27                     | lesser-sunday  | first unoccupied | history=In principio; book=the Sapiential Books # (d)
+Sun in Aug 28..Sep 11                     | lesser-sunday  | first unoccupied | history=Si bona; book=Job       # (d)
+Sun in Sep 12..Sep 20                     | lesser-sunday  | first unoccupied | history=Peto Domine; book=Tobit # (d)
+Sun in Sep 21..Sep 27                     | lesser-sunday  | first unoccupied | history=Adonay; book=Judith     # (d)
+Sun in Sep 28..Oct 27                     | lesser-sunday  | first unoccupied | history=Adaperiat; book=Maccabees # (d)
+Sun in Oct 28..Advent Sunday-1            | lesser-sunday  | first unoccupied | history=Vidi Dominum; book=Ezekiel # (d)
+Sun in Trinity Sunday+1..Advent Sunday-1  | lesser-sunday  | last unoccupied                                  # (e)
+Sun                                       | inferior-sunday                    # all others
+# -- Ferias
+Ash Wednesday, Maundy Thursday, Good Friday, Easter Even, Whitsunday-1 | principal-feria
+Easter-13..Easter-4                                 | greater-feria    # the weekdays from Passion Sunday to Maundy Thursday
+Ash Wednesday+1..Easter-15                          | lesser-feria     # the weekdays from Ash Wednesday to Passion Sunday
+Rogation Sunday+1, Ascension Day-1                  | lesser-feria     # Rogation Monday, the Vigil of Ascension Day
+Wed after Dec 13-2..Wed after Dec 13+3              | lesser-feria     # Ember week in Advent
+Advent Sunday+1..Dec 23                             | inferior-feria   # the other weekdays in Advent (Christmas Eve is a Vigil)
+
+[groups]
+# After the General Rubrics in Pearson. No feast at all on these: Christmas to the Innocents, the Circumcision and
+# the Epiphany; Advent Sunday and Christmas Eve; the days within the Epiphany octave, a Sunday among them included;
+# Septuagesima, Ash Wednesday, the Sundays in Lent, Passion and Palm Sundays; Maundy Thursday to Low Sunday; Ascension
+# Day; Whitsun Eve to Trinity Sunday; Corpus Christi. (The Octave day itself is not closed: on a Sunday, an Inferior
+# Sunday, it is kept with a memory of the Sunday, as Palmer has it.)
+closed = Dec 25..Dec 28, Jan 1, Jan 6, Advent Sunday, Dec 24, Jan 7..Jan 12, Septuagesima, Ash Wednesday, sunday in Ash Wednesday..Palm Sunday, Maundy Thursday..Low Sunday, Ascension Day, Whitsunday-1..Trinity Sunday, Corpus Christi
+# Greater Sundays admit only principal and greater doubles.
+greater-sundays = sunday in Advent Sunday..Dec 24, Sexagesima, Quinquagesima
+# Lesser Sundays admit any double: the Sixth Day in the Octave of Christmas when it is a Sunday (from the Octave of
+# Christmas to the Epiphany there are no Sundays as such), Rogation Sunday, the Sunday after Ascension.
+lesser-sundays = sunday in Dec 29..Jan 5, Rogation Sunday, Ascension Day+3
+# (Inferior Sundays, after the Epiphany octave, Easter ij-iiij and after Trinity, admit any feast of three lessons
+# or more.)
+
+[precedence]
+# the day                                 | the feast                      | then
+# A feast put off its own day by a higher one moved onto it is moved on in turn if it has nine lessons; in Lent it
+# is only commemorated.
+Ash Wednesday..Easter-8                   | displaced                      | commemorate
+*                                         | displaced ix-lessons or higher | move
+*                                         | displaced                      | commemorate
+# Nothing moved is kept on a Sunday, on Monday to Wednesday in Holy Week, or within the octave of the Ascension.
+sunday                                    | moved                          | move
+Easter-6..Easter-4                        | moved                          | move
+Ascension Day+1..Ascension Day+6          | moved                          | move
+# Otherwise a feast a day turns away is moved if it has nine lessons, else commemorated.
+closed                                    | ix-lessons or higher           | move
+closed                                    | *                              | commemorate
+greater-sundays                           | greater-double or higher       | feast
+greater-sundays                           | ix-lessons or higher           | move
+greater-sundays                           | *                              | commemorate
+lesser-sundays                            | inferior-double or higher      | feast
+lesser-sundays                            | ix-lessons or higher           | move
+lesser-sundays                            | *                              | commemorate
+# From Passion Sunday to Wednesday in Holy Week only doubles are kept, and on the other weekdays of Lent no feast of
+# three lessons; the feasts turned away are passed over (commemorated), not moved.
+Easter-14..Easter-4                       | inferior-double or higher      | feast
+Easter-14..Easter-4                       | *                              | commemorate
+Ash Wednesday..Easter-15                  | ix-lessons or higher           | feast
+Ash Wednesday..Easter-15                  | *                              | commemorate
+# The Inferior Sundays, the Ember days (Advent and September) and the Rogation days admit any feast of three lessons.
+sunday, fast                              | iii-lessons or higher          | feast
+sunday, fast                              | *                              | commemorate
+*                                         | *                              | feast

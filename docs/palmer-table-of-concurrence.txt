@@ -1,0 +1,36 @@
+Palmer, The Diurnal, p. xxxvi: TABLE OF CONCURRENCE ("i.e. when Second Vespers of one Feast falls on the same day as
+First Vespers of a Feast following"). Transcribed 2026-12-10 from missale.pdf (rendered page 34).
+
+A = Second Vespers (the rows), B = First Vespers of the day following (the columns). "-" is a blank cell.
+
+Columns (B), left to right as printed:
+  B1  Octave Day without Rulers
+  B2  Octave Day with Rulers
+  B3  Simple of iii lessons
+  B4  Simple of ix lessons, and Simple of iii lessons with Rulers
+  B5  Lesser and Inferior Double
+  B6  Principal and Greater Double
+  B7  Lesser and Inferior Sunday
+  B8  Greater Sunday
+  B9  Principal Sunday
+
+A (rows)                                   | B1 | B2 | B3 | B4 | B5 | B6 | B7 | B8 | B9
+-------------------------------------------+----+----+----+----+----+----+----+----+----
+A1  Principal Sunday                       |  - |  2 |  3 |  1 |  1 |  1 |  - |  - |  -
+A2  Greater Sunday                         |  - |  2 |  2 |  1 |  1 |  1 |  - |  - |  -
+A3  Lesser and Inferior Sunday             |  2 |  1 |  2 | 1* |  1 |  1 |  - |  - |  -
+A4  Principal and Greater Double           |  - |  2 |  3 |  2 |  2 |  1 |  2 |  2 |  1
+A5  Lesser and Inferior Double             |  - |  2 | 2† |  2 |  1 |  1 |  2 |  2 |  1
+A6  Simple of ix, and of iii with Rulers   |  2 |  1 |  2 |  1 |  1 |  1 |  1 |  1 |  1
+A7  Octave Day with Rulers                 |  2 |  1 |  2 |  2 |  1 |  1 |  2 |  1 |  1
+A8  Principal Feria                        |  - |  3 |  3 | 3‡ | 3‡ | 3‡ |  - |  - |  -
+
+Key:
+  1. Service of B. Memory of A.
+  2. Service of A. Memory of B.
+  3. All of A. Nothing of B.
+
+Footnotes:
+  *  On the Feasts of S. Edith and S. Maurice No. 2.
+  †  On Low Sunday No. 3.
+  ‡  On Ash Wednesday No. 1.

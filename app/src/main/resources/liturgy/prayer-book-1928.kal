@@ -1,5 +1,5 @@
 # The Book of Common Prayer, 1928 (the Proposed, or Deposited, Book): its temporale, its Kalendar of holy days,
-# and its Table V, "When two Holy-days fall upon the same day". (Sarum shares this temporale for now.)
+# and its Table V, "When two Holy-days fall upon the same day". (sarum.kal has a copy of this temporale for now.)
 #
 # Source: the Society of Archbishop Justus transcription of the 1928 front matter, checked against archive.org
 # scans of the 1927 and 1928 printings, with the 1662 calendar for comparison. The greater feasts are the 1928
@@ -30,7 +30,7 @@
 #   fast          Ember and Rogation days, and the vigils
 #   rubric        a note in the Kalendar
 #   feria         a weekday with a name of its own but no rank (Wednesday in Easter Week)
-# Principal and greater days are drawn in red on the watch face.
+# Principal and greater days are drawn in red on the watch face. Sarum's ranks are listed in sarum.kal.
 #
 # [temporale]   when | rank | short | name | attributes
 #   when    a date, or several separated by commas, or
@@ -66,8 +66,13 @@
 #           A..B except Sun                 the days of one, less those of another
 #           Fri except Dec 25..Jan 6        (a span may run over New Year)
 #
-# [sanctorale]  when | rank | short | name | fullName=...
-#   short and name as in the temporale; fullName (optional) the full title
+# [sanctorale]  when | rank | short | name | attributes
+#   short and name as in the temporale. Attributes, separated by ';' (both optional): fullName=... the full title;
+#   rulers, a feast of three lessons with Rulers (Sarum). Where several feasts fall on one day, the highest is the
+#   day's feast (between equals, the earlier line) and the others are commemorated with whatever the day keeps.
+#
+# [notes]       when | note
+#   Rubrics written against a day ("Keys of LXX"): shown with it, but never the day kept.
 #
 # [groups]      name = day, day, ...        a name for a set of days, used in [precedence]
 #
@@ -82,6 +87,10 @@
 #   the feast   *, greater, lesser, rubric  any feast, or any of that rank
 #               St Andrew                   a feast by its short name
 #               moved, moved greater        one already moved from its own day
+#               lesser or higher            any of that rank or a higher one
+#               displaced, displaced lesser one put off its own day by a higher feast moved onto it: such a
+#                                           line decides only for these, and only such a line does (move,
+#                                           commemorate or omit; with none that fits, it is omitted)
 #   then        feast        the feast is kept; the day is commemorated
 #               both         the feast is kept, and the fast with it: the fast until Evensong, the feast from it
 #               omit         the day is kept; the feast is left out this year
@@ -278,6 +287,9 @@ closed = Dec 25..Dec 28, Jan 1, Jan 6, Ash Wednesday, Palm Sunday..Low Sunday, A
 
 [precedence]
 # the day                                   | the feast         | then
+# A feast put off its own day by a higher one moved onto it.
+*                                           | displaced greater | move
+*                                           | displaced         | omit
 Advent Sunday                               | St Andrew         | move to Tue after Advent Sunday     # Table V
 Palm Sunday..Low Sunday                     | greater           | move to Tue after Low Sunday        # Table V
 Whitsunday..Trinity Sunday                  | St Barnabas       | move to Tue after Trinity Sunday    # Table V
