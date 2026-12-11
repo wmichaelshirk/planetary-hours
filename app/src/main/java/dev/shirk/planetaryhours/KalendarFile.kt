@@ -260,7 +260,11 @@ class KalendarFile private constructor(
         for (o in octaveDays(date).sortedBy { it.dayClass.ordinal }) {
             if (o.isOctaveDay && written) continue
             val wd = date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
-            val name = if (o.isOctaveDay) "The Octave of ${o.of}" else "$wd in the 8ve of ${o.of}"
+            // Too long for the face, the weekday is shortened: "Wed. in the 8ve of SS. Peter and Paul".
+            val name = if (o.isOctaveDay) "The Octave of ${o.of}" else "$wd in the 8ve of ${o.of}".let { n ->
+                if (n.length <= Liturgy.NAME_MAX) n
+                else "${date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)}. in the 8ve of ${o.of}"
+            }
             val fullName = if (o.isOctaveDay) name else "$wd in the Octave of ${o.of}"
             val rank = when {
                 !o.isOctaveDay -> null

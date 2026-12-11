@@ -27,7 +27,7 @@ import java.time.temporal.TemporalAdjusters
  *
  * This is a simplified form of the Sarum *Pica*, not the whole of it: the finer distinctions between
  * doubles of equal rank are not modelled. Concurrence (first and second Evensong) is the Prayer Book's `[evensong]` on
- * the face ([forFace]), and Sarum's Table of Concurrence, `[concurrence]` ([vespers]; not yet on the face).
+ * the face ([forFace]), and Sarum's Table of Concurrence, `[concurrence]` ([vespers]), both on the face.
  */
 object Liturgy {
 
@@ -234,21 +234,29 @@ object Liturgy {
      * abstinence from the Table of Fasts only marks the feast. From Evensong ([evening] true) nothing is a fast, and
      * Evensong is either today's, showing the day kept (the feast, on such a day), or the First Evensong of tomorrow
      * (a Sunday or greater feast, as the kalendar file's `[evensong]` decides), showing tomorrow.
-     * Sarum (for now) shows the temporale alone, all day.
+     *
+     * Sarum shows the day kept by the Table of Occurrence: a feast, an octave day or a day within an octave ("Monday in
+     * the 8ve of the Epiphany") by its name, else the temporale; a fast kept beside a feast marks the feast all morning.
+     * Its evening is by the Table of Concurrence ([vespers]): the First Vespers of tomorrow, or the day's own.
      */
     fun forFace(date: LocalDate, rite: Rite, finalJ: Boolean = true, evening: Boolean = false): TemporalDay {
         val t = temporale(date, rite, finalJ)
-        if (rite != Rite.PRAYER_BOOK) return t
         val file = rite.kalendar
         val day = day(date, rite, finalJ)
         if (evening) {
             val tomorrow = date.plusDays(1)
-            if (file.evensongIsTomorrow(date, day.observance, day(tomorrow, rite, finalJ).observance)) {
-                return forFace(tomorrow, rite, finalJ).copy(fast = false)
-            }
+            val ofTomorrow = vespers(date, rite, finalJ)?.ofTomorrow
+                ?: file.evensongIsTomorrow(date, day.observance, day(tomorrow, rite, finalJ).observance)
+            if (ofTomorrow) return forFace(tomorrow, rite, finalJ).copy(fast = false)
         }
         val fast = !evening &&
             (day.fast != null || day.observance?.rank == Rank.FAST || day.observance?.rank == Rank.GREATER_FAST)
+        if (file.occurrence != null) {
+            // The day's own temporale is shown as the temporale names it; anything else kept, by its own name.
+            val o = day.observance?.takeIf { it.kind == Kind.SANCTORAL || it.short != t.short } ?: return t.copy(fast = fast)
+            val degree = if (o.rank?.red == true) Degree.PRINCIPAL else Degree.OBSERVANCE
+            return TemporalDay(o.fullName, o.short, o.name, degree, fast)
+        }
         val o = day.observance?.takeIf { it.kind == Kind.SANCTORAL } ?: return t.copy(fast = fast)
         // The morning of a named fast kept with a feast belongs to the fast.
         val namedFast = file.temporale(date.year, finalJ)[date]?.rank

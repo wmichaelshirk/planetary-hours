@@ -679,8 +679,24 @@ class LiturgyTest {
         // St Nicolas gives way to Advent ij (December 6, 2026); a plain weekday keeps the temporale.
         assertEquals("The Second Sunday in Advent", face(PRAYER_BOOK, 2026, 12, 6).name)
         assertEquals("Monday after Advent ij", face(PRAYER_BOOK, 2026, 12, 7).name)
-        // Sarum shows the temporale alone, for now.
-        assertEquals(Liturgy.temporale(LocalDate.of(2026, 9, 16), SARUM), face(SARUM, 2026, 9, 16))
+        // Sarum shows the day kept: S. Edith (nine lessons) on Ember Wednesday 2026, with the fast; a plain weekday,
+        // the temporale; a day within an octave by its name.
+        face(SARUM, 2026, 9, 16).let { assertEquals("S. Edith", it.short); assertTrue(it.fast); assertEquals(Liturgy.Degree.OBSERVANCE, it.degree) }
+        assertEquals(Liturgy.temporale(LocalDate.of(2026, 12, 10), SARUM), face(SARUM, 2026, 12, 10))
+        assertEquals("Sunday in the 8ve of the Epiphany", face(SARUM, 2026, 1, 11).name)
+        // Too long with the weekday in full, it is shortened; the full name keeps it.
+        face(SARUM, 2026, 7, 3).let {
+            assertEquals("Fri. in the 8ve of SS. Peter and Paul", it.name)
+            assertEquals("Friday in the Octave of SS. Peter and Paul", it.fullName)
+        }
+        // Sarum's evening, by the Table of Concurrence: Saturday gives way to the Sunday, the Sunday to S. Lucy
+        // (2026); the Vigil of the Epiphany to the feast, its fast over; S. Lucy keeps her own.
+        fun evening(y: Int, m: Int, d: Int) = Liturgy.forFace(LocalDate.of(y, m, d), SARUM, evening = true)
+        assertEquals("The Third Sunday in Advent", evening(2026, 12, 12).name)
+        assertEquals("S. Lucy", evening(2026, 12, 13).short)
+        assertEquals("S. Lucy", evening(2026, 12, 14).short)
+        assertTrue(face(SARUM, 2026, 1, 5).fast)
+        evening(2026, 1, 5).let { assertEquals("Epiphany", it.short); assertFalse(it.fast); assertEquals(Liturgy.Degree.PRINCIPAL, it.degree) }
         // Fasts: beside a feast, beside a weekday, the day itself. The name is as it would be without.
         assertEquals("Thursday after Ash Wednesday", face(PRAYER_BOOK, 2026, 2, 19).name)
         assertTrue(face(PRAYER_BOOK, 2026, 12, 4).fast) // St Clement Alex., a Friday
@@ -692,30 +708,34 @@ class LiturgyTest {
         val tooLong = sortedSetOf<String>()
         var d = LocalDate.of(2020, 1, 1)
         while (d.year <= 2040) {
-            val f = Liturgy.forFace(d, PRAYER_BOOK)
-            if (f.name.length > Liturgy.NAME_MAX) tooLong += "'${f.name}'"
+            for (rite in Liturgy.Rite.entries) {
+                val f = Liturgy.forFace(d, rite)
+                if (f.name.length > Liturgy.NAME_MAX) tooLong += "'${f.name}'"
+            }
             d = d.plusDays(1)
         }
         assertEquals(emptySet<String>(), tooLong)
     }
 
-    /** Writes what the top of the face shows, Prayer Book, 2026-2027, to build/liturgy/face-prayer_book.txt. */
+    /** Writes what the top of the face shows, each rite, 2026-2027, to build/liturgy/face-<rite>.txt. */
     @Test
     fun dumpFace() {
-        val out = StringBuilder()
-        var d = LocalDate.of(2026, 1, 1)
-        while (d.year <= 2027) {
-            fun show(f: Liturgy.TemporalDay) = (if (f.fast) "${Liturgy.FAST}  " else "") + f.name +
-                (if (f.degree == Liturgy.Degree.PRINCIPAL) "  (red)" else "")
-            val morning = Liturgy.forFace(d, PRAYER_BOOK)
-            val evening = Liturgy.forFace(d, PRAYER_BOOK, evening = true)
-            out.append(d).append(' ').append(d.dayOfWeek.name.take(3)).append("  ").append(show(morning))
-                .append(if (evening != morning.copy(fast = false)) "   / Evensong: ${show(evening)}" else "")
-                .append('\n')
-            d = d.plusDays(1)
+        for (rite in Liturgy.Rite.entries) {
+            val out = StringBuilder()
+            var d = LocalDate.of(2026, 1, 1)
+            while (d.year <= 2027) {
+                fun show(f: Liturgy.TemporalDay) = (if (f.fast) "${Liturgy.FAST}  " else "") + f.name +
+                    (if (f.degree == Liturgy.Degree.PRINCIPAL) "  (red)" else "")
+                val morning = Liturgy.forFace(d, rite)
+                val evening = Liturgy.forFace(d, rite, evening = true)
+                out.append(d).append(' ').append(d.dayOfWeek.name.take(3)).append("  ").append(show(morning))
+                    .append(if (evening != morning.copy(fast = false)) "   / Evensong: ${show(evening)}" else "")
+                    .append('\n')
+                d = d.plusDays(1)
+            }
+            java.io.File("build/liturgy").mkdirs()
+            java.io.File("build/liturgy/face-${rite.name.lowercase()}.txt").writeText(out.toString())
         }
-        java.io.File("build/liturgy").mkdirs()
-        java.io.File("build/liturgy/face-prayer_book.txt").writeText(out.toString())
     }
 
     @Test

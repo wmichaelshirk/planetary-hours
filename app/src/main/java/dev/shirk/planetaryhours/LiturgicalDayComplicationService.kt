@@ -18,8 +18,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * "Liturgical day": the day kept ([Liturgy.forFace]: in the Prayer Book a saint's day that wins its date,
- * else the temporale; Sarum shows the temporale alone for now).
+ * "Liturgical day": the day kept ([Liturgy.forFace]: a saint's day that wins its date, else the temporale; in
+ * Sarum also an octave, by the Table of Occurrence).
  * Text = the day's name ([Liturgy.TemporalDay.name], "Monday after Advent ij"), with no title; content
  * description = its full name ([Liturgy.TemporalDay.fullName], "Monday after the Second Sunday in Advent").
  *
@@ -28,7 +28,8 @@ import java.time.ZoneId
  * day (min 0, max 7), so our watch face can style the day by rank and write "fast" before it (WFF can't
  * read colours or spans from the provider).
  * Two timeline entries per local day: until the start of the twelfth (last) hour of the day, and from it, when
- * Evensong begins: a fast is over, and a Sunday or greater feast may already have begun ([Liturgy.forFace]).
+ * Evensong begins: a fast is over, and a Sunday or greater feast may already have begun ([Liturgy.forFace]; in
+ * Sarum, by the Table of Concurrence).
  * The hour comes from the cached location; without one, from the time zone's meridian at the equator (about
  * 5 pm standard time).
  */

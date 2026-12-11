@@ -94,7 +94,10 @@
         `lesser-sunday, inferior-sunday`) with the three footnotes as lines; `Liturgy.vespers()` (dump:
         `LiturgyTest.dumpVespers`). A day that is no row (feria, Vigil, day in an octave, iii lessons) gives way to a
         column; a morrow that is no column has no First Vespers; a blank cell reads as 2. † never arises 2020-2040.
-     4. The face showing the day kept for Sarum, and its evening from `vespers()` (the fast ending at Vespers).
+     4. ~~The face~~ done 2026-12-11: Sarum shows the day kept (feast, octave, else the temporale), the fast marking
+        it until Vespers, and the evening from `vespers()`. Octave weekdays too long for the arc are shortened ("Fri.
+        in the 8ve of SS. Peter and Paul"); the Nativity BVM's octave is `octave=the Nativity BVM`. To check on the
+        watch. Seen in the dump: the Vigil of S. Thomas marks Advent iiij (Sun Dec 20 2026) as a fast (below).
      - Lesser Sundays in Trinity-tide (those with a Respond at First Vespers): fixed as "first Sunday after
        <kalendar date>" etc. They keep their names but may rise in rank. Needs the list from Palmer.
      - A Vigil falling on a Sunday is kept on the Saturday (e.g. the Vigil of S. Thomas, Sunday Dec 20 2026).
