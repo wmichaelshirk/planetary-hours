@@ -150,7 +150,7 @@ object Liturgy {
     )
 
     /** The word the watch face writes to the left of a fast day's name. */
-    const val FAST = "fast"
+    const val FAST = "Fast."
 
     /**
      * The temporale alone for [date], ignoring the sanctorale. Every day has a name: its own line of the

@@ -1476,42 +1476,47 @@
              RANGED_VALUE only: the Planetary Hours "Liturgical day" provider sends the day's rank as the value
              (0 feria, 1 observance, 2 Sunday, 3 principal), plus 4 on a fast day; principal days are drawn in red. Two
              copies of the text, grey and red, switched by group alpha (a Transform on alpha in the same element as the
-             ambient Variant would fight it). On a fast day the word "fast" stands alone in dark grey at the far end of
+             ambient Variant would fight it). On a fast day the word "Fast." stands alone in dark grey at the far end of
              the left arc (275 -> 292, align END), wherever the day begins. Last in the document so the existing slots
-             keep their numbering. -->
+             keep their numbering.
+             The slot is full-screen with an arc-shaped bounding area round the top of the rim (265 -> 455), because a
+             slot's bounding area clips its drawing: in the old 390 x 120 box (x 30, y 0) "fast", at y ~150-210, was
+             cut off and never showed (found 2026-12-11, the first Friday after it was added). The arc also keeps the
+             slot's tap area off the centre dial. -->
         <ComplicationSlot
             slotId="3"
             displayName="Top"
-            x="30" y="0" width="390" height="120"
+            x="0" y="0" width="450" height="450"
             supportedTypes="RANGED_VALUE EMPTY">
             <DefaultProviderPolicy
                 primaryProvider="dev.shirk.planetaryhours/dev.shirk.planetaryhours.LiturgicalDayComplicationService"
                 primaryProviderType="RANGED_VALUE"
                 defaultSystemProvider="EMPTY"
                 defaultSystemProviderType="EMPTY" />
-            <BoundingBox x="0" y="0" width="390" height="120" />
+            <BoundingArc centerX="225" centerY="225" width="450" height="450"
+                         startAngle="265" endAngle="455" thickness="70" />
 
             <Complication type="RANGED_VALUE">
-                <!-- A fast day: "fast" in dark grey, at the far end of the left arc. -->
-                <Group name="liturgyFast" x="0" y="0" width="390" height="120" alpha="0">
+                <!-- A fast day: "Fast." in dark grey, at the far end of the left arc. -->
+                <Group name="liturgyFast" x="0" y="0" width="450" height="450" alpha="0">
                     <Transform target="alpha" value="[COMPLICATION.RANGED_VALUE_VALUE] &gt; 3.5 ? 255 : 0" />
-                    <PartText x="0" y="0" width="390" height="120">
+                    <PartText x="0" y="0" width="450" height="450">
                         <Variant mode="AMBIENT" target="alpha" value="150" />
-                        <TextCircular centerX="195" centerY="225" width="416" height="416"
+                        <TextCircular centerX="225" centerY="225" width="416" height="416"
                                       startAngle="275" endAngle="292" direction="CLOCKWISE" align="END">
                             <Font family="manufacturing_consent" size="34" color="#ff808080">
                                 <OutGlow color="#ff000000" radius="3" />
-                                <Template><![CDATA[fast]]></Template>
+                                <Template><![CDATA[Fast.]]></Template>
                             </Font>
                         </TextCircular>
                     </PartText>
                 </Group>
                 <!-- Every day but the principal ones: light grey like the civil ring. -->
-                <Group name="liturgyPlain" x="0" y="0" width="390" height="120">
+                <Group name="liturgyPlain" x="0" y="0" width="450" height="450">
                     <Transform target="alpha" value="([COMPLICATION.RANGED_VALUE_VALUE] &gt; 2.5 &amp;&amp; [COMPLICATION.RANGED_VALUE_VALUE] &lt; 3.5) || [COMPLICATION.RANGED_VALUE_VALUE] &gt; 6.5 ? 0 : 255" />
-                    <PartText x="0" y="0" width="390" height="120">
+                    <PartText x="0" y="0" width="450" height="450">
                         <Variant mode="AMBIENT" target="alpha" value="150" />
-                        <TextCircular centerX="195" centerY="225" width="416" height="416"
+                        <TextCircular centerX="225" centerY="225" width="416" height="416"
                                       startAngle="295" endAngle="425" direction="CLOCKWISE" align="CENTER">
                             <Font family="manufacturing_consent" size="34" color="#ffd0d0d0">
                                 <OutGlow color="#ff000000" radius="3" />
@@ -1521,11 +1526,11 @@
                     </PartText>
                 </Group>
                 <!-- Principal days (Christmas, Easter, Whitsunday...): rubric red. -->
-                <Group name="liturgyPrincipal" x="0" y="0" width="390" height="120" alpha="0">
+                <Group name="liturgyPrincipal" x="0" y="0" width="450" height="450" alpha="0">
                     <Transform target="alpha" value="([COMPLICATION.RANGED_VALUE_VALUE] &gt; 2.5 &amp;&amp; [COMPLICATION.RANGED_VALUE_VALUE] &lt; 3.5) || [COMPLICATION.RANGED_VALUE_VALUE] &gt; 6.5 ? 255 : 0" />
-                    <PartText x="0" y="0" width="390" height="120">
+                    <PartText x="0" y="0" width="450" height="450">
                         <Variant mode="AMBIENT" target="alpha" value="150" />
-                        <TextCircular centerX="195" centerY="225" width="416" height="416"
+                        <TextCircular centerX="225" centerY="225" width="416" height="416"
                                       startAngle="295" endAngle="425" direction="CLOCKWISE" align="CENTER">
                             <Font family="manufacturing_consent" size="34" color="#ffe04a3a">
                                 <OutGlow color="#ff000000" radius="3" />
