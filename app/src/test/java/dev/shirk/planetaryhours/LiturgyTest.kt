@@ -266,6 +266,38 @@ class LiturgyTest {
     }
 
     @Test
+    fun sarumVigilOnSundayIsKeptOnSaturday() {
+        fun day(y: Int, m: Int, d: Int) = Liturgy.day(LocalDate.of(y, m, d), SARUM)
+        // The Vigil of S. Matthew, Sunday September 20, 2026: kept on the Saturday (also Ember Saturday, the day's fast).
+        assertNull(day(2026, 9, 20).fast)
+        assertEquals("Vigil of S. Matthew", SARUM.kalendar.fast(LocalDate.of(2026, 9, 19))?.name)
+        assertNull(SARUM.kalendar.fast(LocalDate.of(2026, 9, 20)))
+        // The Vigil of S. Andrew, Advent Sunday 2026: Saturday November 28, a plain feria, keeps it.
+        assertEquals("Vigil of S. Andrew", day(2026, 11, 28).fast?.fullName)
+        assertTrue(Liturgy.forFace(LocalDate.of(2026, 11, 28), SARUM).fast)
+        assertFalse(Liturgy.forFace(LocalDate.of(2026, 11, 29), SARUM).fast)
+        assertFalse(Liturgy.forFace(LocalDate.of(2026, 9, 20), SARUM).fast)
+        // The Vigil of S. Thomas, Sunday December 20, 2026: Advent iiij is no fast; the Saturday is Ember Saturday.
+        assertFalse(Liturgy.forFace(LocalDate.of(2026, 12, 20), SARUM).fast)
+        assertTrue(Liturgy.forFace(LocalDate.of(2026, 12, 19), SARUM).fast)
+        // On a weekday, on its own day.
+        assertEquals("Vigil of S. Matthew", day(2027, 9, 20).fast?.fullName)
+        // Christmas Eve on a Sunday (2028) takes the day from Advent iiij, but its fast is kept on the Saturday, also
+        // Ember Saturday. The Vigil of the Epiphany on a Sunday (2031) likewise; its Saturday is the Octave of Childermas.
+        fun face(y: Int, m: Int, d: Int) = Liturgy.forFace(LocalDate.of(y, m, d), SARUM)
+        face(2028, 12, 24).let { assertEquals("Christmas Eve", it.short); assertFalse(it.fast) }
+        assertEquals(listOf("Advent iiij"), day(2028, 12, 24).commemorations.map { it.short })
+        assertEquals("The Vigil of Christmas", SARUM.kalendar.fast(LocalDate.of(2028, 12, 23))?.name)
+        assertTrue(face(2028, 12, 23).fast)
+        face(2031, 1, 5).let { assertEquals("Epiphany Eve", it.short); assertFalse(it.fast) }
+        assertEquals("Vigil of the Epiphany", day(2031, 1, 4).fast?.fullName)
+        assertTrue(face(2031, 1, 4).fast)
+        // On a weekday, the Vigil keeps its own day and fast.
+        face(2026, 12, 24).let { assertEquals("Christmas Eve", it.short); assertTrue(it.fast) }
+        assertNull(SARUM.kalendar.fast(LocalDate.of(2026, 12, 23)))
+    }
+
+    @Test
     fun blackLetterDayOnSundayGivesWay() {
         // St Nicholas, December 6, 2026, is the Second Sunday in Advent.
         assertEquals("Advent ij", short(PRAYER_BOOK, 2026, 12, 6))
@@ -424,7 +456,8 @@ class LiturgyTest {
         assertTrue(Liturgy.day(LocalDate.of(2026, 9, 16), SARUM).commemorations.any { it.short == "S. Ninian" })
         assertTrue(sarum.feasts.single { it.short == "S. Dunstan" }.rulers)
         assertFalse(sarum.feasts.single { it.short == "S. Pancras" }.rulers)
-        assertEquals("Vigil of S. Andrew", sarum.fast(LocalDate.of(2026, 11, 29))?.name)
+        assertEquals("Vigil of S. Andrew", sarum.fast(LocalDate.of(2027, 11, 29))?.name)
+        assertEquals("Vigil of S. Andrew", sarum.fast(LocalDate.of(2026, 11, 28))?.name) // Nov 29 is Advent Sunday
         assertEquals("Vigil of S. Matthias", sarum.fast(LocalDate.of(2028, 2, 23))?.name) // vij Kal Mar, leap year too
         assertEquals(listOf("Keys of LXX"), sarum.notes(LocalDate.of(2027, 1, 7)))
         assertNull(sarum.feast(LocalDate.of(2027, 1, 7))) // a note is never the day kept
@@ -587,7 +620,7 @@ class LiturgyTest {
         assertEquals("test.kal:2: {n} needs a series (Sun 2..4 after ...)",
             error("[temporale]\nEaster | principal | Easter {n} | Easter Day"))
         assertEquals("test.kal:2: unknown template {m}", error("[temporale]\nSun 1..2 after Easter | sunday | Easter {m} | x"))
-        assertEquals("test.kal:2: unknown attribute 'colour' (fullName, week, weekdays, ref, before, octave, octave-rulers)",
+        assertEquals("test.kal:2: unknown attribute 'colour' (fullName, week, weekdays, ref, before, octave, octave-rulers, anticipate, over-sunday)",
             error("[temporale]\nEaster | principal | Easter Day | Easter Day | colour=red"))
         assertEquals("test.kal:4: a displaced feast is moved, commemorated or omitted",
             error("[sanctorale]\nJan 25 | greater | St Paul | Conversion\n[precedence]\n* | displaced | feast"))

@@ -50,7 +50,7 @@
 Advent Sunday                            | sunday       | Advent Sunday    | The First Sunday in Advent       | week=Advent {1}
 Sun 2..4 from Advent Sunday              | sunday       | Advent {n}       | The {Nth} Sunday in Advent
 Wed after Dec 13, Wed after Dec 13+2, Wed after Dec 13+3 | fast | Ember {Wd}  | Ember {Wd} in Advent
-Dec 24                                   | fast         | Christmas Eve    | Christmas Eve                    | fullName=The Vigil of Christmas
+Dec 24                                   | fast         | Christmas Eve    | Christmas Eve                    | fullName=The Vigil of Christmas; over-sunday; anticipate
 # -- Christmas to the Epiphany
 Dec 25                                   | principal-double | Christmas Day | The Nativity of our Lord         | fullName=The Nativity of our Lord, commonly called Christmas Day; octave=Christmas
 Dec 26                                   | lesser-double | S. Stephen       | S. Stephen’s Day                 | octave; octave-rulers=octave-day
@@ -61,7 +61,7 @@ Dec 30                                   | feria         | Christmas 8ve vj | Si
 Sun in Dec 30..Dec 30                    | sunday       | Christmas 8ve vj  | Sunday in the 8ve of Christmas    | fullName=The Sixth Day in the Octave of Christmas
 Dec 31                                   | ix-lessons   | S. Silvester      | S. Silvester                     | fullName=S. Silvester, Pope. †335.
 Jan 1                                    | lesser-double | Circumcision     | The Circumcision of our Lord
-Jan 5                                    | fast         | Epiphany Eve | Vigil of the Epiphany
+Jan 5                                    | fast         | Epiphany Eve | Vigil of the Epiphany              | over-sunday; anticipate
 Jan 6                                    | principal-double | Epiphany      | The Epiphany of our Lord         | fullName=The Epiphany, or the Manifestation of Christ to the Gentiles; octave=the Epiphany; octave-rulers=throughout
 # -- The Epiphany to Septuagesima
 Sun after Jan 6                          | sunday       | Epiphany {1}     | The First Sunday after Epiphany  | fullName=The First Sunday after the Epiphany
@@ -336,21 +336,26 @@ Dec 21        | inferior-double | S. Thomas Ap.    | S. Thomas Ap.    | fullName
 
 [fasts]
 # The Vigils of the Kalendar (Christmas Eve and the Vigil of the Epiphany are in the temporale), and Ember Wednesday
-# in Whitsun week, which is also a lesser double.
-# when        | rank | short | name
+# in Whitsun week, which is also a lesser double. Only the fast of a Vigil is modelled, kept beside whatever the day
+# keeps. Pearson: "The Fast of a Vigil is kept on the Saturday if the Feast fall on the Monday" (`anticipate`); the
+# Vigil itself stays on the Sunday, where it is ruled (Sarum Chant Topical Guide, "Vigils"), which is not modelled.
+# Pearson's list adds S. Lawrence and lacks S. Matthias; this one is Palmer's Kalendar (Palmer for the dates and
+# rules, Pearson where Palmer is silent). Christmas Eve and the Vigil of the Epiphany, in the temporale, take a Sunday
+# from the Sunday (`over-sunday`), their fasts likewise kept on the Saturday (`anticipate`).
+# when        | rank | short | name                                             | attributes
 Whitsunday+3  | fast | Ember Wednesday | Ember Wednesday in Whitsun Week
-vij Kal Mar   | fast | Vigil | Vigil of S. Matthias
-Jun 23        | fast | Vigil | Vigil of the Nativity of S. John Baptist
-Jun 28        | fast | Vigil | Vigil of SS. Peter and Paul
-Jul 24        | fast | Vigil | Vigil of S. James
-Aug 14        | fast | Vigil | Vigil of the Assumption
-Aug 23        | fast | Vigil | Vigil of S. Bartholomew
-Sep 7         | fast | Vigil | Vigil of the Nativity of the Blessed Virgin Mary
-Sep 20        | fast | Vigil | Vigil of S. Matthew
-Oct 27        | fast | Vigil | Vigil of SS. Simon and Jude
-Oct 31        | fast | Vigil | Vigil of All Saints
-Nov 29        | fast | Vigil | Vigil of S. Andrew
-Dec 20        | fast | Vigil | Vigil of S. Thomas
+vij Kal Mar   | fast | Vigil | Vigil of S. Matthias                             | anticipate
+Jun 23        | fast | Vigil | Vigil of the Nativity of S. John Baptist         | anticipate
+Jun 28        | fast | Vigil | Vigil of SS. Peter and Paul                      | anticipate
+Jul 24        | fast | Vigil | Vigil of S. James                                | anticipate
+Aug 14        | fast | Vigil | Vigil of the Assumption                          | anticipate
+Aug 23        | fast | Vigil | Vigil of S. Bartholomew                          | anticipate
+Sep 7         | fast | Vigil | Vigil of the Nativity of the Blessed Virgin Mary | anticipate
+Sep 20        | fast | Vigil | Vigil of S. Matthew                              | anticipate
+Oct 27        | fast | Vigil | Vigil of SS. Simon and Jude                      | anticipate
+Oct 31        | fast | Vigil | Vigil of All Saints                              | anticipate
+Nov 29        | fast | Vigil | Vigil of S. Andrew                               | anticipate
+Dec 20        | fast | Vigil | Vigil of S. Thomas                               | anticipate
 
 [notes]
 # The Kalendar's notes in parentheses: rubrics, which never take the day.

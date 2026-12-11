@@ -24,8 +24,9 @@ import java.util.concurrent.ConcurrentHashMap
  * - `[notes]` `when | note`: rubrics written against a day, which never take it.
  *
  * Everywhere, `name` is what the watch face shows and `fullName` (else `name`) the full title.
- * - `[fasts]` `when | rank | short | name`: days of fasting or abstinence with no line of their own in the
- *   temporale (`Fri except Dec 25..Jan 6`), kept beside whatever the day keeps.
+ * - `[fasts]` `when | rank | short | name [| anticipate]`: days of fasting or abstinence with no line of their own in
+ *   the temporale (`Fri except Dec 25..Jan 6`), kept beside whatever the day keeps; `anticipate` (a Vigil): falling on
+ *   a Sunday, kept on the Saturday before.
  * - `[groups]` `name = day, day, ...`, names for sets of days used in the precedence table.
  * - `[precedence]` `the day | the feast | then`, read top to bottom, the first fitting line deciding. Lines
  *   whose feast is `displaced ...` decide only for a feast put off its own day by one moved onto it.
@@ -352,7 +353,11 @@ class KalendarFile private constructor(
 
     private class WeekdayLine(val dates: List<When>, val short: String, val name: String, val fullName: String?, val line: Int)
 
-    private class FastLine(val dates: List<When>, val rank: Liturgy.Rank, val short: String, val name: String, val line: Int)
+    /** A line of `[fasts]`; [anticipate]: falling on a Sunday, it is kept on the Saturday before (a Vigil). */
+    private class FastLine(
+        val dates: List<When>, val rank: Liturgy.Rank, val short: String, val name: String, val line: Int,
+        val anticipate: Boolean = false,
+    )
 
     /** A day of fasting or abstinence from `[fasts]`. */
     class FastDay(val rank: Liturgy.Rank, val short: String, val name: String, val line: Int)
@@ -363,11 +368,13 @@ class KalendarFile private constructor(
      * `{week}`, the week of the Sunday before. [week] is how the week it heads is called on the face
      * ("Advent ij"), and [weekdays] how its weekdays read after their own name ("after Advent ij"); [ref] is
      * how their full names refer to it ("Monday after [ref]"). It [headsWeek] if it is a Sunday or has a `ref`.
+     * [displaced]: the Sunday it took the day from (`over-sunday`), which has a memory.
      */
     class TemporalEntry(
         val rank: Liturgy.Rank, val short: String, val name: String, val fullName: String,
         val week: String, val weekdays: String, val ref: String, val headsWeek: Boolean,
         val line: Int,
+        val displaced: TemporalEntry? = null,
     )
 
     /** A named weekday from `[weekdays]` or an octave: [name] for the watch face, [fullName] in full. */
@@ -397,12 +404,27 @@ class KalendarFile private constructor(
     private val weekdayYears = ConcurrentHashMap<Pair<Int, Boolean>, Map<LocalDate, WeekdayName>>()
     private val fastYears = ConcurrentHashMap<Int, Map<LocalDate, FastDay>>()
 
-    /** The fast `[fasts]` gives [date], if any (the first line that covers it). */
+    /**
+     * The fast `[fasts]` gives [date], if any (the first line that covers it). A line marked `anticipate` that falls on
+     * a Sunday gives the Saturday before instead.
+     */
     fun fast(date: LocalDate): FastDay? = fastYears.getOrPut(date.year) {
         val out = HashMap<LocalDate, FastDay>()
-        for (l in fastLines) for (w in l.dates) for ((d, _) in w.days(date.year)) {
+        for (l in fastLines) for (w in l.dates) for ((own, _) in w.days(date.year)) {
+            val d = if (l.anticipate && own.dayOfWeek == DayOfWeek.SUNDAY) own.minusDays(1) else own
             if (d.year != date.year || d in out) continue
             out[d] = FastDay(l.rank, fill(l.short, d, null, true, l.line), fill(l.name, d, null, true, l.line), l.line)
+        }
+        // A fast of the temporale marked `anticipate` that falls on a Sunday is kept on the Saturday before.
+        for (l in temporaleLines) {
+            if ("anticipate" !in l.attrs || (l.rank != Liturgy.Rank.FAST && l.rank != Liturgy.Rank.GREATER_FAST)) continue
+            for (w in l.dates) for ((own, n) in w.days(date.year)) {
+                if (own.dayOfWeek != DayOfWeek.SUNDAY) continue
+                val d = own.minusDays(1)
+                if (d.year != date.year || d in out) continue
+                val name = l.attrs["fullName"] ?: l.name
+                out[d] = FastDay(l.rank, fill(l.short, own, n, true, l.line), fill(name, own, n, true, l.line), l.line)
+            }
         }
         out
     }[date]
@@ -414,19 +436,27 @@ class KalendarFile private constructor(
             for (w in l.dates) for ((date, n) in w.days(year)) {
                 if (date.year != year) continue
                 if (l.before != null && !date.isBefore(l.before.on(date.year))) continue
+                val sunday = date.dayOfWeek == DayOfWeek.SUNDAY
                 val held = out[date]
-                if (held != null && held.rank.weight >= l.rank.weight) continue
+                // `over-sunday` (Christmas Eve, the Vigil of the Epiphany): the line takes a Sunday from the Sunday's own.
+                val overSunday = sunday && "over-sunday" in l.attrs && held?.rank == Liturgy.Rank.SUNDAY
+                if (held != null && held.rank.weight >= l.rank.weight && !overSunday) continue
+                // `anticipate`: a fast on a Sunday is no fast; it is kept on the Saturday ([fast]). The day ranks as a Sunday.
+                val anticipated = sunday && "anticipate" in l.attrs &&
+                    (l.rank == Liturgy.Rank.FAST || l.rank == Liturgy.Rank.GREATER_FAST)
+                val rank = if (anticipated) Liturgy.Rank.SUNDAY else l.rank
                 fun fill(t: String) = fill(t, date, n, finalJ, l.line)
                 val short = fill(l.short)
                 val name = fill(l.name)
                 val fullName = l.attrs["fullName"]?.let(::fill) ?: name
                 val week = l.attrs["week"]?.let(::fill) ?: short
                 out[date] = TemporalEntry(
-                    l.rank, short, name, fullName, week,
+                    rank, short, name, fullName, week,
                     l.attrs["weekdays"]?.let(::fill) ?: "after $week",
                     l.attrs["ref"]?.let(::fill) ?: fullName.replaceFirst(Regex("^The "), "the "),
                     date.dayOfWeek == DayOfWeek.SUNDAY || "ref" in l.attrs,
                     l.line,
+                    if (overSunday) held else null,
                 )
             }
         }
@@ -607,7 +637,9 @@ class KalendarFile private constructor(
         )
 
         /** Attributes a line of the temporale may carry. */
-        private val ATTRIBUTES = setOf("fullName", "week", "weekdays", "ref", "before", "octave", "octave-rulers")
+        private val ATTRIBUTES = setOf(
+            "fullName", "week", "weekdays", "ref", "before", "octave", "octave-rulers", "anticipate", "over-sunday",
+        )
 
         // Android's regex (ICU) needs the closing brace escaped, though the JVM's doesn't.
         private val TEMPLATE = Regex("""\{(n|Nth|Wd|week|\d+)\}""")
@@ -772,12 +804,17 @@ class KalendarFile private constructor(
             }
             val fasts = sections["fasts"].orEmpty().map { line ->
                 val f = line.text.split('|').map { it.trim() }
-                if (f.size != 4) fail(line, "expected 'when | rank | short | name'")
+                if (f.size !in 4..5) fail(line, "expected 'when | rank | short | name [| anticipate]'")
                 val dates = whensOf(f[0], line)
                 val rank = RANKS[f[1]] ?: fail(line, "unknown rank '${f[1]}' (${RANKS.keys.joinToString()})")
                 if (rank != Liturgy.Rank.FAST && rank != Liturgy.Rank.GREATER_FAST) fail(line, "a fast is 'fast' or 'greater-fast'")
-                templates(f.drop(2), series = false, line)
-                FastLine(dates, rank, f[2], f[3], line.n)
+                val anticipate = when (f.getOrNull(4).orEmpty()) {
+                    "" -> false
+                    "anticipate" -> true
+                    else -> fail(line, "expected 'anticipate', not '${f[4]}'")
+                }
+                templates(f.drop(2).take(2), series = false, line)
+                FastLine(dates, rank, f[2], f[3], line.n, anticipate)
             }
 
             val feasts = sections["sanctorale"].orEmpty().map { line ->

@@ -493,6 +493,10 @@ object Liturgy {
                     } to o
                 }
             }
+            // A Sunday taken by a Vigil (`over-sunday`: Advent iiij on Christmas Eve) has a memory, as a Sunday.
+            file.temporale(d.year, finalJ)[d]?.displaced?.let { s ->
+                memories += 2 to Observance(s.fullName, s.short, s.rank, Kind.TEMPORAL, name = s.name)
+            }
             val comm = file.memorials(d) + memories.sortedBy { it.first }.map { it.second }
             // An unclassed day of the temporale (a Vigil, Rogation Tuesday) gives way to any feast.
             val kept = winner?.observance ?: if (winner == null) day else null

@@ -53,18 +53,22 @@
 #           octave        it has an octave (its proper preface serves for seven days after). Weekdays in it with
 #                         no line of their own are "{Wd} in the 8ve of X", the eighth day "The Octave of X":
 #                         X is the short, or the value if given (octave=Christmas).
+#           over-sunday   on a Sunday, it takes the day from the Sunday's own line (Sarum's Christmas Eve)
+#           anticipate    a fast falling on a Sunday is no fast that day (it ranks as a Sunday); the fast is kept
+#                         on the Saturday before
 #   Where two lines give the same day, the higher rank wins; between equals, the earlier line.
 #
 # [weekdays]    when | short | name | fullName=...
 #   Names for weekdays with no line of their own. Any other weekday is named after the Sunday before it:
 #   on the face "Monday after Advent ij", in full "Monday after the Second Sunday in Advent".
 #
-# [fasts]       when | rank | short | name
+# [fasts]       when | rank | short | name | anticipate
 #   Days of fasting or abstinence with no line of their own in the temporale, kept beside whatever the day
 #   keeps; the first line that covers a day names it. Besides the forms above, when may be
 #           Fri                             every Friday of the year
 #           A..B except Sun                 the days of one, less those of another
 #           Fri except Dec 25..Jan 6        (a span may run over New Year)
+#   A fifth column `anticipate` (Sarum's Vigils): a fast falling on a Sunday is kept on the Saturday before.
 #
 # [sanctorale]  when | rank | short | name | attributes
 #   short and name as in the temporale. Attributes, separated by ';' (both optional): fullName=... the full title;

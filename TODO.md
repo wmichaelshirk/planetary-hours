@@ -100,7 +100,13 @@
         watch. Seen in the dump: the Vigil of S. Thomas marks Advent iiij (Sun Dec 20 2026) as a fast (below).
      - Lesser Sundays in Trinity-tide (those with a Respond at First Vespers): fixed as "first Sunday after
        <kalendar date>" etc. They keep their names but may rise in rank. Needs the list from Palmer.
-     - A Vigil falling on a Sunday is kept on the Saturday (e.g. the Vigil of S. Thomas, Sunday Dec 20 2026).
+     - ~~The fast of a Vigil falling on a Sunday is kept on the Saturday~~ done 2026-12-11 (Pearson): `anticipate` on
+       the `[fasts]` Vigils. Open, the Vigil as a service: ruled on a Sunday (Sarum Chant Topical Guide); on a feast of
+       ix lessons or iii with Rulers, "the Service is of the Feast, with a Memory of the Fast" (Pearson); with an Ember
+       Day, the Vigil has a memory. None of these memories is listed yet. Christmas Eve and the Vigil of the Epiphany
+       take a Sunday from the Sunday (`over-sunday`), with a memory of it (Advent iiij), their fasts on the Saturday
+       (`anticipate`). A Vigil doesn't follow a translated feast. User's order of sources:
+       Palmer first for dates and rules, Pearson where Palmer is silent.
      - The typeset PDF's Table of Occurrence differs from the book in five cells (listed in `docs/`).
    - Later: a `:liturgy` module and a printed LaTeX kalendar.
 2. **A liturgical day tile**, showing more than the complication can: e.g. the full name of the day, the
