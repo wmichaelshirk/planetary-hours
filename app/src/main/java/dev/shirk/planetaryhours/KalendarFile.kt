@@ -24,9 +24,9 @@ import java.util.concurrent.ConcurrentHashMap
  * - `[notes]` `when | note`: rubrics written against a day, which never take it.
  *
  * Everywhere, `name` is what the watch face shows and `fullName` (else `name`) the full title.
- * - `[fasts]` `when | rank | short | name [| anticipate]`: days of fasting or abstinence with no line of their own in
- *   the temporale (`Fri except Dec 25..Jan 6`), kept beside whatever the day keeps; `anticipate` (a Vigil): falling on
- *   a Sunday, kept on the Saturday before.
+ * - `[fasts]` `when | rank | short | name [| anticipate; memory]`: days of fasting or abstinence with no line of their
+ *   own in the temporale (`Fri except Dec 25..Jan 6`), kept beside whatever the day keeps; `anticipate` (a Vigil):
+ *   falling on a Sunday, kept on the Saturday before; `memory` (a Vigil): with a feast or an Ember Day, a memory.
  * - `[groups]` `name = day, day, ...`, names for sets of days used in the precedence table.
  * - `[precedence]` `the day | the feast | then`, read top to bottom, the first fitting line deciding. Lines
  *   whose feast is `displaced ...` decide only for a feast put off its own day by one moved onto it.
@@ -353,14 +353,17 @@ class KalendarFile private constructor(
 
     private class WeekdayLine(val dates: List<When>, val short: String, val name: String, val fullName: String?, val line: Int)
 
-    /** A line of `[fasts]`; [anticipate]: falling on a Sunday, it is kept on the Saturday before (a Vigil). */
+    /**
+     * A line of `[fasts]`; [anticipate]: falling on a Sunday, it is kept on the Saturday before (a Vigil); [memory]: on a
+     * day that keeps a feast or a fast of the temporale (an Ember Day), it has a memory (a Vigil, after Pearson).
+     */
     private class FastLine(
         val dates: List<When>, val rank: Liturgy.Rank, val short: String, val name: String, val line: Int,
-        val anticipate: Boolean = false,
+        val anticipate: Boolean = false, val memory: Boolean = false,
     )
 
-    /** A day of fasting or abstinence from `[fasts]`. */
-    class FastDay(val rank: Liturgy.Rank, val short: String, val name: String, val line: Int)
+    /** A day of fasting or abstinence from `[fasts]`; [memory] as its line's. */
+    class FastDay(val rank: Liturgy.Rank, val short: String, val name: String, val line: Int, val memory: Boolean = false)
 
     /**
      * A day of the temporale in a given year, its templates filled in. [name] is the phrase for the watch
@@ -413,7 +416,7 @@ class KalendarFile private constructor(
         for (l in fastLines) for (w in l.dates) for ((own, _) in w.days(date.year)) {
             val d = if (l.anticipate && own.dayOfWeek == DayOfWeek.SUNDAY) own.minusDays(1) else own
             if (d.year != date.year || d in out) continue
-            out[d] = FastDay(l.rank, fill(l.short, d, null, true, l.line), fill(l.name, d, null, true, l.line), l.line)
+            out[d] = FastDay(l.rank, fill(l.short, d, null, true, l.line), fill(l.name, d, null, true, l.line), l.line, l.memory)
         }
         // A fast of the temporale marked `anticipate` that falls on a Sunday is kept on the Saturday before.
         for (l in temporaleLines) {
@@ -428,6 +431,14 @@ class KalendarFile private constructor(
         }
         out
     }[date]
+
+    /**
+     * The Vigil (a `[fasts]` line with `memory`) whose own day is [date], whether or not its fast is kept there: only the
+     * fast is anticipated on the Saturday; the Vigil, and its memory, keep their day.
+     */
+    fun vigil(date: LocalDate): FastDay? = fastLines.firstOrNull { l ->
+        l.memory && l.dates.any { w -> w.days(date.year).any { it.first == date } }
+    }?.let { l -> FastDay(l.rank, fill(l.short, date, null, true, l.line), fill(l.name, date, null, true, l.line), l.line, true) }
 
     /** The temporale of [year]: each date with a day of its own. */
     fun temporale(year: Int, finalJ: Boolean): Map<LocalDate, TemporalEntry> = temporaleYears.getOrPut(year to finalJ) {
@@ -804,17 +815,14 @@ class KalendarFile private constructor(
             }
             val fasts = sections["fasts"].orEmpty().map { line ->
                 val f = line.text.split('|').map { it.trim() }
-                if (f.size !in 4..5) fail(line, "expected 'when | rank | short | name [| anticipate]'")
+                if (f.size !in 4..5) fail(line, "expected 'when | rank | short | name [| anticipate; memory]'")
                 val dates = whensOf(f[0], line)
                 val rank = RANKS[f[1]] ?: fail(line, "unknown rank '${f[1]}' (${RANKS.keys.joinToString()})")
                 if (rank != Liturgy.Rank.FAST && rank != Liturgy.Rank.GREATER_FAST) fail(line, "a fast is 'fast' or 'greater-fast'")
-                val anticipate = when (f.getOrNull(4).orEmpty()) {
-                    "" -> false
-                    "anticipate" -> true
-                    else -> fail(line, "expected 'anticipate', not '${f[4]}'")
-                }
+                val attrs = f.getOrNull(4).orEmpty().split(';').map { it.trim() }.filter { it.isNotEmpty() }
+                attrs.firstOrNull { it != "anticipate" && it != "memory" }?.let { fail(line, "unknown attribute '$it' (anticipate, memory)") }
                 templates(f.drop(2).take(2), series = false, line)
-                FastLine(dates, rank, f[2], f[3], line.n, anticipate)
+                FastLine(dates, rank, f[2], f[3], line.n, "anticipate" in attrs, "memory" in attrs)
             }
 
             val feasts = sections["sanctorale"].orEmpty().map { line ->

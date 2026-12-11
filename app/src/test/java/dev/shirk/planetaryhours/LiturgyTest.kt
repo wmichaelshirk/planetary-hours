@@ -298,6 +298,32 @@ class LiturgyTest {
     }
 
     @Test
+    fun sarumVigilAndEmberMemories() {
+        fun day(y: Int, m: Int, d: Int) = Liturgy.day(LocalDate.of(y, m, d), SARUM)
+        fun comm(y: Int, m: Int, d: Int) = day(y, m, d).commemorations.map { it.fullName }
+        // A Vigil on a feast: the feast, with a memory of the Vigil (the Octave of the Holy Name, Aug 14 2026).
+        assertEquals("Oct. Holy Name", day(2026, 8, 14).observance?.short)
+        assertTrue("Vigil of the Assumption" in comm(2026, 8, 14))
+        // A Vigil and an Ember Day: the Ember Day, with a memory of the Vigil (S. Matthew's, Ember Friday Sep 20 2030).
+        assertEquals("Ember Friday", day(2030, 9, 20).observance?.short)
+        assertTrue("Vigil of S. Matthew" in comm(2030, 9, 20))
+        // A Vigil on a Sunday: only its fast goes to the Saturday; the memory stays with the Sunday (S. Thomas, 2026).
+        assertEquals("Ember Saturday", day(2026, 12, 19).observance?.short)
+        assertTrue(comm(2026, 12, 19).none { it.startsWith("Vigil") })
+        assertEquals("Advent iiij", day(2026, 12, 20).observance?.short)
+        assertEquals(listOf("Vigil of S. Thomas"), comm(2026, 12, 20))
+        assertNull(day(2026, 12, 20).fast)
+        // An Ember Day under a feast: the feast, with a memory of the Ember Day, and the fast kept (S. Edith, 2026).
+        assertTrue("Ember Wednesday in September" in comm(2026, 9, 16))
+        assertEquals("Ember Wednesday", day(2026, 9, 16).fast?.short)
+        // A Vigil on a plain weekday is only the day's fast (S. Matthew, Monday Sep 20 2027).
+        assertTrue(comm(2027, 9, 20).none { it.startsWith("Vigil") })
+        assertEquals("Vigil of S. Matthew", day(2027, 9, 20).fast?.fullName)
+        // Memories are for the tile, never the face.
+        assertEquals("S. Edith", Liturgy.forFace(LocalDate.of(2026, 9, 16), SARUM).short)
+    }
+
+    @Test
     fun blackLetterDayOnSundayGivesWay() {
         // St Nicholas, December 6, 2026, is the Second Sunday in Advent.
         assertEquals("Advent ij", short(PRAYER_BOOK, 2026, 12, 6))

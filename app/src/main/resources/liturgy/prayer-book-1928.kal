@@ -62,13 +62,14 @@
 #   Names for weekdays with no line of their own. Any other weekday is named after the Sunday before it:
 #   on the face "Monday after Advent ij", in full "Monday after the Second Sunday in Advent".
 #
-# [fasts]       when | rank | short | name | anticipate
+# [fasts]       when | rank | short | name | attributes
 #   Days of fasting or abstinence with no line of their own in the temporale, kept beside whatever the day
 #   keeps; the first line that covers a day names it. Besides the forms above, when may be
 #           Fri                             every Friday of the year
 #           A..B except Sun                 the days of one, less those of another
 #           Fri except Dec 25..Jan 6        (a span may run over New Year)
-#   A fifth column `anticipate` (Sarum's Vigils): a fast falling on a Sunday is kept on the Saturday before.
+#   A fifth column, attributes separated by ';' (Sarum's Vigils): anticipate, a fast falling on a Sunday is kept on
+#   the Saturday before; memory, on a day that keeps a feast or an Ember Day, the fast has a memory.
 #
 # [sanctorale]  when | rank | short | name | attributes
 #   short and name as in the temporale. Attributes, separated by ';' (both optional): fullName=... the full title;

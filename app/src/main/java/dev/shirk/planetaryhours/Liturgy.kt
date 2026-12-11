@@ -505,9 +505,20 @@ object Liturgy {
             if (dayClaim != null && winner != null && winner !== dayClaim) {
                 val r = dayClaim.observance?.rank
                 if (r == Rank.FAST || r == Rank.GREATER_FAST) fast = dayClaim.observance
-                else if (dayClaim.dayClass == null) dayClaim.observance?.let { extra += it }
+                // An unclassed day of the temporale under a feast has a memory; for a fast (an Ember Day in September),
+                // Pearson's rule for Vigils ("the Service is of the Feast, with a Memory of the Fast"). A classed one has
+                // had its memory by the Table.
+                if (dayClaim.dayClass == null) dayClaim.observance?.let { extra += it }
             }
-            if (fast == null && kept?.rank != Rank.FAST && kept?.rank != Rank.GREATER_FAST) {
+            val keptFast = kept?.rank == Rank.FAST || kept?.rank == Rank.GREATER_FAST
+            // A Vigil (`memory` in [fasts]) on a day that keeps a feast or a fast of the temporale (an Ember Day) has a
+            // memory (Pearson); on a plain weekday it is only the day's fast. On a Sunday its fast is kept on the Saturday,
+            // but the Vigil and its memory keep their own day.
+            file.vigil(d)?.let { v ->
+                val keptFeast = winner?.observance?.let { o -> winner.kind != KalendarFile.ClaimKind.DAY || feastClass(o) != null } == true
+                if (keptFeast || keptFast || d.dayOfWeek == DayOfWeek.SUNDAY) extra += Observance(v.name, v.short, v.rank, Kind.TEMPORAL)
+            }
+            if (fast == null && !keptFast) {
                 fast = file.fast(d)?.let { Observance(it.name, it.short, it.rank, Kind.TEMPORAL) }
             }
             out[d] = LiturgicalDay(d, kept, comm + extra, fast, settled.line?.let { "${file.source}:$it" }, winner?.dayClass)

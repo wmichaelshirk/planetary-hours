@@ -338,24 +338,29 @@ Dec 21        | inferior-double | S. Thomas Ap.    | S. Thomas Ap.    | fullName
 # The Vigils of the Kalendar (Christmas Eve and the Vigil of the Epiphany are in the temporale), and Ember Wednesday
 # in Whitsun week, which is also a lesser double. Only the fast of a Vigil is modelled, kept beside whatever the day
 # keeps. Pearson: "The Fast of a Vigil is kept on the Saturday if the Feast fall on the Monday" (`anticipate`); the
-# Vigil itself stays on the Sunday, where it is ruled (Sarum Chant Topical Guide, "Vigils"), which is not modelled.
+# Vigil itself stays on the Sunday (the Sarum Chant Topical Guide's "ruled if they fall on Sundays" is cathedral use).
 # Pearson's list adds S. Lawrence and lacks S. Matthias; this one is Palmer's Kalendar (Palmer for the dates and
 # rules, Pearson where Palmer is silent). Christmas Eve and the Vigil of the Epiphany, in the temporale, take a Sunday
 # from the Sunday (`over-sunday`), their fasts likewise kept on the Saturday (`anticipate`).
+# Pearson: "If a Vigil (other than the Feasts of Christmas, Easter, and Whitsun Day) occur on a Feast of Nine Lessons,
+# or Three with Rulers ... the Service is of the Feast, with a Memory of the Fast", and "If an Ember Day and a Vigil
+# occur, the latter has a memory" (`memory`; doubles too). Only the fast of a Vigil is anticipated: the Vigil and its
+# memory keep their own day, so a Sunday has a memory of a Vigil falling on it. An Ember Day under a feast likewise has
+# a memory ("the same rule applies as in the case of Vigils").
 # when        | rank | short | name                                             | attributes
 Whitsunday+3  | fast | Ember Wednesday | Ember Wednesday in Whitsun Week
-vij Kal Mar   | fast | Vigil | Vigil of S. Matthias                             | anticipate
-Jun 23        | fast | Vigil | Vigil of the Nativity of S. John Baptist         | anticipate
-Jun 28        | fast | Vigil | Vigil of SS. Peter and Paul                      | anticipate
-Jul 24        | fast | Vigil | Vigil of S. James                                | anticipate
-Aug 14        | fast | Vigil | Vigil of the Assumption                          | anticipate
-Aug 23        | fast | Vigil | Vigil of S. Bartholomew                          | anticipate
-Sep 7         | fast | Vigil | Vigil of the Nativity of the Blessed Virgin Mary | anticipate
-Sep 20        | fast | Vigil | Vigil of S. Matthew                              | anticipate
-Oct 27        | fast | Vigil | Vigil of SS. Simon and Jude                      | anticipate
-Oct 31        | fast | Vigil | Vigil of All Saints                              | anticipate
-Nov 29        | fast | Vigil | Vigil of S. Andrew                               | anticipate
-Dec 20        | fast | Vigil | Vigil of S. Thomas                               | anticipate
+vij Kal Mar   | fast | Vigil | Vigil of S. Matthias                             | anticipate; memory
+Jun 23        | fast | Vigil | Vigil of the Nativity of S. John Baptist         | anticipate; memory
+Jun 28        | fast | Vigil | Vigil of SS. Peter and Paul                      | anticipate; memory
+Jul 24        | fast | Vigil | Vigil of S. James                                | anticipate; memory
+Aug 14        | fast | Vigil | Vigil of the Assumption                          | anticipate; memory
+Aug 23        | fast | Vigil | Vigil of S. Bartholomew                          | anticipate; memory
+Sep 7         | fast | Vigil | Vigil of the Nativity of the Blessed Virgin Mary | anticipate; memory
+Sep 20        | fast | Vigil | Vigil of S. Matthew                              | anticipate; memory
+Oct 27        | fast | Vigil | Vigil of SS. Simon and Jude                      | anticipate; memory
+Oct 31        | fast | Vigil | Vigil of All Saints                              | anticipate; memory
+Nov 29        | fast | Vigil | Vigil of S. Andrew                               | anticipate; memory
+Dec 20        | fast | Vigil | Vigil of S. Thomas                               | anticipate; memory
 
 [notes]
 # The Kalendar's notes in parentheses: rubrics, which never take the day.
