@@ -26,8 +26,8 @@ import java.time.temporal.TemporalAdjusters
  * belong to the temporale: each takes its whole day, and a Sunday falling on one is not kept.
  *
  * This is a simplified form of the Sarum *Pica*, not the whole of it: the finer distinctions between
- * doubles of equal rank are not modelled, and concurrence (first and second Evensong) only for the
- * Prayer Book on the face, from its kalendar file's `[evensong]` ([forFace]).
+ * doubles of equal rank are not modelled. Concurrence (first and second Evensong) is the Prayer Book's `[evensong]` on
+ * the face ([forFace]), and Sarum's Table of Concurrence, `[concurrence]` ([vespers]; not yet on the face).
  */
 object Liturgy {
 
@@ -109,7 +109,8 @@ object Liturgy {
      * What [date] keeps: [observance] (null on a plain feria) plus anything commemorated, and the [fast]
      * kept beside it: an Ember day on a saint's day, or in the Prayer Book a day of abstinence from the
      * Table of Fasts (a weekday in Lent, a Friday). Null when the day kept is itself the fast. [decidedBy] traces a clash of feast and day to the
-     * line of the kalendar file that settled it ("prayer-book-1928.kal:212").
+     * line of the kalendar file that settled it ("prayer-book-1928.kal:212"). [dayClass]: in Sarum, the kind of day
+     * kept, as the Tables know it (null for a day not in them, and in the Prayer Book).
      */
     data class LiturgicalDay(
         val date: LocalDate,
@@ -117,7 +118,49 @@ object Liturgy {
         val commemorations: List<Observance> = emptyList(),
         val fast: Observance? = null,
         val decidedBy: String? = null,
+        val dayClass: DayClass? = null,
     )
+
+    /**
+     * Whose Vespers it is on the evening of a day, by the Table of Concurrence: today's Second Vespers, or the First
+     * Vespers of tomorrow ([ofTomorrow]), with a [memory] of the other (null for "nothing of B", or a day with no
+     * Vespers of its own). [code] is the Table's (1 Service of B, memory of A; 2 Service of A, memory of B; 3 All of A,
+     * nothing of B); [decidedBy] the line of the kalendar file, null when neither day meets the other in the Table.
+     */
+    data class Vespers(val ofTomorrow: Boolean, val memory: Observance?, val code: Int, val decidedBy: String?)
+
+    /**
+     * Vespers on the evening of [date], for a rite with a `[concurrence]` (else null). A is the day kept on [date], B the
+     * day kept on the morrow, each by its class. Where the Table has no cell for them: a blank cell (a row and a column
+     * that never meet) is read as 2; a day that is not a row (a feria, a Vigil, a day within an octave, a feast of three
+     * lessons, which have no Second Vespers in the Table) gives way to a column (a feast or Sunday with First Vespers),
+     * with no memory of itself; and a morrow that is no column has no First Vespers, so the evening is today's.
+     */
+    fun vespers(date: LocalDate, rite: Rite, finalJ: Boolean = true): Vespers? {
+        val file = rite.kalendar
+        val table = file.concurrence ?: return null
+        val a = day(date, rite, finalJ)
+        val b = day(date.plusDays(1), rite, finalJ)
+        fun claim(d: LiturgicalDay) = KalendarFile.Claim(
+            d.observance, d.dayClass,
+            if (d.observance?.kind == Kind.SANCTORAL) KalendarFile.ClaimKind.FEAST else KalendarFile.ClaimKind.DAY,
+        )
+        val t = file.temporale(date.year, finalJ)[date]?.let { Observance(it.fullName, it.short, it.rank, Kind.TEMPORAL, name = it.name) }
+        val cell = file.concurs(date, t, claim(a), claim(b))
+        val isRow = a.dayClass in table.rows
+        val isColumn = b.dayClass in table.columns
+        val code = cell?.code ?: when {
+            isRow && isColumn -> 2
+            isColumn -> 1
+            else -> 3
+        }
+        val memory = when (code) {
+            1 -> a.observance.takeIf { isRow }
+            2 -> b.observance.takeIf { isColumn }
+            else -> null
+        }
+        return Vespers(code == 1, memory, code, cell?.let { "${file.source}:${it.line}" })
+    }
 
     /** Longest [Observance.short]. */
     const val SHORT_MAX = 16
@@ -455,7 +498,7 @@ object Liturgy {
             if (fast == null && kept?.rank != Rank.FAST && kept?.rank != Rank.GREATER_FAST) {
                 fast = file.fast(d)?.let { Observance(it.name, it.short, it.rank, Kind.TEMPORAL) }
             }
-            out[d] = LiturgicalDay(d, kept, comm + extra, fast, settled.line?.let { "${file.source}:$it" })
+            out[d] = LiturgicalDay(d, kept, comm + extra, fast, settled.line?.let { "${file.source}:$it" }, winner?.dayClass)
             d = d.plusDays(1)
         }
         return out

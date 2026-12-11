@@ -15,9 +15,10 @@
 #
 # The temporale is being brought over from Palmer, starting with Christmastide; the rest is still the Prayer Book's,
 # named and ranked as there (the Sundays run "after the Epiphany" and "after Easter", not "after the Octave"),
-# except for the ranks of its feasts (below) and the Octave of the Epiphany, which is in the sanctorale. There is no
-# [evensong] yet. What a day keeps is settled by the Table of Occurrence, [occurrence] at the end, with the Proper of
-# the Season and the Table's footnotes written as lines before the grid.
+# except for the ranks of its feasts (below) and the Octave of the Epiphany, which is in the sanctorale. What a day
+# keeps is settled by the Table of Occurrence, [occurrence], with the Proper of the Season and the Table's footnotes
+# written as lines before the grid; whose Vespers it is in the evening, by the Table of Concurrence, [concurrence], at
+# the end (Sarum has no [evensong]).
 #
 # Ranks of the feasts, highest first:
 #   principal-double  duplex festum principale
@@ -501,3 +502,34 @@ principal-feria          | 2             | 2          | 2                   | 2 
 greater-feria            | -             | -          | 4                   | 4                | 2          | 2         | 3                      | 3
 lesser-feria             | -             | -          | 4                   | 4                | 4          | 3         | 3                      | 3
 inferior-feria           | 4             | -          | 3                   | 3                | -          | 3         | 3                      | 3
+
+[concurrence]
+# Palmer's Table of Concurrence (p. xxxvi; transcribed in docs/palmer-table-of-concurrence.txt): "when Second Vespers
+# of one Feast falls on the same day as First Vespers of a Feast following". A (the row) is the day kept, at its Second
+# Vespers; B (the column) the day kept on the morrow, at its First Vespers. The codes are the Table's key:
+#   1  Service of B. Memory of A.
+#   2  Service of A. Memory of B.
+#   3  All of A. Nothing of B.
+# "-" is a blank cell (no such meeting; read as 2). A day that is no row (a feria, a Vigil, a day within an octave, a
+# feast of three lessons) gives way to any column, with no memory of itself; a morrow that is no column (a feria, a day
+# within an octave) has no First Vespers, and the evening is the day's own.
+#
+# Lines `the day | A | B | code` are read first, as in [occurrence]; `the day` is the day of A. They are the footnotes.
+# the day                        | A                               | B                                                 | code
+# -- * On the Feasts of S. Edith and S. Maurice No. 2: either on the Monday after a Lesser or Inferior Sunday.
+*                                | lesser-sunday, inferior-sunday  | S. Edith, S. Maurice                              | 2
+# -- † On Low Sunday No. 3 (a lesser double): no memory of a feast of three lessons on the Monday.
+Low Sunday                       | lesser-inferior-double          | simple-iii                                        | 3
+# -- ‡ On Ash Wednesday No. 1: First Vespers of a feast on the Thursday, with a memory of the Feria.
+Ash Wednesday                    | principal-feria                 | simple-ix, lesser-inferior-double, principal-greater-double | 1
+
+# A \ B                          B1           B2                 B3           B4          B5                       B6                         B7                              B8               B9
+B                              | octave-day | ruled-octave-day | simple-iii | simple-ix | lesser-inferior-double | principal-greater-double | lesser-sunday, inferior-sunday | greater-sunday | principal-sunday
+principal-sunday               | -          | 2                | 3          | 1         | 1                      | 1                        | -                              | -              | -
+greater-sunday                 | -          | 2                | 2          | 1         | 1                      | 1                        | -                              | -              | -
+lesser-sunday, inferior-sunday | 2          | 1                | 2          | 1         | 1                      | 1                        | -                              | -              | -
+principal-greater-double       | -          | 2                | 3          | 2         | 2                      | 1                        | 2                              | 2              | 1
+lesser-inferior-double         | -          | 2                | 2          | 2         | 1                      | 1                        | 2                              | 2              | 1
+simple-ix                      | 2          | 1                | 2          | 1         | 1                      | 1                        | 1                              | 1              | 1
+ruled-octave-day               | 2          | 1                | 2          | 2         | 1                      | 1                        | 2                              | 1              | 1
+principal-feria                | -          | 3                | 3          | 3         | 3                      | 3                        | -                              | -              | -

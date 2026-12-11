@@ -1,5 +1,6 @@
 Palmer, The Diurnal, p. xxxvi: TABLE OF CONCURRENCE ("i.e. when Second Vespers of one Feast falls on the same day as
-First Vespers of a Feast following"). Transcribed 2026-12-10 from missale.pdf (rendered page 34).
+First Vespers of a Feast following"). Transcribed 2026-12-10 from missale.pdf (rendered page 34); checked against the
+book 2026-12-11. In sarum.kal as [concurrence].
 
 A = Second Vespers (the rows), B = First Vespers of the day following (the columns). "-" is a blank cell.
 
@@ -34,3 +35,11 @@ Footnotes:
   *  On the Feasts of S. Edith and S. Maurice No. 2.
   †  On Low Sunday No. 3.
   ‡  On Ash Wednesday No. 1.
+
+How the footnotes read (checked 2026-12-11):
+  *  A3/B4: S. Edith or S. Maurice is the column (B), i.e. falls on the Monday after a Lesser or Inferior Sunday
+     (in practice, translated there). Against the rule "If a Simple Feast of nine lessons fall on a Monday, First
+     Vespers shall be said on the Sunday, with a Memory of Sunday" (Proper of the Season, p. xxviii).
+  †  A5/B3: Low Sunday is a Lesser Double (General Rubricks p. xxi: "Lesser Doubles. ... Low Sunday"); cf. p. xxix,
+     "No Memory of a Feast of three lessons without Rulers is made on this day."
+  ‡  A8/B4-B6: Ash Wednesday is the row (A), a Principal Feria.

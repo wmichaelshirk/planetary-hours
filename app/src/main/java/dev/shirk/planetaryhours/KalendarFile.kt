@@ -31,6 +31,8 @@ import java.util.concurrent.ConcurrentHashMap
  *   whose feast is `displaced ...` decide only for a feast put off its own day by one moved onto it.
  * - `[evensong]` `today | tomorrow | then`: whose Evensong it is, today's (`today`) or tomorrow's First
  *   Evensong (`tomorrow`), by the days kept; the first fitting line decides, and with none it is today's.
+ * - `[occurrence]` and `[concurrence]` (Sarum): Palmer's Tables, as a grid of classes with lines before it; see
+ *   `liturgy/sarum.kal`.
  *
  * Dates ([DateExpr]) may be fixed (`Jan 25`), Roman (`vj Kal Mar`, which keeps the bissextile day),
  * relative to a movable day (`Easter+60`, `Tue after Low Sunday`) or to a fixed one (`Wed after Sep 14`).
@@ -49,7 +51,9 @@ class KalendarFile private constructor(
     val notes: List<Note> = emptyList(),
     private val classTable: ClassTable = ClassTable(emptyList()),
     /** The `[occurrence]`, which (when there is one) settles the days instead of the `[precedence]`. */
-    val occurrence: Occurrence? = null,
+    val occurrence: Table? = null,
+    /** The `[concurrence]`: whose Vespers it is when one day's Second Vespers meets the next day's First. */
+    val concurrence: Table? = null,
 ) {
     /**
      * A saint's day; [name] is its phrase on the watch face, [fullName] its full title if not [name]. [rulers]: the
@@ -197,27 +201,47 @@ class KalendarFile private constructor(
      */
     class Claim(val observance: Liturgy.Observance?, val dayClass: Liturgy.DayClass?, val kind: ClaimKind, val moved: Boolean = false)
 
-    /** A cell of the Table, or a line of `[occurrence]` before it: [code] 1 to 8, as its key; [moveTo] the first day for a translation. */
+    /**
+     * A cell of a Table, or a line before its grid: [code], as the Table's key (1 to 8 in `[occurrence]`, 1 to 3 in
+     * `[concurrence]`); [moveTo] the first day for a translation.
+     */
     class Cell(val code: Int, val moveTo: DateExpr?, val line: Int)
 
     /** Matches a claimant to [date]. */
     fun interface ClaimSelector { fun matches(date: LocalDate, claim: Claim): Boolean }
 
-    /** A line of `[occurrence]` that overrides the grid: on [day], when [a] meets [b], [cell]. */
-    class OccurrenceLine(val day: DaySelector, val a: ClaimSelector, val b: ClaimSelector, val cell: Cell)
+    /** A line of a Table that overrides the grid: on [day], when [a] meets [b], [cell]. */
+    class TableLine(val day: DaySelector, val a: ClaimSelector, val b: ClaimSelector, val cell: Cell)
 
-    /** The `[occurrence]`: the grid by row (A) and column (B), and the lines read before it. */
-    class Occurrence(val grid: Map<Liturgy.DayClass, Map<Liturgy.DayClass, Cell>>, val lines: List<OccurrenceLine>)
+    /**
+     * `[occurrence]` or `[concurrence]`: the grid by row (A) and column (B), and the lines read before it. [rows] and
+     * [columns] are the classes the Table has at all (a blank cell is a row and column that never meet).
+     */
+    class Table(
+        val grid: Map<Liturgy.DayClass, Map<Liturgy.DayClass, Cell>>, val lines: List<TableLine>,
+        val rows: Set<Liturgy.DayClass>, val columns: Set<Liturgy.DayClass>,
+    ) {
+        /** The first line that fits [a] meeting [b] on [date] (whose day of the temporale is [day]), else the grid. */
+        fun cell(date: LocalDate, day: Liturgy.Observance?, a: Claim, b: Claim): Cell? {
+            lines.firstOrNull { it.day.matches(date, day) && it.a.matches(date, a) && it.b.matches(date, b) }?.let { return it.cell }
+            return grid[a.dayClass ?: return null]?.get(b.dayClass ?: return null)
+        }
+    }
 
     /**
      * The cell for [a] (the row, the day as it stands) meeting [b] (the column) on [date], whose day of the temporale is
      * [day]: the first line of `[occurrence]` that fits, else the grid; null for a blank cell or a claim with no class.
      */
-    fun occurs(date: LocalDate, day: Liturgy.Observance?, a: Claim, b: Claim): Cell? {
-        val occ = occurrence ?: return null
-        occ.lines.firstOrNull { it.day.matches(date, day) && it.a.matches(date, a) && it.b.matches(date, b) }?.let { return it.cell }
-        return occ.grid[a.dayClass ?: return null]?.get(b.dayClass ?: return null)
-    }
+    fun occurs(date: LocalDate, day: Liturgy.Observance?, a: Claim, b: Claim): Cell? =
+        occurrence?.cell(date, day, a, b)
+
+    /**
+     * The cell for [a], kept on [date] (whose day of the temporale is [day]), at Second Vespers, meeting [b], kept on the
+     * next day, at First Vespers: the first line of `[concurrence]` that fits, else the grid; null for a blank cell, or
+     * a day not in the Table.
+     */
+    fun concurs(date: LocalDate, day: Liturgy.Observance?, a: Claim, b: Claim): Cell? =
+        concurrence?.cell(date, day, a, b)
 
     /**
      * The claimants to [date], in the order the Table is applied to them: the day of the temporale (if it has a line or a
@@ -696,7 +720,7 @@ class KalendarFile private constructor(
                 sections.getOrPut(name) { mutableListOf() } += Line(i + 1, s)
             }
             fun fail(line: Line, msg: String): Nothing = throw IllegalArgumentException("$source:${line.n}: $msg")
-            sections.keys.firstOrNull { it !in setOf("temporale", "weekdays", "fasts", "sanctorale", "notes", "classes", "groups", "precedence", "occurrence", "evensong") }?.let {
+            sections.keys.firstOrNull { it !in setOf("temporale", "weekdays", "fasts", "sanctorale", "notes", "classes", "groups", "precedence", "occurrence", "concurrence", "evensong") }?.let {
                 throw IllegalArgumentException("$source: unknown section [$it]")
             }
             fun whensOf(cell: String, line: Line) = runCatching { whens(cell) }.getOrElse { fail(line, it.message ?: "bad date") }
@@ -897,11 +921,14 @@ class KalendarFile private constructor(
                 val feast = if (displaced) feastsOf(f[1].removePrefix("displaced").trim().ifEmpty { "*" }, line) else feastsOf(f[1], line)
                 Rule(days(f[0], line), feast, action, moveTo, line.n, displaced)
             }
-            // [occurrence]: a header line `B | class | class ...` naming the columns, a row per class `class | code | code
-            // ...` (codes 1-8, or - for a blank cell), and lines `the day | A | B | code [to date]` read before the grid.
-            val occurrence = sections["occurrence"]?.let { lines ->
+            // [occurrence] and [concurrence]: a header line `B | class | class ...` naming the columns, a row per class
+            // `class | code | code ...` (codes 1-8 or 1-3, or - for a blank cell), and lines `the day | A | B | code [to
+            // date]` read before the grid. A heading may be several classes, `lesser-sunday, inferior-sunday`.
+            fun table(name: String, codes: IntRange, translations: Boolean): Table? = sections[name]?.let { lines ->
                 val classes = Liturgy.DayClass.BY_WORD
                 fun classOf(s: String, line: Line) = classes[s] ?: fail(line, "unknown class '$s' (${classes.keys.joinToString()})")
+                fun heading(s: String, line: Line) = s.split(',').map { classOf(it.trim(), line) }
+                fun isHeading(s: String) = s.split(',').all { it.trim() in classes }
                 /** The feasts of the sanctorale on [date], as claimants (for `followed by`). */
                 fun feastsOn(date: LocalDate): List<Claim> = feasts.filter { it.rank != Liturgy.Rank.COMMEMORATION && it.date.on(date.year) == date }
                     .map { f -> Liturgy.Observance(f.fullName ?: f.name, f.short, f.rank, Liturgy.Kind.SANCTORAL, rulers = f.rulers) }
@@ -930,33 +957,38 @@ class KalendarFile private constructor(
                 }
                 fun cell(s: String, line: Line): Cell? {
                     if (s == "-") return null
-                    val m = Regex("""^([1-8])(?:\s+to\s+(.+))?$""").matchEntire(s) ?: fail(line, "expected a code 1-8, or -, not '$s'")
+                    val m = Regex("""^(\d)(?:\s+to\s+(.+))?$""").matchEntire(s)?.takeIf { it.groupValues[1].toInt() in codes }
+                        ?: fail(line, "expected a code ${codes.first}-${codes.last}, or -, not '$s'")
                     val code = m.groupValues[1].toInt()
                     val to = m.groupValues[2].takeIf { it.isNotEmpty() }?.let { date(it) ?: fail(line, "not a date: '$it'") }
-                    if (to != null && code !in setOf(1, 6, 7)) fail(line, "only a translation (1, 6, 7) has 'to'")
+                    if (to != null && (!translations || code !in setOf(1, 6, 7))) fail(line, "only a translation (1, 6, 7) has 'to'")
                     return Cell(code, to, line.n)
                 }
-                var columns: List<Liturgy.DayClass>? = null
+                var columns: List<List<Liturgy.DayClass>>? = null
                 val grid = mutableMapOf<Liturgy.DayClass, Map<Liturgy.DayClass, Cell>>()
-                val overrides = mutableListOf<OccurrenceLine>()
+                val overrides = mutableListOf<TableLine>()
                 for (line in lines) {
                     val f = line.text.split('|').map { it.trim() }
                     when {
-                        f[0] == "B" -> columns = f.drop(1).map { classOf(it, line) }
-                        f[0] in classes && f.size > 4 -> {
+                        f[0] == "B" -> columns = f.drop(1).map { heading(it, line) }
+                        isHeading(f[0]) && f.size > 4 -> {
                             val cols = columns ?: fail(line, "a row before the 'B | ...' line naming the columns")
                             if (f.size - 1 != cols.size) fail(line, "expected ${cols.size} cells, as the columns")
-                            val row = classOf(f[0], line)
-                            if (row in grid) fail(line, "a second row for ${f[0]}")
-                            grid[row] = cols.zip(f.drop(1)).mapNotNull { (c, s) -> cell(s, line)?.let { c to it } }.toMap()
+                            val cells = cols.zip(f.drop(1)).flatMap { (cs, s) -> cell(s, line)?.let { c -> cs.map { it to c } }.orEmpty() }.toMap()
+                            for (row in heading(f[0], line)) {
+                                if (row in grid) fail(line, "a second row for ${row.word}")
+                                grid[row] = cells
+                            }
                         }
-                        f.size == 4 -> overrides += OccurrenceLine(days(f[0], line), claimsOf(f[1], line), claimsOf(f[2], line),
+                        f.size == 4 -> overrides += TableLine(days(f[0], line), claimsOf(f[1], line), claimsOf(f[2], line),
                             cell(f[3], line) ?: fail(line, "a line needs a code"))
                         else -> fail(line, "expected 'B | class ...', 'class | code ...' or 'the day | A | B | code'")
                     }
                 }
-                Occurrence(grid, overrides)
+                Table(grid, overrides, grid.keys.toSet(), columns.orEmpty().flatten().toSet())
             }
+            val occurrence = table("occurrence", 1..8, translations = true)
+            val concurrence = table("concurrence", 1..3, translations = false)
             if (rules.isEmpty() && occurrence == null) throw IllegalArgumentException("$source: no [precedence] or [occurrence]")
 
             val evensong = sections["evensong"].orEmpty().map { line ->
@@ -970,7 +1002,7 @@ class KalendarFile private constructor(
                 EvensongRule(days(f[0], line), days(f[1], line), tomorrowWins, line.n)
             }
 
-            return KalendarFile(source, feasts, rules, temporale, weekdays, fasts, evensong, notes, classTable, occurrence)
+            return KalendarFile(source, feasts, rules, temporale, weekdays, fasts, evensong, notes, classTable, occurrence, concurrence)
                 .also { it.dayNames = dayNames }
         }
     }

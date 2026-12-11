@@ -238,6 +238,34 @@ class LiturgyTest {
     }
 
     @Test
+    fun sarumTableOfConcurrence() {
+        fun v(y: Int, m: Int, d: Int) = Liturgy.vespers(LocalDate.of(y, m, d), SARUM)!!
+        assertNull(Liturgy.vespers(LocalDate.of(2026, 12, 12), PRAYER_BOOK))
+        // A Saturday in Advent (an Inferior Feria, no row) gives way to the Sunday's First Vespers, with no memory.
+        v(2026, 12, 12).let { assertTrue(it.ofTomorrow); assertNull(it.memory); assertNull(it.decidedBy) }
+        // A Greater Sunday, then S. Lucy (nine lessons): A2/B4, 1. Service of B, memory of A.
+        v(2026, 12, 13).let { assertTrue(it.ofTomorrow); assertEquals("Advent iij", it.memory?.short) }
+        // S. Lucy, then a feria (no column): all of the feast.
+        v(2026, 12, 14).let { assertFalse(it.ofTomorrow); assertEquals(3, it.code) }
+        // Easter, then Easter Monday: A4/B5, 2. Candlemas, then S. Blaise (three lessons): A4/B3, 3.
+        v(2026, 4, 5).let { assertFalse(it.ofTomorrow); assertEquals("Easter Monday", it.memory?.short) }
+        v(2021, 2, 2).let { assertFalse(it.ofTomorrow); assertEquals(3, it.code); assertNull(it.memory) }
+        // Low Sunday (a lesser double), then S. Anselm (nine lessons): A5/B4, 2.
+        v(2031, 4, 20).let { assertFalse(it.ofTomorrow); assertEquals("S. Anselm", it.memory?.short) }
+        // ‡ On Ash Wednesday No. 1: S. Matthias, Feb 24 2039, has First Vespers, with a memory of the Feria.
+        v(2039, 2, 23).let { assertTrue(it.ofTomorrow); assertEquals("Ash Wednesday", it.memory?.short); assertEquals(1, it.code) }
+        // * On the Feasts of S. Edith and S. Maurice No. 2: S. Edith translated to Monday, Sep 17 2029.
+        v(2029, 9, 16).let { assertFalse(it.ofTomorrow); assertEquals("S. Edith", it.memory?.short); assertEquals(2, it.code) }
+        // † On Low Sunday No. 3, against a feast of three lessons (no such Monday 2020-2040, so by the Table itself).
+        val file = SARUM.kalendar
+        fun claim(c: Liturgy.DayClass) = KalendarFile.Claim(null, c, KalendarFile.ClaimKind.FEAST)
+        val a = claim(Liturgy.DayClass.LESSER_INFERIOR_DOUBLE)
+        val b = claim(Liturgy.DayClass.SIMPLE_III)
+        assertEquals(3, file.concurs(LocalDate.of(2026, 4, 12), null, a, b)?.code)
+        assertEquals(2, file.concurs(LocalDate.of(2026, 4, 19), null, a, b)?.code)
+    }
+
+    @Test
     fun blackLetterDayOnSundayGivesWay() {
         // St Nicholas, December 6, 2026, is the Second Sunday in Advent.
         assertEquals("Advent ij", short(PRAYER_BOOK, 2026, 12, 6))
@@ -495,6 +523,29 @@ class LiturgyTest {
         }
         java.io.File("build/liturgy").mkdirs()
         java.io.File("build/liturgy/classes-sarum.txt").writeText(out.toString())
+    }
+
+    /**
+     * Writes Sarum's Vespers for 2020-2040 to build/liturgy/vespers-sarum.txt: each day kept and its class, then whose
+     * Vespers it is in the evening (the Table's code, the memory, and the line that decided it).
+     */
+    @Test
+    fun dumpVespers() {
+        val out = StringBuilder()
+        var d = LocalDate.of(2020, 1, 1)
+        while (d.year <= 2040) {
+            val day = Liturgy.day(d, SARUM)
+            val v = Liturgy.vespers(d, SARUM)!!
+            out.append(d).append(' ').append(d.dayOfWeek.name.take(3)).append("  ")
+                .append(day.observance?.short ?: Liturgy.temporale(d, SARUM).short).append(" [").append(day.dayClass ?: "-").append(']')
+                .append("  Vespers: ").append(if (v.ofTomorrow) "of tomorrow" else "of the day").append(" (").append(v.code).append(')')
+            v.memory?.let { out.append(" +mem ").append(it.short) }
+            v.decidedBy?.let { out.append("  @ ").append(it) }
+            out.append('\n')
+            d = d.plusDays(1)
+        }
+        java.io.File("build/liturgy").mkdirs()
+        java.io.File("build/liturgy/vespers-sarum.txt").writeText(out.toString())
     }
 
     @Test

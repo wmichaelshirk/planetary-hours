@@ -90,8 +90,11 @@
         omitted if the morrow is occupied (now it waits); the Sunday's memory before the Ascension's within that
         octave (Palmer's general order puts octaves first); "vacant day" read as: the translated feast would have the
         service, and nothing else on the day is put off.
-     3. `[concurrence]`: the Table of Concurrence for Vespers, replacing `[evensong]`; then the face showing the day
-        kept for Sarum.
+     3. ~~`[concurrence]`~~ done 2026-12-11: the Table of Concurrence as a grid (headings may join classes,
+        `lesser-sunday, inferior-sunday`) with the three footnotes as lines; `Liturgy.vespers()` (dump:
+        `LiturgyTest.dumpVespers`). A day that is no row (feria, Vigil, day in an octave, iii lessons) gives way to a
+        column; a morrow that is no column has no First Vespers; a blank cell reads as 2. † never arises 2020-2040.
+     4. The face showing the day kept for Sarum, and its evening from `vespers()` (the fast ending at Vespers).
      - Lesser Sundays in Trinity-tide (those with a Respond at First Vespers): fixed as "first Sunday after
        <kalendar date>" etc. They keep their names but may rise in rank. Needs the list from Palmer.
      - A Vigil falling on a Sunday is kept on the Saturday (e.g. the Vigil of S. Thomas, Sunday Dec 20 2026).
