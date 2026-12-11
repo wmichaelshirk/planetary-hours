@@ -48,6 +48,8 @@ class KalendarFile private constructor(
     /** The `[notes]`: rubrics written against a day ("Keys of LXX"), which never take it. */
     val notes: List<Note> = emptyList(),
     private val classTable: ClassTable = ClassTable(emptyList()),
+    /** The `[occurrence]`, which (when there is one) settles the days instead of the `[precedence]`. */
+    val occurrence: Occurrence? = null,
 ) {
     /**
      * A saint's day; [name] is its phrase on the watch face, [fullName] its full title if not [name]. [rulers]: the
@@ -71,9 +73,9 @@ class KalendarFile private constructor(
 
     /**
      * [date] as the [day]th day of the octave of [of] (2 to 7 are days within it, 8 the octave day; the feast itself is
-     * day 1 and not listed), and whether that day has Rulers.
+     * day 1 and not listed), and whether that day has Rulers. [short] is the feast's; [temporal] if it is of the temporale.
      */
-    data class OctaveDay(val of: String, val day: Int, val ruled: Boolean) {
+    data class OctaveDay(val of: String, val day: Int, val ruled: Boolean, val short: String = of, val temporal: Boolean = false) {
         val isOctaveDay: Boolean get() = day == 8
 
         /** Its kind in the Table of Occurrence. */
@@ -161,26 +163,96 @@ class KalendarFile private constructor(
      */
     fun octaveDays(date: LocalDate): List<OctaveDay> {
         val out = mutableListOf<OctaveDay>()
-        fun add(feastDay: LocalDate, of: String, kind: OctaveRulers) {
+        fun add(feastDay: LocalDate, of: String, kind: OctaveRulers, short: String, temporal: Boolean) {
             val k = java.time.temporal.ChronoUnit.DAYS.between(feastDay, date).toInt() + 1
             if (k !in 2..8) return
             val ruled = kind == OctaveRulers.THROUGHOUT || (k == 8 && kind == OctaveRulers.OCTAVE_DAY)
-            out += OctaveDay(of, k, ruled)
+            out += OctaveDay(of, k, ruled, short, temporal)
         }
         for (year in listOf(date.year - 1, date.year)) {
             for (l in temporaleLines) {
                 val kind = l.attrs["octave-rulers"]?.let { OctaveRulers.of(it) } ?: continue
                 for (w in l.dates) for ((d, n) in w.days(year)) {
-                    add(d, l.attrs["octave"].orEmpty().ifEmpty { fill(l.short, d, n, true, l.line) }, kind)
+                    val short = fill(l.short, d, n, true, l.line)
+                    add(d, l.attrs["octave"].orEmpty().ifEmpty { short }, kind, short, temporal = true)
                 }
             }
             for (f in feasts) {
                 val kind = f.octaveRulers ?: continue
-                add(f.date.on(year), f.octave.orEmpty().ifEmpty { f.name }, kind)
+                add(f.date.on(year), f.octave.orEmpty().ifEmpty { f.name }, kind, f.short, temporal = false)
             }
         }
         return out
     }
+
+    // --- The Table of Occurrence ------------------------------------------------------------------
+
+    /** What a claim to a day is: the day itself (its Sunday, feria or feast of the temporale), a day in an octave, a feast. */
+    enum class ClaimKind { DAY, OCTAVE, FEAST }
+
+    /**
+     * A claimant to a day in the Table of Occurrence, with its [dayClass] (row or column of the Table; null for a day of
+     * the temporale with no class, which gives way to any feast). [observance] is null for a plain feria. [moved]: a feast
+     * translated from an earlier day.
+     */
+    class Claim(val observance: Liturgy.Observance?, val dayClass: Liturgy.DayClass?, val kind: ClaimKind, val moved: Boolean = false)
+
+    /** A cell of the Table, or a line of `[occurrence]` before it: [code] 1 to 8, as its key; [moveTo] the first day for a translation. */
+    class Cell(val code: Int, val moveTo: DateExpr?, val line: Int)
+
+    /** Matches a claimant to [date]. */
+    fun interface ClaimSelector { fun matches(date: LocalDate, claim: Claim): Boolean }
+
+    /** A line of `[occurrence]` that overrides the grid: on [day], when [a] meets [b], [cell]. */
+    class OccurrenceLine(val day: DaySelector, val a: ClaimSelector, val b: ClaimSelector, val cell: Cell)
+
+    /** The `[occurrence]`: the grid by row (A) and column (B), and the lines read before it. */
+    class Occurrence(val grid: Map<Liturgy.DayClass, Map<Liturgy.DayClass, Cell>>, val lines: List<OccurrenceLine>)
+
+    /**
+     * The cell for [a] (the row, the day as it stands) meeting [b] (the column) on [date], whose day of the temporale is
+     * [day]: the first line of `[occurrence]` that fits, else the grid; null for a blank cell or a claim with no class.
+     */
+    fun occurs(date: LocalDate, day: Liturgy.Observance?, a: Claim, b: Claim): Cell? {
+        val occ = occurrence ?: return null
+        occ.lines.firstOrNull { it.day.matches(date, day) && it.a.matches(date, a) && it.b.matches(date, b) }?.let { return it.cell }
+        return occ.grid[a.dayClass ?: return null]?.get(b.dayClass ?: return null)
+    }
+
+    /**
+     * The claimants to [date], in the order the Table is applied to them: the day of the temporale (if it has a line or a
+     * class), the octaves it falls in (Rulers first), then its feasts (memorials apart), highest first. An octave day the
+     * sanctorale writes out (a feast whose full name begins "Octave of") is left to that line.
+     */
+    fun claims(date: LocalDate, finalJ: Boolean): List<Claim> {
+        val out = mutableListOf<Claim>()
+        val t = temporale(date.year, finalJ)[date]?.let {
+            Liturgy.Observance(it.fullName, it.short, it.rank, Liturgy.Kind.TEMPORAL, name = it.name)
+        }
+        val tClass = t?.let { Liturgy.feastClass(it) } ?: seasonClass(date)
+        if (t != null || tClass != null) out += Claim(t, tClass, ClaimKind.DAY)
+        val feasts = feastsIn(date.year)[date].orEmpty()
+        val written = feasts.any { it.fullName.startsWith("Octave of") }
+        for (o in octaveDays(date).sortedBy { it.dayClass.ordinal }) {
+            if (o.isOctaveDay && written) continue
+            val wd = date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
+            val name = if (o.isOctaveDay) "The Octave of ${o.of}" else "$wd in the 8ve of ${o.of}"
+            val fullName = if (o.isOctaveDay) name else "$wd in the Octave of ${o.of}"
+            val rank = when {
+                !o.isOctaveDay -> null
+                o.ruled -> Liturgy.Rank.RULED_OCTAVE_DAY
+                else -> Liturgy.Rank.OCTAVE_DAY
+            }
+            val kind = if (o.temporal) Liturgy.Kind.TEMPORAL else Liturgy.Kind.SANCTORAL
+            out += Claim(Liturgy.Observance(fullName, o.short, rank, kind, name = name), o.dayClass, ClaimKind.OCTAVE)
+        }
+        for (f in feasts) if (f.rank != Liturgy.Rank.COMMEMORATION) out += Claim(f, Liturgy.feastClass(f), ClaimKind.FEAST)
+        return out
+    }
+
+    /** The memorials written against [date], commemorated whatever the day keeps. */
+    fun memorials(date: LocalDate): List<Liturgy.Observance> =
+        feastsIn(date.year)[date].orEmpty().filter { it.rank == Liturgy.Rank.COMMEMORATION }
 
     /** A rubric from `[notes]`. */
     class Note(val date: DateExpr, val text: String, val line: Int)
@@ -624,7 +696,7 @@ class KalendarFile private constructor(
                 sections.getOrPut(name) { mutableListOf() } += Line(i + 1, s)
             }
             fun fail(line: Line, msg: String): Nothing = throw IllegalArgumentException("$source:${line.n}: $msg")
-            sections.keys.firstOrNull { it !in setOf("temporale", "weekdays", "fasts", "sanctorale", "notes", "classes", "groups", "precedence", "evensong") }?.let {
+            sections.keys.firstOrNull { it !in setOf("temporale", "weekdays", "fasts", "sanctorale", "notes", "classes", "groups", "precedence", "occurrence", "evensong") }?.let {
                 throw IllegalArgumentException("$source: unknown section [$it]")
             }
             fun whensOf(cell: String, line: Line) = runCatching { whens(cell) }.getOrElse { fail(line, it.message ?: "bad date") }
@@ -825,7 +897,67 @@ class KalendarFile private constructor(
                 val feast = if (displaced) feastsOf(f[1].removePrefix("displaced").trim().ifEmpty { "*" }, line) else feastsOf(f[1], line)
                 Rule(days(f[0], line), feast, action, moveTo, line.n, displaced)
             }
-            if (rules.isEmpty()) throw IllegalArgumentException("$source: no [precedence]")
+            // [occurrence]: a header line `B | class | class ...` naming the columns, a row per class `class | code | code
+            // ...` (codes 1-8, or - for a blank cell), and lines `the day | A | B | code [to date]` read before the grid.
+            val occurrence = sections["occurrence"]?.let { lines ->
+                val classes = Liturgy.DayClass.BY_WORD
+                fun classOf(s: String, line: Line) = classes[s] ?: fail(line, "unknown class '$s' (${classes.keys.joinToString()})")
+                /** The feasts of the sanctorale on [date], as claimants (for `followed by`). */
+                fun feastsOn(date: LocalDate): List<Claim> = feasts.filter { it.rank != Liturgy.Rank.COMMEMORATION && it.date.on(date.year) == date }
+                    .map { f -> Liturgy.Observance(f.fullName ?: f.name, f.short, f.rank, Liturgy.Kind.SANCTORAL, rulers = f.rulers) }
+                    .map { o -> Claim(o, Liturgy.feastClass(o), ClaimKind.FEAST) }
+                fun item(s: String, line: Line): (Claim) -> Boolean {
+                    val higher = s.removeSuffix(" or higher").takeIf { it != s }
+                    return when {
+                        s.isEmpty() || s == "*" -> { _ -> true }
+                        higher != null -> classOf(higher, line).let { c -> { x -> x.dayClass != null && x.dayClass.ordinal <= c.ordinal } }
+                        s in classes -> classes.getValue(s).let { c -> { x -> x.dayClass == c } }
+                        s in shorts -> { x -> x.observance?.short == s }
+                        else -> fail(line, "no class or feast '$s'")
+                    }
+                }
+                /** Alternatives separated by commas, each `[moved] item [followed by item]`. */
+                fun claimsOf(cell: String, line: Line): ClaimSelector {
+                    val alts = cell.split(',').map { it.trim() }.filter { it.isNotEmpty() }.map { alt ->
+                        val movedOnly = alt == "moved" || alt.startsWith("moved ")
+                        val parts = alt.removePrefix("moved").trim().split(Regex("""\s+followed by\s+"""), limit = 2)
+                        val base = item(parts[0], line)
+                        val next = parts.getOrNull(1)?.let { item(it, line) }
+                        ClaimSelector { d, c -> (!movedOnly || c.moved) && base(c) && (next == null || feastsOn(d.plusDays(1)).any(next)) }
+                    }
+                    if (alts.isEmpty()) fail(line, "nothing given")
+                    return ClaimSelector { d, c -> alts.any { it.matches(d, c) } }
+                }
+                fun cell(s: String, line: Line): Cell? {
+                    if (s == "-") return null
+                    val m = Regex("""^([1-8])(?:\s+to\s+(.+))?$""").matchEntire(s) ?: fail(line, "expected a code 1-8, or -, not '$s'")
+                    val code = m.groupValues[1].toInt()
+                    val to = m.groupValues[2].takeIf { it.isNotEmpty() }?.let { date(it) ?: fail(line, "not a date: '$it'") }
+                    if (to != null && code !in setOf(1, 6, 7)) fail(line, "only a translation (1, 6, 7) has 'to'")
+                    return Cell(code, to, line.n)
+                }
+                var columns: List<Liturgy.DayClass>? = null
+                val grid = mutableMapOf<Liturgy.DayClass, Map<Liturgy.DayClass, Cell>>()
+                val overrides = mutableListOf<OccurrenceLine>()
+                for (line in lines) {
+                    val f = line.text.split('|').map { it.trim() }
+                    when {
+                        f[0] == "B" -> columns = f.drop(1).map { classOf(it, line) }
+                        f[0] in classes && f.size > 4 -> {
+                            val cols = columns ?: fail(line, "a row before the 'B | ...' line naming the columns")
+                            if (f.size - 1 != cols.size) fail(line, "expected ${cols.size} cells, as the columns")
+                            val row = classOf(f[0], line)
+                            if (row in grid) fail(line, "a second row for ${f[0]}")
+                            grid[row] = cols.zip(f.drop(1)).mapNotNull { (c, s) -> cell(s, line)?.let { c to it } }.toMap()
+                        }
+                        f.size == 4 -> overrides += OccurrenceLine(days(f[0], line), claimsOf(f[1], line), claimsOf(f[2], line),
+                            cell(f[3], line) ?: fail(line, "a line needs a code"))
+                        else -> fail(line, "expected 'B | class ...', 'class | code ...' or 'the day | A | B | code'")
+                    }
+                }
+                Occurrence(grid, overrides)
+            }
+            if (rules.isEmpty() && occurrence == null) throw IllegalArgumentException("$source: no [precedence] or [occurrence]")
 
             val evensong = sections["evensong"].orEmpty().map { line ->
                 val f = line.text.split('|').map { it.trim() }
@@ -838,7 +970,8 @@ class KalendarFile private constructor(
                 EvensongRule(days(f[0], line), days(f[1], line), tomorrowWins, line.n)
             }
 
-            return KalendarFile(source, feasts, rules, temporale, weekdays, fasts, evensong, notes, classTable).also { it.dayNames = dayNames }
+            return KalendarFile(source, feasts, rules, temporale, weekdays, fasts, evensong, notes, classTable, occurrence)
+                .also { it.dayNames = dayNames }
         }
     }
 }

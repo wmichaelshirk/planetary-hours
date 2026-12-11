@@ -54,21 +54,26 @@ object Liturgy {
     }
 
     /**
-     * The kinds of day in Palmer's Table of Occurrence, in the order of its rows (A1 to A16). The Sundays and ferias
-     * come from a kalendar file's `[classes]` ([word]); the octaves from its `octave-rulers`; the feasts from their
-     * rank ([feastClass]).
+     * The kinds of day in Palmer's Table of Occurrence, in the order of its rows (A1 to A16), each with its [word] in a
+     * kalendar file (`[classes]`, `[occurrence]`). The Sundays and ferias come from `[classes]`; the octaves from
+     * `octave-rulers`; the feasts from their rank ([feastClass]). The earlier in the list, the higher.
      */
-    enum class DayClass(val word: String? = null) {
-        PRINCIPAL_GREATER_DOUBLE, LESSER_INFERIOR_DOUBLE, SIMPLE_IX_OR_RULED_III, SIMPLE_III,
-        RULED_OCTAVE_DAY, DAY_IN_RULED_OCTAVE, OCTAVE_DAY, DAY_IN_OCTAVE,
+    enum class DayClass(val word: String) {
+        PRINCIPAL_GREATER_DOUBLE("principal-greater-double"), LESSER_INFERIOR_DOUBLE("lesser-inferior-double"),
+        SIMPLE_IX_OR_RULED_III("simple-ix"), SIMPLE_III("simple-iii"),
+        RULED_OCTAVE_DAY("ruled-octave-day"), DAY_IN_RULED_OCTAVE("day-in-ruled-octave"),
+        OCTAVE_DAY("octave-day"), DAY_IN_OCTAVE("day-in-octave"),
         PRINCIPAL_SUNDAY("principal-sunday"), GREATER_SUNDAY("greater-sunday"),
         LESSER_SUNDAY("lesser-sunday"), INFERIOR_SUNDAY("inferior-sunday"),
         PRINCIPAL_FERIA("principal-feria"), GREATER_FERIA("greater-feria"),
         LESSER_FERIA("lesser-feria"), INFERIOR_FERIA("inferior-feria");
 
+        val isSunday: Boolean get() = this in PRINCIPAL_SUNDAY..INFERIOR_SUNDAY
+        val isFeria: Boolean get() = this in PRINCIPAL_FERIA..INFERIOR_FERIA
+        val isOctave: Boolean get() = this in RULED_OCTAVE_DAY..DAY_IN_OCTAVE
+
         companion object {
-            /** The Sunday and feria classes by their words in `[classes]`. */
-            val BY_WORD: Map<String, DayClass> = entries.filter { it.word != null }.associateBy { it.word!! }
+            val BY_WORD: Map<String, DayClass> = entries.associateBy { it.word }
         }
     }
 
@@ -222,8 +227,10 @@ object Liturgy {
         cache.getOrPut(Key(year, rite, finalJ)) {
             // Start in the previous November so feasts transferred out of Advent (or across New
             // Year) are carried in.
-            resolve(LocalDate.of(year - 1, 11, 1), LocalDate.of(year, 12, 31), rite, finalJ)
-                .filterKeys { it.year == year }
+            val start = LocalDate.of(year - 1, 11, 1)
+            val end = LocalDate.of(year, 12, 31)
+            val days = if (rite.kalendar.occurrence != null) occur(start, end, rite, finalJ) else resolve(start, end, rite, finalJ)
+            days.filterKeys { it.year == year }
         }
     }
 
@@ -326,6 +333,129 @@ object Liturgy {
                 fast = file.fast(d)?.let { Observance(it.name, it.short, it.rank, Kind.TEMPORAL) }
             }
             out[d] = LiturgicalDay(d, winner, comm, fast, by)
+            d = d.plusDays(1)
+        }
+        return out
+    }
+
+    // --- By the Table of Occurrence ---------------------------------------------------------------
+
+    /** What becomes of a claimant to a day that does not have its service. */
+    private enum class Fate { MEMORY, NOTHING, TRANSLATE }
+
+    /** A day settled by the Table: who has the service, what becomes of the rest, and the last line consulted. */
+    private class Settled(
+        val winner: KalendarFile.Claim?,
+        val fates: List<Triple<KalendarFile.Claim, Fate, KalendarFile.Cell?>>,
+        val line: Int?,
+    )
+
+    /** Whether [x] ranks above [y] ("the higher" of codes 6 and 8): its class first, then its rank. */
+    private fun higher(x: KalendarFile.Claim, y: KalendarFile.Claim): Boolean {
+        val cx = x.dayClass?.ordinal ?: Int.MAX_VALUE
+        val cy = y.dayClass?.ordinal ?: Int.MAX_VALUE
+        if (cx != cy) return cx < cy
+        return (x.observance?.rank?.weight ?: 0) > (y.observance?.rank?.weight ?: 0)
+    }
+
+    /**
+     * The claimants to [d] settled by the Table. They are taken in order, each against the one that has the service so
+     * far (the row, A; the newcomer is the column, B), so that a Sunday meets its octave before a feast: the way Palmer's
+     * footnote ‡(c) reads (a feast of nine lessons on a Lesser Sunday within an octave is kept, with a memory of each).
+     * Then each of the others is looked up against the one kept, for a memory, nothing, or a translation; where the
+     * pair alone would have kept the other (as the Sunday in ‡(c)), a memory.
+     */
+    private fun settle(file: KalendarFile, d: LocalDate, day: Observance?, claims: List<KalendarFile.Claim>): Settled {
+        if (claims.isEmpty()) return Settled(null, emptyList(), null)
+        var w = claims[0]
+        var line: Int? = null
+        for (c in claims.drop(1)) {
+            val cell = file.occurs(d, day, w, c)
+            val toB = when (cell?.code ?: 8) {
+                1, 2, 4 -> false
+                3, 5, 7 -> true
+                else -> higher(c, w) // 6, 8, or a blank cell
+            }
+            cell?.let { line = it.line }
+            if (toB) w = c
+        }
+        val fates = claims.filter { it !== w }.map { x ->
+            // The day itself is always the row; between feasts, the one kept.
+            val dayRow = x.kind == KalendarFile.ClaimKind.DAY
+            val cell = if (dayRow) file.occurs(d, day, x, w) else file.occurs(d, day, w, x)
+            val code = cell?.code ?: 8
+            var fate = if (dayRow) {
+                when (code) { 5 -> Fate.NOTHING; 6, 7 -> Fate.TRANSLATE; else -> Fate.MEMORY }
+            } else {
+                when (code) { 1, 6 -> Fate.TRANSLATE; 2 -> Fate.NOTHING; else -> Fate.MEMORY }
+            }
+            // Only a feast of nine lessons (or three with Rulers) or a double is translated; anything else, a memory.
+            if (fate == Fate.TRANSLATE && (x.kind != KalendarFile.ClaimKind.FEAST ||
+                    (x.dayClass?.ordinal ?: Int.MAX_VALUE) > DayClass.SIMPLE_IX_OR_RULED_III.ordinal)) fate = Fate.MEMORY
+            Triple(x, fate, cell)
+        }
+        return Settled(w, fates, line)
+    }
+
+    /**
+     * Resolves the days from [start] to [end] by the kalendar file's `[occurrence]` (Sarum). Each day's claimants
+     * ([KalendarFile.claims]) are settled by the Table; a feast translated waits for the first day from its `notBefore` on
+     * which, added to that day's claimants, it would have the service with nothing else put off (the highest waiting
+     * first, then the oldest). Memorials are always commemorated. Memories are in Palmer's order: feasts, octaves, the
+     * Sunday, the feria. A fast of the temporale that gives way to a feast is still kept beside it.
+     */
+    private fun occur(start: LocalDate, end: LocalDate, rite: Rite, finalJ: Boolean): Map<LocalDate, LiturgicalDay> {
+        val file = rite.kalendar
+        val out = HashMap<LocalDate, LiturgicalDay>()
+        val pending = mutableListOf<Pending>()
+        var d = start
+        while (!d.isAfter(end)) {
+            val claims = file.claims(d, finalJ)
+            val dayClaim = claims.firstOrNull { it.kind == KalendarFile.ClaimKind.DAY }
+            val day = dayClaim?.observance
+            val contenders = claims.filter { it.dayClass != null }
+            var settled = settle(file, d, day, contenders)
+            for (p in pending.filter { !d.isBefore(it.notBefore) }.sortedByDescending { it.feast.rank!!.weight }) {
+                val moved = KalendarFile.Claim(p.feast, feastClass(p.feast), KalendarFile.ClaimKind.FEAST, moved = true)
+                val s = settle(file, d, day, contenders + moved)
+                if (s.winner === moved && s.fates.none { it.second == Fate.TRANSLATE }) {
+                    pending.remove(p)
+                    settled = s
+                    break
+                }
+            }
+            val winner = settled.winner
+            // Memories in Palmer's order: of feasts, of a day in an octave, of a Sunday, of the feria.
+            val memories = mutableListOf<Pair<Int, Observance>>()
+            for ((x, fate, cell) in settled.fates) when (fate) {
+                Fate.TRANSLATE -> pending += Pending(x.observance!!, cell?.moveTo?.on(d.year)?.takeIf { it.isAfter(d) } ?: d.plusDays(1))
+                Fate.NOTHING -> Unit
+                Fate.MEMORY -> {
+                    // A plain feria is remembered by its name in the temporale ("Monday after Lent ij").
+                    val o = x.observance ?: temporale(d, rite, finalJ).let { Observance(it.fullName, it.short, Rank.FERIA, Kind.TEMPORAL, name = it.name) }
+                    val c = x.dayClass
+                    memories += when {
+                        c == null || c.ordinal <= DayClass.SIMPLE_III.ordinal -> 0
+                        c.isOctave -> 1
+                        c.isSunday -> 2
+                        else -> 3
+                    } to o
+                }
+            }
+            val comm = file.memorials(d) + memories.sortedBy { it.first }.map { it.second }
+            // An unclassed day of the temporale (a Vigil, Rogation Tuesday) gives way to any feast.
+            val kept = winner?.observance ?: if (winner == null) day else null
+            var fast: Observance? = null
+            val extra = mutableListOf<Observance>()
+            if (dayClaim != null && winner != null && winner !== dayClaim) {
+                val r = dayClaim.observance?.rank
+                if (r == Rank.FAST || r == Rank.GREATER_FAST) fast = dayClaim.observance
+                else if (dayClaim.dayClass == null) dayClaim.observance?.let { extra += it }
+            }
+            if (fast == null && kept?.rank != Rank.FAST && kept?.rank != Rank.GREATER_FAST) {
+                fast = file.fast(d)?.let { Observance(it.name, it.short, it.rank, Kind.TEMPORAL) }
+            }
+            out[d] = LiturgicalDay(d, kept, comm + extra, fast, settled.line?.let { "${file.source}:$it" })
             d = d.plusDays(1)
         }
         return out

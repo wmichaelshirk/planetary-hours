@@ -48,12 +48,16 @@ class LiturgyTest {
 
     @Test
     fun sundaysAfterTrinityRunToAdvent() {
-        // 2025: Trinity June 15, Advent Sunday November 30. Oct 12 is Trinity xvij (and S. Wilfrid, which the
-        // Table of Occurrence will make a memory); Nov 23 is the Prayer Book's Sunday next before Advent, but in
-        // Sarum S. Clement (ix lessons) takes the Inferior Sunday.
-        assertEquals("The Seventeenth Sunday after Trinity", Liturgy.temporale(LocalDate.of(2025, 10, 12), SARUM).fullName)
+        // 2025: Trinity June 15, Advent Sunday November 30. Oct 12 is Trinity xvij (and S. Wilfrid, a memory);
+        // Nov 23 is the Sunday next before Advent: in Sarum the Lesser Sunday (e), so S. Clement (ix lessons) is
+        // translated to the Monday, where S. John of the Cross (iii lessons) is remembered.
+        assertEquals("Trinity xvij", short(SARUM, 2025, 10, 12))
         assertEquals("The Sunday next before Advent", name(PRAYER_BOOK, 2025, 11, 23))
-        assertEquals("S. Clement", short(SARUM, 2025, 11, 23))
+        assertEquals("Stir-up Sunday", short(SARUM, 2025, 11, 23))
+        Liturgy.day(LocalDate.of(2025, 11, 24), SARUM).let {
+            assertEquals("S. Clement", it.observance?.short)
+            assertEquals(listOf("S. John of Cross"), it.commemorations.map { c -> c.short })
+        }
         // 2027: Easter March 28, so Trinity May 23 and 26 Sundays after it before Advent (Nov 28);
         // the last is the Sunday next before Advent in both rites.
         assertEquals("Trinity xxv", short(PRAYER_BOOK, 2027, 11, 14))
@@ -214,6 +218,26 @@ class LiturgyTest {
     }
 
     @Test
+    fun sarumTableOfOccurrence() {
+        fun day(y: Int, m: Int, d: Int) = Liturgy.day(LocalDate.of(y, m, d), SARUM)
+        fun comm(y: Int, m: Int, d: Int) = day(y, m, d).commemorations.map { it.short }
+        // The Sixth Day of Christmas (a day with Rulers) against the octaves of S. Stephen &c. (without): A6/B1, 4.
+        assertEquals("Christmas 8ve vj", day(2025, 12, 30).observance?.short)
+        assertEquals(listOf("S. Stephen", "S. John Evang.", "Childermas", "S. Thomas"), comm(2025, 12, 30))
+        // January 4, 2026 is a Sunday, but not a Sunday as such: nothing of it.
+        assertEquals(listOf("S. Thomas"), comm(2026, 1, 4))
+        // A feast of nine lessons within an octave without Rulers (S. Boniface, Corpus Christi 2026): A8/B6, 3.
+        assertEquals("S. Boniface", day(2026, 6, 5).observance?.short)
+        assertEquals(listOf("Corpus Christi"), comm(2026, 6, 5))
+        // A day within S. Andrew's octave on an Inferior Feria in Advent: the feria, with a memory of the octave (A16/B1).
+        assertNull(day(2025, 12, 2).observance)
+        assertEquals(listOf("S. Andrew"), comm(2025, 12, 2))
+        // On a feast in Advent, a memory of the feria (S. Andrew, translated from Advent Sunday 2025).
+        assertEquals(listOf("Monday"), comm(2025, 12, 1))
+        assertTrue(day(2025, 12, 1).decidedBy!!.startsWith("sarum.kal:"))
+    }
+
+    @Test
     fun blackLetterDayOnSundayGivesWay() {
         // St Nicholas, December 6, 2026, is the Second Sunday in Advent.
         assertEquals("Advent ij", short(PRAYER_BOOK, 2026, 12, 6))
@@ -234,8 +258,13 @@ class LiturgyTest {
     @Test
     fun bothRitesShareTheTemporaleNames() {
         // 2026: Epiphany is a Tuesday, so Jan 11 is the First Sunday after the Epiphany in both rites.
+        // In Sarum, a Sunday within the octave keeps the octave, with a memory of the Sunday.
+        Liturgy.day(LocalDate.of(2026, 1, 11), SARUM).let {
+            assertEquals("Sunday in the Octave of the Epiphany", it.observance?.fullName)
+            assertEquals(listOf("Epiphany i"), it.commemorations.map { c -> c.short })
+        }
         for (rite in Liturgy.Rite.entries) {
-            assertEquals("The First Sunday after the Epiphany", name(rite, 2026, 1, 11))
+            assertEquals("The First Sunday after the Epiphany", Liturgy.temporale(LocalDate.of(2026, 1, 11), rite).fullName)
             assertEquals("The First Sunday after Easter", name(rite, 2026, 4, 12))
             assertEquals("Rogation Sunday", short(rite, 2026, 5, 10))
         }
@@ -416,13 +445,14 @@ class LiturgyTest {
         assertNull(c(2026, 10, 14)) // an ordinary weekday
         // Octaves.
         fun o(y: Int, m: Int, d: Int) = sarum.octaveDays(LocalDate.of(y, m, d))
-        assertEquals(listOf(KalendarFile.OctaveDay("the Assumption", 4, true)), o(2026, 8, 18))
+        fun KalendarFile.OctaveDay.plain() = KalendarFile.OctaveDay(of, day, ruled)
+        assertEquals(listOf(KalendarFile.OctaveDay("the Assumption", 4, true, "Assumption BVM")), o(2026, 8, 18))
         assertEquals(Liturgy.DayClass.RULED_OCTAVE_DAY, o(2026, 8, 22).single().dayClass)
         assertEquals(Liturgy.DayClass.DAY_IN_OCTAVE, o(2026, 12, 3).single().dayClass) // S. Andrew's: Rulers on the day only
         assertEquals(Liturgy.DayClass.RULED_OCTAVE_DAY, o(2026, 12, 7).single().dayClass)
         // July 1: the Octave Day of S. John Baptist (no Rulers), and the third day of SS. Peter and Paul's.
         assertEquals(listOf(KalendarFile.OctaveDay("S. John Baptist", 8, false), KalendarFile.OctaveDay("SS. Peter and Paul", 3, false)),
-            o(2026, 7, 1))
+            o(2026, 7, 1).map { it.plain() })
         assertEquals(Liturgy.DayClass.DAY_IN_RULED_OCTAVE, o(2027, 1, 9).single().dayClass) // the Epiphany
         assertEquals(Liturgy.DayClass.DAY_IN_OCTAVE, o(2026, 6, 7).single().dayClass) // Corpus Christi, without Rulers
         // December 30: within the octaves of S. Stephen, S. John, Childermas and S. Thomas; Christmas's isn't counted.

@@ -16,8 +16,8 @@
 # The temporale is being brought over from Palmer, starting with Christmastide; the rest is still the Prayer Book's,
 # named and ranked as there (the Sundays run "after the Epiphany" and "after Easter", not "after the Octave"),
 # except for the ranks of its feasts (below) and the Octave of the Epiphany, which is in the sanctorale. There is no
-# [evensong] yet, and [precedence] is still the old reading of Pearson's rubrics until the Table of Occurrence
-# replaces it.
+# [evensong] yet. What a day keeps is settled by the Table of Occurrence, [occurrence] at the end, with the Proper of
+# the Season and the Table's footnotes written as lines before the grid.
 #
 # Ranks of the feasts, highest first:
 #   principal-double  duplex festum principale
@@ -26,7 +26,7 @@
 #   inferior-double   inferius duplex
 #   ix-lessons        simplex, ix lectiones: moved when impeded, as are all the above
 #   iii-lessons       simplex, iii lectiones: only commemorated when impeded; with the attribute `rulers`, "three
-#                     lessons with Rulers", of the same class as nine lessons in the Tables (not yet in [precedence])
+#                     lessons with Rulers", of the same class as nine lessons in the Tables
 #   memorial          memoria
 #   ruled-octave-day  an Octave Day with Rulers: like nine lessons, but never moved (a memory instead)
 #   octave-day        an Octave Day without Rulers
@@ -389,6 +389,9 @@ Dec 21        | ☉ in ♑
 # temporale (Easter, Low Sunday, Trinity Sunday ...) or a day in an octave is classed by that instead.
 # when                                    | class          | pick             | history (begun at Mattins on the day)
 # A line may name the history begun on the day it gives its class to, and the book it reads.
+# -- Days kept with Rulers that are not of a ruled octave: the Sixth Day of Christmas, and the rest of Easter and
+# Whitsun weeks ("kept with Rulers throughout the week", General Rubricks p. xxv).
+Dec 30, Easter+4..Easter+6, Whitsunday+4..Whitsunday+6 | day-in-ruled-octave
 # -- Sundays
 Advent Sunday                             | principal-sunday |                | history=Aspiciens a longe; book=Isaiah
 Easter-14, Palm Sunday                    | principal-sunday                   # Passion Sunday, Palm Sunday
@@ -415,7 +418,7 @@ Sun in Sep 21..Sep 27                     | lesser-sunday  | first unoccupied | 
 Sun in Sep 28..Oct 27                     | lesser-sunday  | first unoccupied | history=Adaperiat; book=Maccabees # (d)
 Sun in Oct 28..Advent Sunday-1            | lesser-sunday  | first unoccupied | history=Vidi Dominum; book=Ezekiel # (d)
 Sun in Trinity Sunday+1..Advent Sunday-1  | lesser-sunday  | last unoccupied                                  # (e)
-Sun                                       | inferior-sunday                    # all others
+Sun except Jan 2..Jan 4                   | inferior-sunday                    # all others (no Sundays as such Jan 2-4)
 # -- Ferias
 Ash Wednesday, Maundy Thursday, Good Friday, Easter Even, Whitsunday-1 | principal-feria
 Easter-13..Easter-4                                 | greater-feria    # the weekdays from Passion Sunday to Maundy Thursday
@@ -424,48 +427,77 @@ Rogation Sunday+1, Ascension Day-1                  | lesser-feria     # Rogatio
 Wed after Dec 13-2..Wed after Dec 13+3              | lesser-feria     # Ember week in Advent
 Advent Sunday+1..Dec 23                             | inferior-feria   # the other weekdays in Advent (Christmas Eve is a Vigil)
 
-[groups]
-# After the General Rubrics in Pearson. No feast at all on these: Christmas to the Innocents, the Circumcision and
-# the Epiphany; Advent Sunday and Christmas Eve; the days within the Epiphany octave, a Sunday among them included;
-# Septuagesima, Ash Wednesday, the Sundays in Lent, Passion and Palm Sundays; Maundy Thursday to Low Sunday; Ascension
-# Day; Whitsun Eve to Trinity Sunday; Corpus Christi. (The Octave day itself is not closed: on a Sunday, an Inferior
-# Sunday, it is kept with a memory of the Sunday, as Palmer has it.)
-closed = Dec 25..Dec 28, Jan 1, Jan 6, Advent Sunday, Dec 24, Jan 7..Jan 12, Septuagesima, Ash Wednesday, sunday in Ash Wednesday..Palm Sunday, Maundy Thursday..Low Sunday, Ascension Day, Whitsunday-1..Trinity Sunday, Corpus Christi
-# Greater Sundays admit only principal and greater doubles.
-greater-sundays = sunday in Advent Sunday..Dec 24, Sexagesima, Quinquagesima
-# Lesser Sundays admit any double: the Sixth Day in the Octave of Christmas when it is a Sunday (from the Octave of
-# Christmas to the Epiphany there are no Sundays as such), Rogation Sunday, the Sunday after Ascension.
-lesser-sundays = sunday in Dec 29..Jan 5, Rogation Sunday, Ascension Day+3
-# (Inferior Sundays, after the Epiphany octave, Easter ij-iiij and after Trinity, admit any feast of three lessons
-# or more.)
+[occurrence]
+# Palmer's Table of Occurrence (p. xxxiv; transcribed in docs/palmer-table-of-occurrence.txt): what is done when A
+# (the row) and B (the column) fall on the same day. The codes are the Table's key:
+#   1  All of A. Translate B.            5  All of B. Nothing of A.
+#   2  All of A. Nothing of B.           6  All of higher. Translate lower.
+#   3  Service of B. Memory of A.        7  All of B. Translate A.
+#   4  Service of A. Memory of B.        8  Service of higher. Memory of lower.
+# "-" is a blank cell (no such meeting; read as 8). A day's claimants are the day itself (its Sunday or feria class
+# from [classes], or its feast of the temporale), the octaves it falls in, and its feasts (memorials are always
+# commemorated); each is met in that order against the one that has the service so far, which is the row. Then every
+# other claimant is looked up against the one kept, for a memory, nothing, or a translation: only a double or a feast
+# of nine lessons (or three with Rulers) is ever translated, to the first vacant day; anything else is remembered.
+#
+# Lines `the day | A | B | code [to date]` are read first, and the first that fits decides instead of the grid. A and
+# B are classes, feasts (by short), `*`, `X or higher` (a class or any above it), `moved X` (a feast translated), and
+# `X followed by Y` (Y a feast of the next day); commas separate alternatives. They are the Table's footnotes and the
+# Proper of the Season (General Rubricks, pp. xxvii-xxxiii) where it says more than the grid.
+# the day                         | A                | B                                                 | code
+# -- A feast translated is kept on the first vacant day: never a Sunday.
+principal-sunday, greater-sunday, lesser-sunday, inferior-sunday | * | moved                         | 1
+# -- Holy Week and Easter week (Lent, Easter-tide): a double falling from Maundy Thursday to the Saturday in Easter week
+# is translated to the first day after Low Sunday; other feasts in Easter week are omitted for that year.
+Maundy Thursday..Easter+6         | *                | principal-greater-double, lesser-inferior-double  | 1 to Low Sunday+1
+Easter..Easter+6                  | *                | *                                                 | 2
+# -- Low Sunday (footnote *): a double is translated to the Monday; no memory of a feast of three lessons.
+Low Sunday                        | *                | principal-greater-double, lesser-inferior-double  | 1
+Low Sunday                        | *                | simple-iii                                        | 2
+# -- Easter-tide: a feast of three lessons with Rulers on a Sunday is kept, unless on the Fifth (Rogation) Sunday.
+Easter+14..Easter+28              | lesser-sunday    | simple-ix                                         | 3
+# -- Whitsun-tide: a double on the Vigil or in Whitsun week is translated to the first day after Trinity Sunday; other
+# feasts in the week are omitted for that year.
+Whitsunday-1..Whitsunday+6        | *                | principal-greater-double, lesser-inferior-double  | 1 to Trinity Sunday+1
+Whitsunday..Whitsunday+6          | *                | *                                                 | 2
+# -- Ascension Day, Trinity Sunday and Corpus Christi: a feast falling on the day is translated to the morrow, even a
+# principal double.
+Ascension Day, Trinity Sunday, Corpus Christi | * | principal-greater-double                         | 1
+# -- Greater Sundays: a double falling on one is translated, in Advent and from Septuagesima to Lent iiij alike, except
+# Candlemas, which is kept with a memory of the Sunday; and when Candlemas is Quinquagesima, S. Blaise is not observed.
+*                                 | greater-sunday   | Candlemas                                         | 3
+*                                 | greater-sunday   | principal-greater-double                          | 1
+Quinquagesima+1                   | *                | S. Blaise                                         | 2
+# -- Ash Wednesday (footnote §): a feast of nine lessons is translated, not omitted.
+Ash Wednesday                     | principal-feria  | simple-ix                                         | 1
+# -- Lesser Sundays (footnote ‡, and Lesser Sundays (a)). When there is only one Sunday between the Octave of the
+# Epiphany and Septuagesima, its service is said and a feast of nine lessons translated; when there are more, a feast
+# on the first of them is kept, with a memory of the Sunday. ‡(a) S. Peter's Chains and the Decollation of S. John
+# Baptist are kept; ‡(b) so is a feast followed by another of nine lessons. (‡(c), a feast of nine lessons on a Lesser
+# Sunday within an octave, is kept with memories of the octave and the Sunday, as the Table gives it.)
+Septuagesima-7 in Jan 14..Jan 20  | lesser-sunday    | simple-ix                                         | 1
+Jan 14..Jan 20                    | lesser-sunday    | simple-ix                                         | 3
+*                                 | lesser-sunday    | Peter's Chains, Beheading John B                  | 3
+*                                 | lesser-sunday    | simple-ix followed by simple-ix or higher         | 3
+# -- The Octave of S. Andrew (footnote †; p. 318): "If this day be Sunday, or if the Feast of S. Nicholas falling on
+# Sunday be transferred to this day, only a Memory is made of S. Andrew." (The Sunday, a Greater Sunday, is the grid's.)
+*                                 | Oct. S. Andrew   | moved S. Nicholas                                 | 3
 
-[precedence]
-# the day                                 | the feast                      | then
-# A feast put off its own day by a higher one moved onto it is moved on in turn if it has nine lessons; in Lent it
-# is only commemorated.
-Ash Wednesday..Easter-8                   | displaced                      | commemorate
-*                                         | displaced ix-lessons or higher | move
-*                                         | displaced                      | commemorate
-# Nothing moved is kept on a Sunday, on Monday to Wednesday in Holy Week, or within the octave of the Ascension.
-sunday                                    | moved                          | move
-Easter-6..Easter-4                        | moved                          | move
-Ascension Day+1..Ascension Day+6          | moved                          | move
-# Otherwise a feast a day turns away is moved if it has nine lessons, else commemorated.
-closed                                    | ix-lessons or higher           | move
-closed                                    | *                              | commemorate
-greater-sundays                           | greater-double or higher       | feast
-greater-sundays                           | ix-lessons or higher           | move
-greater-sundays                           | *                              | commemorate
-lesser-sundays                            | inferior-double or higher      | feast
-lesser-sundays                            | ix-lessons or higher           | move
-lesser-sundays                            | *                              | commemorate
-# From Passion Sunday to Wednesday in Holy Week only doubles are kept, and on the other weekdays of Lent no feast of
-# three lessons; the feasts turned away are passed over (commemorated), not moved.
-Easter-14..Easter-4                       | inferior-double or higher      | feast
-Easter-14..Easter-4                       | *                              | commemorate
-Ash Wednesday..Easter-15                  | ix-lessons or higher           | feast
-Ash Wednesday..Easter-15                  | *                              | commemorate
-# The Inferior Sundays, the Ember days (Advent and September) and the Rogation days admit any feast of three lessons.
-sunday, fast                              | iii-lessons or higher          | feast
-sunday, fast                              | *                              | commemorate
-*                                         | *                              | feast
+# A \ B                    B1              B2           B3                    B4                 B5           B6          B7                       B8
+B                        | day-in-octave | octave-day | day-in-ruled-octave | ruled-octave-day | simple-iii | simple-ix | lesser-inferior-double | principal-greater-double
+principal-greater-double | 2             | 2          | 4                   | 4                | 2          | 1         | 1                      | 6
+lesser-inferior-double   | 2             | 4          | 4                   | 4                | 4          | 1         | 6                      | 7
+simple-ix                | 4             | 4          | 4                   | 7                | 4          | 8         | 7                      | 7
+simple-iii               | 4             | -          | 3                   | 3                | 8          | 3         | 3                      | 5
+ruled-octave-day         | 4             | 4          | 4                   | -                | 4          | 1         | 3                      | 3
+day-in-ruled-octave      | 4             | 4          | 8                   | 3                | 4          | 3         | 3                      | 3
+octave-day               | 4             | -          | 3                   | 3                | -          | 3         | 3                      | 5
+day-in-octave            | -             | 3          | 3                   | 3                | 3          | 3         | 5                      | 5
+principal-sunday         | 4             | 4          | 4                   | 4                | 2          | 1         | 1                      | 1
+greater-sunday           | 4             | 4          | 4                   | 4                | 4          | 1         | 1                      | 3
+lesser-sunday            | 4             | 4          | 3                   | 3                | 4          | 1         | 3                      | 3
+inferior-sunday          | 4             | 4          | 3                   | 3                | 4          | 3         | 3                      | 3
+principal-feria          | 2             | 2          | 2                   | 2                | 2          | 2         | 1                      | 1
+greater-feria            | -             | -          | 4                   | 4                | 2          | 2         | 3                      | 3
+lesser-feria             | -             | -          | 4                   | 4                | 4          | 3         | 3                      | 3
+inferior-feria           | 4             | -          | 3                   | 3                | -          | 3         | 3                      | 3

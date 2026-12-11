@@ -84,11 +84,12 @@
         ranks in Palmer's words (dump: `LiturgyTest.dumpClasses`). Lesser Sundays are the Sundays a history begins
         on, `first/last unoccupied` (occupied = a double or a ruled octave day/day in a ruled octave); `[classes]` lines
         name the history begun (`history=...; book=...`). Corpus Christi's octave is kept without Rulers. All the histories
-        named (Lesser Sundays (b), (c), (e) begin none). Open: the ‡ exceptions (Peter's Chains, the Beheading, a ix feast followed by another, the
-        Sunday after the Epiphany octave when it is the only one); Trinity's three days "within an Octave without
-        Rulers".
-     2. `[occurrence]`: the Table of Occurrence grid, its footnotes, and the Proper of the Season overrides,
-        replacing the Pearson `[precedence]` (which wrongly lets a feast of three lessons take an Inferior Sunday).
+        named (Lesser Sundays (b), (c), (e) begin none). Open: Trinity's three days "within an Octave without Rulers".
+     2. ~~`[occurrence]`~~ done 2026-12-11: the grid, with the footnotes (*, ‡ a/b/c, §) and the Proper of the Season
+        as lines before it; Pearson's `[groups]`/`[precedence]` gone. Open: a ruled iii on the Ascension's octave day is
+        omitted if the morrow is occupied (now it waits); the Sunday's memory before the Ascension's within that
+        octave (Palmer's general order puts octaves first); "vacant day" read as: the translated feast would have the
+        service, and nothing else on the day is put off.
      3. `[concurrence]`: the Table of Concurrence for Vespers, replacing `[evensong]`; then the face showing the day
         kept for Sarum.
      - Lesser Sundays in Trinity-tide (those with a Respond at First Vespers): fixed as "first Sunday after
