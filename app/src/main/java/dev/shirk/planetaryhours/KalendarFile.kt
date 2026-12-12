@@ -634,7 +634,6 @@ class KalendarFile private constructor(
             "greater-fast" to Liturgy.Rank.GREATER_FAST,
             "lesser" to Liturgy.Rank.LESSER_FEAST,
             "fast" to Liturgy.Rank.FAST,
-            "rubric" to Liturgy.Rank.RUBRIC,
             "feria" to Liturgy.Rank.FERIA,
             "principal-double" to Liturgy.Rank.PRINCIPAL_DOUBLE,
             "greater-double" to Liturgy.Rank.GREATER_DOUBLE,

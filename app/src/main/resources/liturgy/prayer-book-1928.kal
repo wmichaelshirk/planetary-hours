@@ -4,7 +4,7 @@
 # Source: the Society of Archbishop Justus transcription of the 1928 front matter, checked against archive.org
 # scans of the 1927 and 1928 printings, with the 1662 calendar for comparison. The greater feasts are the 1928
 # Table II (the 1662 red-letter days plus St Mary Magdalen and the Transfiguration); every other saint's day is
-# a lesser feast; the days printed in brackets (Lammas, O Sapientia) are rubrics. Names are as printed. The
+# a lesser feast; the days printed in brackets (Lammas, O Sapientia) are [notes]. Names are as printed. The
 # fasts of the vigils are left out. Corpus Christi is the "Thanksgiving for the Institution of Holy Communion"
 # (p. 678), a lesser feast.
 #
@@ -28,9 +28,9 @@
 #   greater-fast  Ash Wednesday, and Monday to Saturday before Easter
 #   lesser        black letter: never moved
 #   fast          Ember and Rogation days, and the vigils
-#   rubric        a note in the Kalendar
 #   feria         a weekday with a name of its own but no rank (Wednesday in Easter Week)
-# Principal and greater days are drawn in red on the watch face. Sarum's ranks are listed in sarum.kal.
+# Principal and greater days are drawn in red on the watch face (not the greater fasts: Ash Wednesday and Good
+# Friday are black). Sarum's ranks are listed in sarum.kal.
 #
 # [temporale]   when | rank | short | name | attributes
 #   when    a date, or several separated by commas, or
@@ -89,7 +89,7 @@
 #               Dec 24, Easter-6..Easter-1  a date, or a span of dates
 #               a group name                from [groups]
 #               sunday in Advent Sunday..Dec 24   "in" for both at once; commas for either
-#   the feast   *, greater, lesser, rubric  any feast, or any of that rank
+#   the feast   *, greater, lesser          any feast, or any of that rank
 #               St Andrew                   a feast by its short name
 #               moved, moved greater        one already moved from its own day
 #               lesser or higher            any of that rank or a higher one
@@ -184,7 +184,9 @@ Jan 2..Jan 5                             | {Wd}             | {Wd} in Christmas 
 # The rest of the Table of Fasts: Ash Wednesday, Holy Week, the Ember and Rogation days are in the temporale.
 # when                                   | rank | short            | name
 Ash Wednesday..Easter Even except Sun    | fast | Lent             | A Day of Abstinence in Lent
-Fri except Dec 25..Jan 6                 | fast | Friday           | Friday, a Day of Abstinence
+# Fridays, not from Christmas Eve to Jan 4 (the Eve of the Epiphany is no fast as such, but is one on a Friday), nor
+# the Epiphany, Friday in Easter week, or the Friday after Ascension Day.
+Fri except Dec 24..Jan 4, Jan 6, Easter+5, Ascension Day+1 | fast | Friday | Friday, a Day of Abstinence
 
 [sanctorale]
 # when       | rank    | short            | name             | attributes
@@ -192,7 +194,6 @@ Nov 30       | greater | St Andrew        | St. Andrew        | fullName=St. And
 Dec 4        | lesser  | St Clement Alex. | St. Clement Alex. | fullName=Clement of Alexandria, Doctor, c. 210
 Dec 6        | lesser  | St Nicolas       | St. Nicolas       | fullName=Nicolas, Bishop of Myra in Lycia
 Dec 8        | lesser  | Conception BVM   | Conception BVM   | fullName=Conception of the Blessed Virgin Mary
-Dec 16       | rubric  | O Sapientia      | O Sapientia      | fullName=O Sapientia                                   # printed in brackets: the first of the O Antiphons
 Dec 17       | lesser  | St Ignatius      | St. Ignatius, B.M.  | fullName=Ignatius, Bishop of Antioch and Martyr in Rome, c. 110
 Dec 21       | greater | St Thomas        | St. Thomas        | fullName=St. Thomas, Apostle
 Jan 13       | lesser  | St Hilary        | St. Hilary        | fullName=Hilary, Bishop of Poitiers and Doctor, 368
@@ -245,7 +246,6 @@ Jul 20       | lesser  | St Margaret      | St Margaret      | fullName=Margaret
 Jul 22       | greater | St Mary Magdalen | St Mary Magdalen | fullName=St Mary Magdalen
 Jul 25       | greater | St James         | St James         | fullName=St James the Great, Apostle and Martyr
 Jul 26       | lesser  | St Anne          | St Anne          | fullName=Anne, Mother to the Blessed Virgin Mary
-Aug 1        | rubric  | Lammas Day       | Lammas Day       | fullName=Lammas Day                                    # printed in brackets: a folk day, no saint
 Aug 5        | lesser  | St Oswald        | St Oswald        | fullName=Oswald, King of Northumbria and Martyr, 642
 Aug 6        | greater | Transfiguration  | Transfiguration  | fullName=Transfiguration of our Lord
 Aug 7        | lesser  | Name of Jesus    | Name of Jesus    | fullName=Name of Jesus
@@ -285,6 +285,12 @@ Nov 20       | lesser  | St Edmund        | St. Edmund        | fullName=Edmund,
 Nov 22       | lesser  | St Cecilia       | St. Cecilia       | fullName=Cecilia, Virgin and Martyr at Rome, c. 230
 Nov 23       | lesser  | St Clement       | St. Clement       | fullName=Clement, Bishop of Rome and Martyr, c. 100
 Nov 25       | lesser  | St Catherine     | St. Catherine     | fullName=Catherine, Virgin and Martyr at Alexandria
+
+[notes]
+# The days printed in brackets in the Kalendar.
+# when       | note
+Aug 1        | Lammas Day                # a folk day, no saint
+Dec 16       | O Sapientia               # the first of the O Antiphons
 
 [groups]
 # Days that keep no feast at all.

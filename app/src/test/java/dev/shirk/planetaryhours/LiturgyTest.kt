@@ -705,7 +705,7 @@ class LiturgyTest {
         assertNull(fast(2026, 2, 18))
         assertEquals("Ember Friday", Liturgy.day(LocalDate.of(2026, 12, 18), PRAYER_BOOK).observance?.short)
         assertNull(fast(2026, 12, 18))
-        // Every Friday, with a feast too, except from Christmas to the Epiphany.
+        // Every Friday, with a feast too, except from Christmas Eve to Jan 4.
         assertEquals("St Clement Alex.", Liturgy.day(LocalDate.of(2026, 12, 4), PRAYER_BOOK).observance?.short)
         assertEquals("Friday", fast(2026, 12, 4))
         assertNull(fast(2026, 12, 25))
@@ -715,8 +715,8 @@ class LiturgyTest {
         val w = KalendarFile.whens("Fri except Dec 25..Jan 6").single()
         val days = w.days(2026).map { it.first }
         assertTrue(LocalDate.of(2026, 1, 9) in days && LocalDate.of(2026, 1, 2) !in days && LocalDate.of(2026, 12, 25) !in days)
-        // Sarum has no Table of Fasts yet.
-        assertNull(Liturgy.day(LocalDate.of(2026, 12, 4), SARUM).fast)
+        // Sarum has its Fridays too.
+        assertEquals("Friday", Liturgy.day(LocalDate.of(2026, 12, 4), SARUM).fast?.short)
     }
 
     @Test
@@ -801,9 +801,32 @@ class LiturgyTest {
     fun evensong() {
         fun morning(y: Int, m: Int, d: Int) = Liturgy.forFace(LocalDate.of(y, m, d), PRAYER_BOOK)
         fun evening(y: Int, m: Int, d: Int) = Liturgy.forFace(LocalDate.of(y, m, d), PRAYER_BOOK, evening = true)
-        // Ember Wednesday and O Sapientia, 2026: the fast until Evensong, the rubric from it.
+        // Ember Wednesday and O Sapientia, 2026: the fast until Evensong; O Sapientia is only a note, never the day.
         morning(2026, 12, 16).let { assertEquals("Ember Wednesday in Advent", it.name); assertTrue(it.fast) }
-        evening(2026, 12, 16).let { assertEquals("O Sapientia", it.name); assertFalse(it.fast) }
+        evening(2026, 12, 16).let { assertEquals("Ember Wednesday in Advent", it.name); assertFalse(it.fast) }
+        assertEquals(listOf("O Sapientia"), PRAYER_BOOK.kalendar.notes(LocalDate.of(2026, 12, 16)))
+        assertEquals(listOf("Lammas Day"), PRAYER_BOOK.kalendar.notes(LocalDate.of(2027, 8, 1)))
+        // Friday abstinence, both rites: not in Easter week (Apr 2, 2027) but the Friday after (Apr 9); not Dec 24..Jan 4
+        // (Fri Jan 2, 2026), but the Eve of the Epiphany on a Friday (Jan 5, 2029).
+        for (rite in Liturgy.Rite.entries) {
+            fun fast(y: Int, m: Int, d: Int) = Liturgy.forFace(LocalDate.of(y, m, d), rite).fast
+            assertFalse("$rite", fast(2027, 4, 2))
+            assertTrue("$rite", fast(2027, 4, 9))
+            assertFalse("$rite", fast(2026, 1, 2))
+            assertTrue("$rite", fast(2029, 1, 5))
+        }
+        // The Prayer Book spares the Epiphany on a Friday (2034) and the Friday after Ascension Day (May 7, 2027);
+        // Sarum doesn't.
+        assertFalse(Liturgy.forFace(LocalDate.of(2034, 1, 6), PRAYER_BOOK).fast)
+        assertFalse(Liturgy.forFace(LocalDate.of(2027, 5, 7), PRAYER_BOOK).fast)
+        assertTrue(Liturgy.forFace(LocalDate.of(2034, 1, 6), SARUM).fast)
+        assertTrue(Liturgy.forFace(LocalDate.of(2027, 5, 7), SARUM).fast)
+        // Christmas Eve and Whitsun Eve are fasts (Whitsun Eve, May 15 2027).
+        assertTrue(Liturgy.forFace(LocalDate.of(2026, 12, 24), PRAYER_BOOK).fast)
+        assertTrue(Liturgy.forFace(LocalDate.of(2027, 5, 15), PRAYER_BOOK).fast)
+        // Ash Wednesday and Good Friday are greater fasts, not drawn in red.
+        assertEquals(Liturgy.Degree.OBSERVANCE, Liturgy.forFace(LocalDate.of(2027, 2, 10), PRAYER_BOOK).degree)
+        assertEquals(Liturgy.Degree.OBSERVANCE, Liturgy.forFace(LocalDate.of(2027, 3, 26), PRAYER_BOOK).degree)
         // A Friday: the saint all day, the fast only until Evensong.
         morning(2026, 12, 4).let { assertEquals("St. Clement Alex.", it.name); assertTrue(it.fast) }
         evening(2026, 12, 4).let { assertEquals("St. Clement Alex.", it.name); assertFalse(it.fast) }

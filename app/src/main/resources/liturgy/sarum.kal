@@ -336,8 +336,8 @@ Dec 21        | inferior-double | S. Thomas Ap.    | S. Thomas Ap.    | fullName
 
 [fasts]
 # The Vigils of the Kalendar (Christmas Eve and the Vigil of the Epiphany are in the temporale), and Ember Wednesday
-# in Whitsun week, which is also a lesser double. Only the fast of a Vigil is modelled, kept beside whatever the day
-# keeps. Pearson: "The Fast of a Vigil is kept on the Saturday if the Feast fall on the Monday" (`anticipate`); the
+# in Whitsun week, which is also a lesser double, and the Fridays. Only the fast of a Vigil is modelled, kept beside
+# whatever the day keeps. Pearson: "The Fast of a Vigil is kept on the Saturday if the Feast fall on the Monday" (`anticipate`); the
 # Vigil itself stays on the Sunday (the Sarum Chant Topical Guide's "ruled if they fall on Sundays" is cathedral use).
 # Pearson's list adds S. Lawrence and lacks S. Matthias; this one is Palmer's Kalendar (Palmer for the dates and
 # rules, Pearson where Palmer is silent). Christmas Eve and the Vigil of the Epiphany, in the temporale, take a Sunday
@@ -361,6 +361,9 @@ Oct 27        | fast | Vigil | Vigil of SS. Simon and Jude                      
 Oct 31        | fast | Vigil | Vigil of All Saints                              | anticipate; memory
 Nov 29        | fast | Vigil | Vigil of S. Andrew                               | anticipate; memory
 Dec 20        | fast | Vigil | Vigil of S. Thomas                               | anticipate; memory
+# Friday abstinence, after the Vigils so that a Vigil on a Friday names the day. Not from Christmas Eve to Jan 4 (the
+# Vigil of the Epiphany is no fast as such, but is one on a Friday), nor Friday in Easter week.
+Fri except Dec 24..Jan 4, Easter+5            | fast | Friday | Friday, a Day of Abstinence
 
 [notes]
 # The Kalendar's notes in parentheses: rubrics, which never take the day.

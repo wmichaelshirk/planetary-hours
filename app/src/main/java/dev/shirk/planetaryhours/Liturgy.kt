@@ -47,9 +47,12 @@ object Liturgy {
         PRINCIPAL_DOUBLE(70), GREATER_DOUBLE(60), LESSER_DOUBLE(50), INFERIOR_DOUBLE(40),
         SIMPLE_IX(30), RULED_OCTAVE_DAY(25), SIMPLE_III(20), OCTAVE_DAY(20), COMMEMORATION(10),
         PRINCIPAL_FEAST(80), GREATER_FEAST(60), SUNDAY(50), GREATER_FAST(45), LESSER_FEAST(20), FAST(15),
-        RUBRIC(10), FERIA(5);
+        FERIA(5);
 
-        /** Drawn in red on the watch face: the Prayer Book's principal and greater days, Sarum's greater doubles. */
+        /**
+         * Drawn in red on the watch face: the Prayer Book's principal and greater days (not its greater fasts, Ash
+         * Wednesday and Good Friday), Sarum's greater doubles.
+         */
         val red: Boolean get() = this == PRINCIPAL_FEAST || this == GREATER_FEAST || this == PRINCIPAL_DOUBLE || this == GREATER_DOUBLE
     }
 
