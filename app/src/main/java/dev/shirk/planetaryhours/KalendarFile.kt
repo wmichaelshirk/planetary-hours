@@ -27,6 +27,9 @@ import java.util.concurrent.ConcurrentHashMap
  * - `[fasts]` `when | rank | short | name [| anticipate; memory]`: days of fasting or abstinence with no line of their
  *   own in the temporale (`Fri except Dec 25..Jan 6`), kept beside whatever the day keeps; `anticipate` (a Vigil):
  *   falling on a Sunday, kept on the Saturday before; `memory` (a Vigil): with a feast or an Ember Day, a memory.
+ * - `[discipline]` `when | fast or abstinence | name [| anticipate]`: what is eaten, apart from the liturgy: `fast`
+ *   (fasting, with abstinence) or `abstinence` (from flesh only), and why (`name`). A fast outranks abstinence; between
+ *   equals the earlier line names the day. `anticipate`: falling on a Sunday, kept on the Saturday before.
  * - `[groups]` `name = day, day, ...`, names for sets of days used in the precedence table.
  * - `[precedence]` `the day | the feast | then`, read top to bottom, the first fitting line deciding. Lines
  *   whose feast is `displaced ...` decide only for a feast put off its own day by one moved onto it.
@@ -55,6 +58,7 @@ class KalendarFile private constructor(
     val occurrence: Table? = null,
     /** The `[concurrence]`: whose Vespers it is when one day's Second Vespers meets the next day's First. */
     val concurrence: Table? = null,
+    private val disciplineLines: List<DisciplineLine> = emptyList(),
 ) {
     /**
      * A saint's day; [name] is its phrase on the watch face, [fullName] its full title if not [name]. [rulers]: the
@@ -364,6 +368,38 @@ class KalendarFile private constructor(
 
     /** A day of fasting or abstinence from `[fasts]`; [memory] as its line's. */
     class FastDay(val rank: Liturgy.Rank, val short: String, val name: String, val line: Int, val memory: Boolean = false)
+
+    /** Fasting (with abstinence), or abstinence from flesh only; the stronger first. */
+    enum class Abstain(val word: String) { FAST("fast"), ABSTINENCE("abstinence") }
+
+    /** A line of `[discipline]`; [anticipate]: falling on a Sunday, kept on the Saturday before. */
+    private class DisciplineLine(val dates: List<When>, val kind: Abstain, val name: String, val line: Int, val anticipate: Boolean)
+
+    /** What `[discipline]` gives a day: [kind], and the [name] of the line that decided it ("Vigil of S. Andrew"). */
+    data class Discipline(val kind: Abstain, val name: String, val line: Int)
+
+    private val disciplineYears = ConcurrentHashMap<Int, Map<LocalDate, Discipline>>()
+
+    /** Whether `[discipline]` has any lines (else [discipline] is always null, and the rite says nothing of it). */
+    val hasDiscipline: Boolean get() = disciplineLines.isNotEmpty()
+
+    /**
+     * The discipline `[discipline]` gives [date], if any: a fast before abstinence, then the earliest line. A line marked
+     * `anticipate` that falls on a Sunday gives the Saturday before instead.
+     */
+    fun discipline(date: LocalDate): Discipline? = disciplineYears.getOrPut(date.year) {
+        val out = HashMap<LocalDate, Discipline>()
+        // Lines in order of strength, then of the file, so the first to reach a date decides it. Next year's days too, for
+        // a Sunday Jan 1 anticipated on Dec 31.
+        for (l in disciplineLines.sortedBy { it.kind.ordinal }) for (w in l.dates) for (year in date.year..date.year + 1) {
+            for ((own, _) in w.days(year)) {
+                val d = if (l.anticipate && own.dayOfWeek == DayOfWeek.SUNDAY) own.minusDays(1) else own
+                if (d.year != date.year || d in out) continue
+                out[d] = Discipline(l.kind, l.name, l.line)
+            }
+        }
+        out
+    }[date]
 
     /**
      * A day of the temporale in a given year, its templates filled in. [name] is the phrase for the watch
@@ -766,7 +802,7 @@ class KalendarFile private constructor(
                 sections.getOrPut(name) { mutableListOf() } += Line(i + 1, s)
             }
             fun fail(line: Line, msg: String): Nothing = throw IllegalArgumentException("$source:${line.n}: $msg")
-            sections.keys.firstOrNull { it !in setOf("temporale", "weekdays", "fasts", "sanctorale", "notes", "classes", "groups", "precedence", "occurrence", "concurrence", "evensong") }?.let {
+            sections.keys.firstOrNull { it !in setOf("temporale", "weekdays", "fasts", "discipline", "sanctorale", "notes", "classes", "groups", "precedence", "occurrence", "concurrence", "evensong") }?.let {
                 throw IllegalArgumentException("$source: unknown section [$it]")
             }
             fun whensOf(cell: String, line: Line) = runCatching { whens(cell) }.getOrElse { fail(line, it.message ?: "bad date") }
@@ -822,6 +858,15 @@ class KalendarFile private constructor(
                 attrs.firstOrNull { it != "anticipate" && it != "memory" }?.let { fail(line, "unknown attribute '$it' (anticipate, memory)") }
                 templates(f.drop(2).take(2), series = false, line)
                 FastLine(dates, rank, f[2], f[3], line.n, "anticipate" in attrs, "memory" in attrs)
+            }
+            val discipline = sections["discipline"].orEmpty().map { line ->
+                val f = line.text.split('|').map { it.trim() }
+                if (f.size !in 3..4 || f[2].isEmpty()) fail(line, "expected 'when | fast or abstinence | name [| anticipate]'")
+                val kind = Abstain.entries.firstOrNull { it.word == f[1] }
+                    ?: fail(line, "expected ${Abstain.entries.joinToString(" or ") { it.word }}, not '${f[1]}'")
+                val attrs = f.getOrNull(3).orEmpty().split(';').map { it.trim() }.filter { it.isNotEmpty() }
+                attrs.firstOrNull { it != "anticipate" }?.let { fail(line, "unknown attribute '$it' (anticipate)") }
+                DisciplineLine(whensOf(f[0], line), kind, f[2], line.n, "anticipate" in attrs)
             }
 
             val feasts = sections["sanctorale"].orEmpty().map { line ->
@@ -1050,7 +1095,7 @@ class KalendarFile private constructor(
                 EvensongRule(days(f[0], line), days(f[1], line), tomorrowWins, line.n)
             }
 
-            return KalendarFile(source, feasts, rules, temporale, weekdays, fasts, evensong, notes, classTable, occurrence, concurrence)
+            return KalendarFile(source, feasts, rules, temporale, weekdays, fasts, evensong, notes, classTable, occurrence, concurrence, discipline)
                 .also { it.dayNames = dayNames }
         }
     }

@@ -76,9 +76,11 @@
    - Done 2026-12-11, good enough: Christmas Eve and Whitsun Eve stay fasts; Friday abstinence except Dec 24..Jan 4,
      the Epiphany, Friday in Easter week and the Friday after Ascension Day (the Eve of the Epiphany only on a Friday).
    - Loose ends: the `# check` entries in the file. Verify the Table of Fasts wording.
-   - **Sarum: Fast vs Abstinence.** Sarum's Fridays (`Fri except Dec 24..Jan 4, Easter+5`) are now a `fast` like the
-     Vigils and Ember days. Distinguish a fast from a day of abstinence (rank, attribute, and how the face and tile
-     show each).
+   - **Sarum: Fast vs Abstinence.** Done 2026-12-11 for the screen: `[discipline]` in `sarum.kal`, its own definition
+     apart from `[fasts]`: `fast` (fasting with abstinence: the canonical Vigils, the Ember Days, Lent Mon-Sat, and S.
+     Martin's Fast on Mon/Wed/Fri) or `abstinence` (Fridays, Rogation Days, S. Mark, Lent's Sundays, S. Martin's Fast
+     daily, Nov 12..Dec 24). Source: a Gemini summary, to check against Palmer and Pearson. The face stays as it was
+     (user, 2026-12-11): its "Fast." comes from `[fasts]` and the temporale, not from `[discipline]`.
    - **Sarum, after Palmer's *Diurnal*** (`liturgy/sarum.kal`; Kalendar, General Rubricks and both Tables in
      `~/Downloads/missale.pdf`, the tables transcribed in `docs/`). Done 2026-12-10: the sanctorale from Palmer's
      Kalendar (memorials, `rulers`, Vigils as `[fasts]`, notes as `[notes]`); Christmastide in the temporale.
@@ -101,8 +103,8 @@
         it until Vespers, and the evening from `vespers()`. Octave weekdays too long for the arc are shortened ("Fri.
         in the 8ve of SS. Peter and Paul"); the Nativity BVM's octave is `octave=the Nativity BVM`. To check on the
         watch. Seen in the dump: the Vigil of S. Thomas marks Advent iiij (Sun Dec 20 2026) as a fast (below).
-     - Lesser Sundays in Trinity-tide (those with a Respond at First Vespers): fixed as "first Sunday after
-       <kalendar date>" etc. They keep their names but may rise in rank. Needs the list from Palmer.
+     - ~~Lesser Sundays in Trinity-tide~~ already in `[classes]`: the first unoccupied Sunday after each date
+       (Jul 27, Aug 27, Sep 11, Sep 20, Sep 27, Oct 27), with its history.
      - ~~The fast of a Vigil falling on a Sunday is kept on the Saturday~~ done 2026-12-11 (Pearson): `anticipate` on
        the `[fasts]` Vigils. Vigil memories done 2026-12-11 (`memory`): on a feast, or with an Ember Day, a memory of the
        Vigil, doubles included; only the fast moves to the Saturday, the memory stays with the Vigil's own day (a Sunday
@@ -113,6 +115,8 @@
        Palmer first for dates and rules, Pearson where Palmer is silent.
      - The typeset PDF's Table of Occurrence differs from the book in five cells (listed in `docs/`).
    - Later: a `:liturgy` module and a printed LaTeX kalendar.
-2. **A liturgical day tile**, showing more than the complication can: e.g. the full name of the day, the
-   season, the fast, a saint's day displaced or commemorated, and any rubric notes (O Sapientia, Lammas).
-   The only tile so far is `PlanetaryTileService`.
+2. **A liturgical day screen**, opened by tapping the liturgical day complication, showing more than the
+   complication can: the morning's feast, its rank, all commemorations, any notes (O Sapientia, Lammas), and whether
+   it is a day of fasting or abstinence; then the evening's feast, rank and commemorations (which may differ).
+   A full-screen Wear Compose Material 3 activity (`LiturgicalDayActivity`), not a tile: a tile can't be opened from
+   a complication, and its fixed layouts don't scroll. A summary tile could be added later from the same data.

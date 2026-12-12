@@ -1,7 +1,6 @@
 package dev.shirk.planetaryhours
 
 import android.app.PendingIntent
-import android.content.Intent
 import androidx.wear.watchface.complications.data.ComplicationData
 import androidx.wear.watchface.complications.data.ComplicationText
 import androidx.wear.watchface.complications.data.ComplicationType
@@ -32,6 +31,7 @@ import java.time.ZoneId
  * Sarum, by the Table of Concurrence).
  * The hour comes from the cached location; without one, from the time zone's meridian at the equator (about
  * 5 pm standard time).
+ * Tapping opens the day in full ([LiturgicalDayActivity]) for the date of the entry shown.
  */
 class LiturgicalDayComplicationService : SuspendingTimelineComplicationDataSourceService() {
 
@@ -43,7 +43,6 @@ class LiturgicalDayComplicationService : SuspendingTimelineComplicationDataSourc
 
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
-        val tapAction = settingsIntent()
 
         val (lat, lon) = PlanetaryLocation.getCached(this) ?: (0.0 to zoneMeridian(zone))
         val entries = (0L until TIMELINE_DAYS).flatMap { offset ->
@@ -52,8 +51,8 @@ class LiturgicalDayComplicationService : SuspendingTimelineComplicationDataSourc
             val evensong = evensong(lat, lon, day, zone)
             val end = day.plusDays(1).atStartOfDay(zone).toInstant()
             listOf(
-                TimelineEntry(TimeInterval(start, evensong), createData(type, day, evening = false, tapAction)),
-                TimelineEntry(TimeInterval(evensong, end), createData(type, day, evening = true, tapAction)),
+                TimelineEntry(TimeInterval(start, evensong), createData(type, day, evening = false, dayIntent(day))),
+                TimelineEntry(TimeInterval(evensong, end), createData(type, day, evening = true, dayIntent(day))),
             )
         }
         val now = Instant.now()
@@ -61,7 +60,8 @@ class LiturgicalDayComplicationService : SuspendingTimelineComplicationDataSourc
             .coerceAtLeast(0)
         // The default must be a new object, not one of the entries: the timeline is serialised as a field of the
         // default, so an entry that is the default contains itself, and toBundle recurses until the stack overflows.
-        val default = createData(type, today.plusDays(current / 2L), evening = current % 2 == 1, tapAction)
+        val defaultDay = today.plusDays(current / 2L)
+        val default = createData(type, defaultDay, evening = current % 2 == 1, dayIntent(defaultDay))
         return ComplicationDataTimeline(default, entries)
     }
 
@@ -109,8 +109,12 @@ class LiturgicalDayComplicationService : SuspendingTimelineComplicationDataSourc
 
     private fun text(s: String): ComplicationText = PlainComplicationText.Builder(s).build()
 
-    private fun settingsIntent(): PendingIntent = PendingIntent.getActivity(
-        this, 0, Intent(this, SettingsActivity::class.java),
+    /**
+     * Opens [LiturgicalDayActivity] on [date]. The request code is the date, so each day's intent is its own: with one
+     * code, FLAG_UPDATE_CURRENT would give every entry of the timeline the last date's extras.
+     */
+    private fun dayIntent(date: LocalDate): PendingIntent = PendingIntent.getActivity(
+        this, date.toEpochDay().toInt(), LiturgicalDayActivity.intent(this, date),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     )
 

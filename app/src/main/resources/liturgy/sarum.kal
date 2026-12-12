@@ -365,6 +365,44 @@ Dec 20        | fast | Vigil | Vigil of S. Thomas                               
 # Vigil of the Epiphany is no fast as such, but is one on a Friday), nor Friday in Easter week.
 Fri except Dec 24..Jan 4, Easter+5            | fast | Friday | Friday, a Day of Abstinence
 
+[discipline]
+# What is eaten, apart from the liturgy: `fast` is fasting (in quantity) with abstinence; `abstinence` is from fleshmeat
+# only. A fast outranks abstinence; between equals the earlier line names the day. `anticipate`: falling on a Sunday,
+# kept on the Saturday before (as in [fasts]).
+# Source: a summary from Gemini (2026-12-11), to be checked against Palmer and Pearson. Lent's abstinence also took in
+# lacticinia (milk, cheese, eggs), and ran through its Sundays, which were no fasts. Fridays as in [fasts] (not from
+# Christmas Eve to Jan 4, nor Friday in Easter week).
+# when                                                              | kind       | name
+# -- Fasting, with abstinence: the canonical Vigils, the Ember Days, and Lent from Monday to Saturday
+Dec 24                                                              | fast       | The Vigil of Christmas                   | anticipate
+Whitsunday-1                                                        | fast       | Whitsun Eve
+vij Kal Mar                                                         | fast       | Vigil of S. Matthias                     | anticipate
+Jun 23                                                              | fast       | Vigil of the Nativity of S. John Baptist | anticipate
+Jun 28                                                              | fast       | Vigil of SS. Peter and Paul              | anticipate
+Jul 24                                                              | fast       | Vigil of S. James                        | anticipate
+Aug 14                                                              | fast       | Vigil of the Assumption                  | anticipate
+Aug 23                                                              | fast       | Vigil of S. Bartholomew                  | anticipate
+Sep 7                                                               | fast       | Vigil of the Nativity of the BVM         | anticipate
+Sep 20                                                              | fast       | Vigil of S. Matthew                      | anticipate
+Oct 27                                                              | fast       | Vigil of SS. Simon and Jude              | anticipate
+Oct 31                                                              | fast       | Vigil of All Saints                      | anticipate
+Nov 29                                                              | fast       | Vigil of S. Andrew                       | anticipate
+Dec 20                                                              | fast       | Vigil of S. Thomas                       | anticipate
+Wed after Dec 13, Wed after Dec 13+2, Wed after Dec 13+3            | fast       | Ember Day in Advent
+Easter-39, Easter-37, Easter-36                                     | fast       | Ember Day in Lent
+Whitsunday+3, Whitsunday+5, Whitsunday+6                            | fast       | Ember Day in Whitsun Week
+Wed after Sep 14, Wed after Sep 14+2, Wed after Sep 14+3             | fast       | Ember Day in September
+Ash Wednesday..Easter Even except Sun                               | fast       | Lent, from flesh and lacticinia
+# -- S. Martin's Fast, from the day after S. Martin to Christmas Eve: abstinence daily, fasting on Mondays, Wednesdays
+#    and Fridays (and on the Ember Days and Christmas Eve, above)
+Mon in Nov 12..Dec 23, Wed in Nov 12..Dec 23, Fri in Nov 12..Dec 23 | fast       | S. Martin’s Fast
+# -- Abstinence only
+Sun in Ash Wednesday..Easter Even                                   | abstinence | A Sunday in Lent, from flesh and lacticinia
+Rogation Sunday+1..Rogation Sunday+3                                | abstinence | Rogation Day
+Apr 25                                                              | abstinence | S. Mark’s Day
+Nov 12..Dec 24                                                      | abstinence | S. Martin’s Fast
+Fri except Dec 24..Jan 4, Easter+5                                  | abstinence | Friday
+
 [notes]
 # The Kalendar's notes in parentheses: rubrics, which never take the day.
 # when        | note

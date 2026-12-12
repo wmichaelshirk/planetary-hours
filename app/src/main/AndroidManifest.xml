@@ -38,6 +38,14 @@
             </intent-filter>
         </activity>
 
+        <!-- The liturgical day in full, opened by tapping the liturgical day complication. Not exported: the watch
+             face fires our PendingIntent, which carries our identity. Its own task, so Back returns to the face. -->
+        <activity
+            android:name=".LiturgicalDayActivity"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.DeviceDefault" />
+
         <!-- Quick "refresh location" screen, opened from the home screen; closes itself. -->
         <activity
             android:name=".MainActivity"
